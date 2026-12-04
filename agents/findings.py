@@ -50,6 +50,12 @@ def upsert_finding(db: Session, *, org_id: str, case_id: str, fp: str, title: st
         db.flush()
         _write_citations(db, f, citations)
         return f, report
+    # Never overwrite an investigator's work: fields a person corrected stay as corrected, and a
+    # verified finding keeps its investigator-verified classification.
+    locked = {k for r in f.revision_history if not str(r.get("by", "")).startswith("service:") for k in r.get("changes", {})}
+    if f.review_status in ("verified", "partially_verified"):
+        locked.add("classification")
+    payload = {k: v for k, v in payload.items() if k not in locked}
     changed = {k: [getattr(f, k), v] for k, v in payload.items() if getattr(f, k) != v}
     if f.review_status == "superseded" and f.source_type in AUTO_SOURCES:
         changed["review_status"] = ["superseded", "new"]

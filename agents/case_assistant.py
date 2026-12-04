@@ -216,12 +216,16 @@ def _retrieval(b: _Builder, question: str) -> dict:
                 "closest": [{"evidence_number": h.evidence_number, "text": h.text[:200], "coverage": h.coverage} for h in hits[:3]]}
     st = llm.status()
     if st["available"]:
-        gen = _generate(b, question, good[:6])
+        # Passages that read like instructions to an AI are never given to the model at all.
+        clean = [h for h in good if not h.locator.get("instruction_like_text")]
+        gen = _generate(b, question, clean[:6]) if clean else None
         if gen is not None:
             return gen
     for h in good[:5]:
         label = {"document": "states", "transcript": "machine transcript reads", "image_ocr": "text read by OCR",
                  "description": "automated description"}[h.source_kind]
+        if h.locator.get("instruction_like_text"):
+            label = "contains instruction-like text, shown as evidence content only"
         b.add(f"{h.evidence_number} ({h.filename}) - {label}: \"{h.text[:500]}\"", CLASS_BY_SOURCE[h.source_kind],
               [{"evidence_id": h.evidence_id, "passage_id": h.passage_id, "quote": h.text[:500]}])
     return b.done("extractive", "Most relevant passages in this case (quoted verbatim; no interpretation added):",

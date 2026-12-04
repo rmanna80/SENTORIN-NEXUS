@@ -60,8 +60,14 @@ def detect_contradictions(db: Session, case_id: str) -> dict:
                              explanation=(f"Two statements {'within the same item' if same else 'in different items'} describe a similar matter "
                                           f"(lexical similarity {c.similarity}) but differ on {parts}. "
                                           "Which statement, if either, is accurate has not been determined.")))
+    # Rows that the current evidence no longer reproduces are removed from this derived table; the
+    # corresponding *finding* is kept and marked superseded (agents.findings.supersede_missing).
+    for fp, row in existing.items():
+        if fp not in current:
+            db.delete(row)
     db.flush()
     return {"sentences_compared": len(sents), "conflicts": len(conflicts), "new": len(current - set(existing)),
+            "no_longer_reproduced": len(set(existing) - current),
             "fingerprints": sorted(current), "method": cx.METHOD}
 
 
@@ -314,6 +320,10 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
         data["evidence_ids"] = [x for x in data["evidence_ids"] if x]
         if fp not in existing:
             db.add(Anomaly(**data))
+    for fp, row in existing.items():
+        if fp not in found:
+            db.delete(row)  # derived row; its finding is kept and marked superseded
     db.flush()
-    return {"anomalies": len(found), "new": len(set(found) - set(existing)), "fingerprints": sorted(found),
+    return {"anomalies": len(found), "new": len(set(found) - set(existing)), "no_longer_reproduced": len(set(existing) - set(found)),
+            "fingerprints": sorted(found),
             "by_category": {c: sum(1 for d in found.values() if d["category"] == c) for c in sorted({d["category"] for d in found.values()})}}

@@ -59,6 +59,9 @@ def _transcribe_into(db: Session, vault: Vault, ev: Evidence, src: Path, job_id:
                          "Treat every segment as unverified until an investigator has corrected it against the audio.")
             review.append("machine transcript from low-accuracy engine: investigator correction required")
         elif segs:
+            observe(db, ev, kind="processing_limitation", classification="unknown", method=version,
+                    text="Machine transcript. Names, numbers and unclear speech are frequently mis-transcribed; segment times are pause-to-pause "
+                         "span boundaries. Verify against the original audio before relying on any quotation.")
             review.append("machine transcript: verify against original audio before relying on quotations")
         if not segs:
             observe(db, ev, kind="inconclusive", classification="unknown", method=version,

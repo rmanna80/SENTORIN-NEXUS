@@ -39,7 +39,7 @@ router = APIRouter(tags=["intelligence"])
 
 
 def _evnums(db: Session, case_id: str) -> dict[str, dict]:
-    return {e.id: {"evidence_number": e.evidence_number, "filename": e.original_filename, "kind": e.kind}
+    return {e.id: {"evidence_number": e.evidence_number, "filename": e.original_filename, "evidence_kind": e.kind}
             for e in db.execute(select(Evidence).where(Evidence.case_id == case_id)).scalars()}
 
 

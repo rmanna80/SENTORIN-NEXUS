@@ -125,7 +125,7 @@ def model_inventory() -> list[dict]:
         {"task": "document_ocr", "name": "tesseract", "version": ocr.engine_version(), "license": "Apache-2.0",
          "available": ocr.tesseract_available(), "detail": f"scanned document pages; language: {s.ocr_lang}"},
         {"task": "speech_to_text", "name": stt_name, "version": stt_version, "available": stt_name != "none", "detail": stt_detail,
-         "license": {"pocketsphinx": "BSD-2-Clause", "faster-whisper": "MIT (model licence varies)"}.get(stt_name, "")},
+         "license": {"pocketsphinx": "BSD-2-Clause", "faster-whisper": "MIT (model licence varies)", "whisper-onnx": stt.WHISPER_LICENSE}.get(stt_name, "")},
         {"task": "text_embedding", "name": retrieval.EMBED_MODEL, "version": f"dim={retrieval.DIM}", "license": "n/a (algorithmic, in-repo)",
          "available": True, "detail": "deterministic hashed n-gram vectors; not a neural semantic model"},
         {"task": "image_embedding", "name": va.EMBED_MODEL, "version": "hsv-hist+orientation-grid", "license": "n/a (algorithmic, in-repo)",

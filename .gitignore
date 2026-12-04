@@ -7,7 +7,7 @@ __pycache__/
 htmlcov/
 /data/
 /models/*.onnx
-/models/whisper/
+/models/whisper-tiny.en/
 .env
 *.egg-info/
 node_modules/

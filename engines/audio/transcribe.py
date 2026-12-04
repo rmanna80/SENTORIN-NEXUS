@@ -1,10 +1,14 @@
 """Local speech-to-text and audio quality assessment.
 
-Providers (all local, no network):
-  * faster-whisper  - used when the package is installed AND NEXUS_WHISPER_MODEL_PATH points to
-                      a model directory already on disk. Recommended for real use.
-  * pocketsphinx    - small bundled US-English acoustic model. Works offline out of the box
-                      but has a high word error rate; transcripts are marked accordingly.
+Providers, in order of preference (all local, no network at run time):
+  * whisper-onnx    - OpenAI Whisper tiny.en (MIT) as int8 ONNX, run with sherpa-onnx (Apache-2.0).
+                      Files are pinned by SHA-256 and fetched by scripts/fetch_models.py. English only.
+                      Whisper returns no timestamps in this runtime, so audio is first split at
+                      pauses by an energy-based voice-activity detector and each span is decoded
+                      separately; segment times are therefore span boundaries.
+  * faster-whisper  - used when the package is installed AND NEXUS_WHISPER_MODEL_PATH points to a
+                      model directory already on disk (larger / multilingual models). Not exercised in CI.
+  * pocketsphinx    - bundled small acoustic model; very high word error rate. Last resort only.
   * none            - transcription is skipped and the evidence is marked "requires review".
 
 Nothing here analyses tone, emotion, stress or hesitation, by design.
@@ -68,7 +72,101 @@ def audio_quality(samples: np.ndarray, sr: int) -> dict:
             "clipped_fraction": round(clipped, 5), "silence_fraction": round(silence, 3), "issues": issues}
 
 
+# ----------------------------------------------------------------------------- voice activity segmentation
+
+def speech_spans(samples: np.ndarray, sr: int, min_pause_s: float = 0.35, max_span_s: float = 24.0, pad_s: float = 0.15) -> list[tuple[float, float]]:
+    """Energy-based spans of speech: (start_s, end_s). Deterministic; no model involved."""
+    if samples.size == 0:
+        return []
+    x = samples.astype(np.float32) / 32768.0
+    frame = int(0.03 * sr)
+    n = len(x) // frame
+    if n == 0:
+        return [(0.0, len(x) / sr)]
+    db = 20 * np.log10(np.sqrt((x[: n * frame].reshape(n, frame) ** 2).mean(axis=1) + 1e-12) + 1e-9)
+    thr = max(float(np.percentile(db, 10)) + 9.0, -50.0)
+    voiced = db > thr
+    spans: list[list[int]] = []
+    gap = int(min_pause_s / 0.03)
+    start, last = None, None
+    for i, v in enumerate(voiced):
+        if v:
+            if start is None:
+                start = i
+            last = i
+        elif start is not None and i - last > gap:
+            spans.append([start, last])
+            start = None
+    if start is not None:
+        spans.append([start, last])
+    out: list[tuple[float, float]] = []
+    max_frames = int(max_span_s / 0.03)
+    for a, b in spans:
+        while b - a > max_frames:  # very long uninterrupted speech: cut at the quietest frame in the back half of the window
+            window = db[a + max_frames // 2: a + max_frames]
+            cut = a + max_frames // 2 + int(np.argmin(window))
+            out.append((a * 0.03, cut * 0.03))
+            a = cut
+        out.append((a * 0.03, (b + 1) * 0.03))
+    dur = len(x) / sr
+    return [(round(max(0.0, s - pad_s), 2), round(min(dur, e + pad_s), 2)) for s, e in out if e - s >= 0.2]
+
+
 # ----------------------------------------------------------------------------- providers
+
+WHISPER_DIR = "whisper-tiny.en"
+WHISPER_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.en.tar.bz2"
+WHISPER_FILES = {
+    "tiny.en-encoder.int8.onnx": "0ce578b827c94a961aacb8fa14b02f096504b337e5c94be37c36238cbe3e8bc6",
+    "tiny.en-decoder.int8.onnx": "06c0e6ff6348d427e51839219d1c886c18cfdf411e629e33f5e1679bff9c1527",
+    "tiny.en-tokens.txt": "306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930",
+}
+WHISPER_LICENSE = "MIT (model), Apache-2.0 (sherpa-onnx runtime)"
+_whisper_checked: dict[str, bool] = {}
+_whisper_rec = None
+
+
+def _whisper_onnx_available() -> tuple[bool, str]:
+    import hashlib
+
+    try:
+        import sherpa_onnx  # noqa: F401
+    except Exception:
+        return False, "sherpa-onnx package not installed"
+    d = get_settings().models_dir / WHISPER_DIR
+    for name, sha in WHISPER_FILES.items():
+        f = d / name
+        if not f.exists():
+            return False, f"model file missing: {f} (run scripts/fetch_models.py)"
+        key = str(f)
+        if key not in _whisper_checked:
+            _whisper_checked[key] = hashlib.sha256(f.read_bytes()).hexdigest() == sha
+        if not _whisper_checked[key]:
+            return False, f"checksum mismatch: {name}"
+    return True, f"{d.name} (pinned SHA-256 verified)"
+
+
+def _whisper_onnx(wav: Path) -> list[Segment]:
+    global _whisper_rec
+    import sherpa_onnx
+
+    if _whisper_rec is None:
+        d = get_settings().models_dir / WHISPER_DIR
+        _whisper_rec = sherpa_onnx.OfflineRecognizer.from_whisper(
+            encoder=str(d / "tiny.en-encoder.int8.onnx"), decoder=str(d / "tiny.en-decoder.int8.onnx"),
+            tokens=str(d / "tiny.en-tokens.txt"), num_threads=2, language="en", task="transcribe")
+    samples, sr = read_wav(wav)
+    x = samples.astype(np.float32) / 32768.0
+    out = []
+    for start, end in speech_spans(samples, sr):
+        stream = _whisper_rec.create_stream()
+        stream.accept_waveform(sr, x[int(start * sr): int(end * sr)])
+        _whisper_rec.decode_stream(stream)
+        text = " ".join(stream.result.text.split())
+        if text and any(c.isalnum() for c in text):
+            out.append(Segment(start, end, text, None))
+    return out
+
 
 def _whisper_available() -> tuple[bool, str]:
     s = get_settings()
@@ -93,6 +191,14 @@ def _sphinx_available() -> tuple[bool, str]:
 def provider() -> tuple[str, str, str]:
     """(provider, version, detail). provider == 'none' when transcription is unavailable."""
     want = get_settings().stt_provider
+    if want in ("auto", "whisper-onnx"):
+        ok, detail = _whisper_onnx_available()
+        if ok:
+            from importlib.metadata import version
+
+            return "whisper-onnx", f"whisper tiny.en int8 ONNX (sherpa-onnx {version('sherpa-onnx')})", detail
+        if want == "whisper-onnx":
+            return "none", "", detail
     if want in ("auto", "faster-whisper"):
         ok, detail = _whisper_available()
         if ok:
@@ -146,6 +252,8 @@ def _sphinx(wav: Path, gap_s: float = 0.7, max_len_s: float = 15.0) -> list[Segm
 
 def transcribe(wav: Path) -> tuple[list[Segment], str, str]:
     name, version, _ = provider()
+    if name == "whisper-onnx":
+        return _whisper_onnx(wav), name, version
     if name == "faster-whisper":
         return _whisper(wav), name, version  # pragma: no cover
     if name == "pocketsphinx":

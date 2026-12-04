@@ -42,25 +42,33 @@ def sample_frames(video: Path, out_dir: Path, duration_s: float | None, max_fram
     return frames, fps
 
 
-def _hist(path: Path) -> np.ndarray:
-    img = cv2.imread(str(path))
-    hsv = cv2.cvtColor(cv2.resize(img, (160, 90)), cv2.COLOR_BGR2HSV)
+def _signature(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    img = cv2.resize(cv2.imread(str(path)), (160, 90))
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     h = cv2.calcHist([hsv], [0, 1], None, [24, 8], [0, 180, 0, 256])
-    return cv2.normalize(h, None).flatten()
+    gray = cv2.GaussianBlur(cv2.cvtColor(cv2.resize(img, (64, 36)), cv2.COLOR_BGR2GRAY), (3, 3), 0).astype(np.float32)
+    return cv2.normalize(h, None).flatten(), gray
 
 
-def segment_scenes(frames: list[Frame], threshold: float = 0.45, periodic_every: int = 30) -> int:
-    """Marks scene indices and keyframes in place. A scene change is declared when the
-    histogram correlation distance to the previous sampled frame exceeds ``threshold``."""
-    scene, prev, since_key = 0, None, 0
+def segment_scenes(frames: list[Frame], hist_threshold: float = 0.45, pixel_threshold: float = 0.12, hash_threshold: int = 20,
+                   periodic_every: int = 30) -> int:
+    """Marks scene indices and keyframes in place. A scene change is declared when ANY of three signals
+    against the previous sampled frame exceeds its threshold: colour-histogram distance, mean pixel
+    difference, or perceptual-hash Hamming distance (structure change with similar colours).
+    Sampled frames are ~1 s apart, so fast camera motion over-segments; that only adds keyframes
+    (more frames analysed), it never hides content."""
+    scene, prev, since_key, prev_hash = 0, None, 0, ""
     for f in frames:
-        h = _hist(f.path)
+        h = _signature(f.path)
         if prev is None:
             f.keyframe = True
         else:
-            dist = 1.0 - float(cv2.compareHist(prev, h, cv2.HISTCMP_CORREL))
+            hist_dist = 1.0 - float(cv2.compareHist(prev[0], h[0], cv2.HISTCMP_CORREL))
+            pixel_dist = float(np.abs(prev[1] - h[1]).mean()) / 255.0
+            hash_dist = bin(int(prev_hash, 16) ^ int(f.phash, 16)).count("1")
+            dist = max(hist_dist / hist_threshold, pixel_dist / pixel_threshold, hash_dist / hash_threshold)
             f.scene_change_score = round(dist, 3)
-            if dist > threshold:
+            if dist > 1.0:
                 scene += 1
                 f.keyframe = True
                 since_key = 0
@@ -69,7 +77,7 @@ def segment_scenes(frames: list[Frame], threshold: float = 0.45, periodic_every:
             f.keyframe = True
             since_key = 0
         f.scene = scene
-        prev = h
+        prev, prev_hash = h, f.phash
     return scene + 1
 
 

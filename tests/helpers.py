@@ -135,7 +135,7 @@ def video_mp4(frames: list[Image.Image], seconds_each: float = 2.0, audio_wav: b
             cmd += ["-i", str(td / "a.wav")]
         cmd += ["-vf", "fps=10,format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast"]
         if audio_wav:
-            cmd += ["-c:a", "aac", "-shortest"]
+            cmd += ["-c:a", "aac"]
         if creation_time:
             cmd += ["-metadata", f"creation_time={creation_time}"]
         cmd.append(str(td / "out.mp4"))

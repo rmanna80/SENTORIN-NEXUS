@@ -30,6 +30,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.types import TypeDecorator
 
 from .db import Base
 
@@ -54,6 +55,23 @@ REVIEW_STATUSES = (
 CASE_STATUSES = ("open", "active", "suspended", "closed", "archived")
 
 
+class UTCDateTime(TypeDecorator):
+    """Timezone-aware UTC datetimes on every backend (SQLite drops tzinfo; this restores it on load)."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is not None and value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)
+        return value.astimezone(UTC) if value is not None else None
+
+    def process_result_value(self, value, dialect):
+        if value is not None and value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)
+        return value
+
+
 def uid() -> str:
     return str(uuid.uuid4())
 
@@ -67,7 +85,7 @@ def pk() -> Mapped[str]:
 
 
 def ts(**kw) -> Mapped[datetime]:
-    return mapped_column(DateTime(timezone=True), default=now, **kw)
+    return mapped_column(UTCDateTime, default=now, **kw)
 
 
 def fk(target: str, **kw) -> Mapped[str]:
@@ -133,10 +151,10 @@ class User(Base):
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     totp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
     failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
-    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     token_version: Mapped[int] = mapped_column(Integer, default=0)  # bump to revoke all sessions
     created_at: Mapped[datetime] = ts()
-    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
 # --------------------------------------------------------------------------- cases
@@ -156,7 +174,7 @@ class Case(Base):
     created_by: Mapped[str] = fk("users.id")
     created_at: Mapped[datetime] = ts()
     updated_at: Mapped[datetime] = ts(onupdate=now)
-    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     __table_args__ = (UniqueConstraint("org_id", "case_number"),)
 
 
@@ -202,7 +220,7 @@ class Evidence(Base, CaseScoped):
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     uploaded_by: Mapped[str] = fk("users.id")
     uploaded_at: Mapped[datetime] = ts()
-    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    processed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     __table_args__ = (UniqueConstraint("case_id", "evidence_number"), Index("ix_evidence_case_sha", "case_id", "sha256"))
 
 
@@ -249,7 +267,7 @@ class Observation(Base, CaseScoped):
     text: Mapped[str] = mapped_column(Text)
     data: Mapped[dict] = mapped_column(JSON, default=dict)
     locator: Mapped[dict] = mapped_column(JSON, default=dict)  # {page|bbox|frame|t_start|t_end|passage_id}
-    method: Mapped[str] = mapped_column(String(120))
+    method: Mapped[str] = mapped_column(String(200))
     model_execution_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = ts()
 
@@ -265,7 +283,7 @@ class ImageRegion(Base, CaseScoped):
     h: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text, default="")
     score: Mapped[float | None] = mapped_column(Float, nullable=True)  # raw engine score, not a probability of truth
-    method: Mapped[str] = mapped_column(String(120), default="")
+    method: Mapped[str] = mapped_column(String(200), default="")
     frame_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 
@@ -279,7 +297,7 @@ class DetectedObject(Base, CaseScoped):
     y: Mapped[int] = mapped_column(Integer)
     w: Mapped[int] = mapped_column(Integer)
     h: Mapped[int] = mapped_column(Integer)
-    method: Mapped[str] = mapped_column(String(120))
+    method: Mapped[str] = mapped_column(String(200))
     frame_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 
@@ -291,7 +309,7 @@ class Document(Base, CaseScoped):
     doc_type: Mapped[str] = mapped_column(String(60), default="unclassified")
     page_count: Mapped[int] = mapped_column(Integer, default=0)
     summary: Mapped[str] = mapped_column(Text, default="")  # extractive summary (verbatim sentences)
-    summary_method: Mapped[str] = mapped_column(String(80), default="")
+    summary_method: Mapped[str] = mapped_column(String(200), default="")
 
 
 class DocumentPage(Base, CaseScoped):
@@ -301,7 +319,7 @@ class DocumentPage(Base, CaseScoped):
     evidence_id: Mapped[str] = mapped_column(String(36), index=True)
     page_number: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text, default="")
-    extraction_method: Mapped[str] = mapped_column(String(60), default="")  # native-text | ocr | transcript
+    extraction_method: Mapped[str] = mapped_column(String(200), default="")  # native-text | ocr | transcript
     tables: Mapped[list] = mapped_column(JSON, default=list)
 
 
@@ -318,7 +336,7 @@ class DocumentPassage(Base, CaseScoped):
     char_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
     locator: Mapped[dict] = mapped_column(JSON, default=dict)
     text: Mapped[str] = mapped_column(Text)
-    extraction_method: Mapped[str] = mapped_column(String(60), default="")
+    extraction_method: Mapped[str] = mapped_column(String(200), default="")
 
 
 class VideoFrame(Base, CaseScoped):
@@ -344,8 +362,8 @@ class AudioSegment(Base, CaseScoped):
     engine_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)  # raw engine value
     corrected_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     corrected_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
-    corrected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    method: Mapped[str] = mapped_column(String(120), default="")
+    corrected_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    method: Mapped[str] = mapped_column(String(200), default="")
     passage_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 
@@ -359,7 +377,7 @@ class ExtractedEntity(Base, CaseScoped):
     normalized: Mapped[str] = mapped_column(String(500), default="", index=True)
     char_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
     char_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    method: Mapped[str] = mapped_column(String(80), default="")
+    method: Mapped[str] = mapped_column(String(200), default="")
 
 
 class Embedding(Base, CaseScoped):
@@ -395,7 +413,7 @@ class GraphEdge(Base, CaseScoped):
     relation: Mapped[str] = mapped_column(String(40), index=True)
     hypothetical: Mapped[bool] = mapped_column(Boolean, default=False)
     evidence_ids: Mapped[list] = mapped_column(JSON, default=list)
-    method: Mapped[str] = mapped_column(String(120))
+    method: Mapped[str] = mapped_column(String(200))
     verification_status: Mapped[str] = mapped_column(String(30), default="unverified")
     explanation: Mapped[str] = mapped_column(Text, default="")
     uncertainty: Mapped[str] = mapped_column(Text, default="")
@@ -413,13 +431,13 @@ class Event(Base, CaseScoped):
     classification: Mapped[str] = mapped_column(String(30))
     title: Mapped[str] = mapped_column(Text)
     original_value: Mapped[str] = mapped_column(String(300))
-    start_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
-    end_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    start_utc: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, index=True)
+    end_utc: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     precision: Mapped[str] = mapped_column(String(20), default="unknown")  # second|minute|hour|day|month|relative|unknown
     timezone_assumed: Mapped[str] = mapped_column(String(60), default="")
     uncertainty: Mapped[str] = mapped_column(Text, default="")
     locator: Mapped[dict] = mapped_column(JSON, default=dict)
-    method: Mapped[str] = mapped_column(String(120))
+    method: Mapped[str] = mapped_column(String(200))
     build_id: Mapped[str] = mapped_column(String(36), index=True, default="")
 
 
@@ -447,7 +465,7 @@ class Contradiction(Base, CaseScoped):
     quote_b: Mapped[str] = mapped_column(Text)
     differing: Mapped[list] = mapped_column(JSON, default=list)
     explanation: Mapped[str] = mapped_column(Text, default="")
-    method: Mapped[str] = mapped_column(String(120))
+    method: Mapped[str] = mapped_column(String(200))
     fingerprint: Mapped[str] = mapped_column(String(64), index=True)
     created_at: Mapped[datetime] = ts()
     __table_args__ = (UniqueConstraint("case_id", "fingerprint"),)
@@ -465,7 +483,7 @@ class Anomaly(Base, CaseScoped):
     data_quality_severity: Mapped[str] = mapped_column(String(10), default="low")  # low|medium|high — about the data, never a person
     uncertainty: Mapped[str] = mapped_column(Text, default="")
     verification_procedure: Mapped[str] = mapped_column(Text, default="")
-    method: Mapped[str] = mapped_column(String(120))
+    method: Mapped[str] = mapped_column(String(200))
     fingerprint: Mapped[str] = mapped_column(String(64), index=True)
     created_at: Mapped[datetime] = ts()
     __table_args__ = (UniqueConstraint("case_id", "fingerprint"),)
@@ -495,8 +513,8 @@ class Finding(Base, CaseScoped):
     source_type: Mapped[str] = mapped_column(String(30), default="")  # contradiction|anomaly|cross_image|missing|hypothesis|manual
     source_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     fingerprint: Mapped[str] = mapped_column(String(64), index=True)
-    extraction_method: Mapped[str] = mapped_column(String(160), default="")
-    model_version: Mapped[str] = mapped_column(String(160), default="")
+    extraction_method: Mapped[str] = mapped_column(String(200), default="")
+    model_version: Mapped[str] = mapped_column(String(200), default="")
     alternative_explanations: Mapped[list] = mapped_column(JSON, default=list)
     uncertainty: Mapped[str] = mapped_column(Text, default="")
     verification_procedure: Mapped[str] = mapped_column(Text, default="")
@@ -526,7 +544,7 @@ class Citation(Base, CaseScoped):
     passage_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     locator: Mapped[dict] = mapped_column(JSON, default=dict)
     quote: Mapped[str] = mapped_column(Text, default="")
-    extraction_method: Mapped[str] = mapped_column(String(120), default="")
+    extraction_method: Mapped[str] = mapped_column(String(200), default="")
     validated: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = ts()
 
@@ -574,9 +592,9 @@ class AnalysisJob(Base):
     requested_by: Mapped[str] = mapped_column(String(80), default="system")
     worker: Mapped[str] = mapped_column(String(80), default="")
     created_at: Mapped[datetime] = ts()
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
 class ModelConfiguration(Base):
@@ -603,7 +621,7 @@ class ModelExecution(Base):
     evidence_id: Mapped[str | None] = mapped_column(String(36), index=True, nullable=True)
     job_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     model_name: Mapped[str] = mapped_column(String(120), index=True)
-    model_version: Mapped[str] = mapped_column(String(160), default="")
+    model_version: Mapped[str] = mapped_column(String(200), default="")
     task: Mapped[str] = mapped_column(String(40))
     params: Mapped[dict] = mapped_column(JSON, default=dict)
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
@@ -620,7 +638,7 @@ class Report(Base, CaseScoped):
     author_id: Mapped[str] = fk("users.id")
     status: Mapped[str] = mapped_column(String(20), default="draft")  # draft|approved
     approved_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
-    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     content: Mapped[dict] = mapped_column(JSON, default=dict)
     content_sha256: Mapped[str] = mapped_column(String(64), default="")
     created_at: Mapped[datetime] = ts()
