@@ -1,0 +1,10 @@
+# TLS-terminating reverse proxy for a department network. Replace the hostname and
+# provide certificates from your internal CA (`tls /path/cert.pem /path/key.pem`).
+nexus.dept.internal {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	request_body { max_size 2200MB }
+	handle /api/* { reverse_proxy 127.0.0.1:8000 }
+	handle { reverse_proxy 127.0.0.1:3000 }
+	log { output file /var/log/caddy/nexus-access.log }
+}

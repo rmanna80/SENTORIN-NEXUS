@@ -1,0 +1,51 @@
+name: ci
+on:
+  push: { branches: [ main ] }
+  pull_request:
+
+permissions: { contents: read }
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: nexus, POSTGRES_PASSWORD: nexus, POSTGRES_DB: nexus_test }
+        ports: [ "5432:5432" ]
+        options: --health-cmd "pg_isready -U nexus" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng ffmpeg espeak-ng fonts-dejavu-core
+      - run: pip install -e ".[dev]" pip-audit bandit
+      - run: python scripts/fetch_models.py
+      - run: ruff check .
+      - run: mypy
+      - name: Static security analysis
+        run: bandit -q -r nexus_core security engines agents apps/api apps/worker -ll
+      - name: Dependency vulnerability scan
+        run: pip-audit --strict --progress-spinner off || (echo "::warning::pip-audit reported vulnerabilities" && exit 1)
+      - name: Migrations apply cleanly (PostgreSQL)
+        run: alembic upgrade head
+        env: { NEXUS_DATABASE_URL: "postgresql+psycopg2://nexus:nexus@127.0.0.1:5432/nexus_test", NEXUS_DATA_DIR: /tmp/nexus-mig }
+      - name: Tests (SQLite)
+        run: pytest --cov=nexus_core --cov=security --cov=engines --cov=agents --cov=apps --cov-report=term-missing:skip-covered
+      - name: Tests (PostgreSQL)
+        run: pytest
+        env: { NEXUS_TEST_DATABASE_URL: "postgresql+psycopg2://nexus:nexus@127.0.0.1:5432/nexus_test" }
+
+  web:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high

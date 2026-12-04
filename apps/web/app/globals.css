@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body { height: 100%; }
+body { @apply bg-ink-950 text-slate-300 antialiased text-[13px] leading-5; }
+*:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #1d2b44; border-radius: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::selection { background: #0e7490; color: white; }
+mark { background: rgba(245, 158, 11, 0.28); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+@layer components {
+  .panel { @apply bg-ink-850 border border-line rounded-md; }
+  .panel-h { @apply flex items-center justify-between gap-2 px-3 py-2 border-b border-line text-[11px] uppercase tracking-wider text-slate-400; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium border border-line bg-ink-700 text-slate-200 hover:bg-ink-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors; }
+  .btn-primary { @apply btn border-accent-dim bg-accent-dim/30 text-sky-100 hover:bg-accent-dim/50; }
+  .btn-danger { @apply btn border-red-900 bg-red-950/40 text-red-200 hover:bg-red-900/40; }
+  .input { @apply w-full rounded border border-line bg-ink-900 px-2.5 py-1.5 text-[13px] text-slate-200 placeholder:text-slate-600; }
+  .label { @apply block text-[11px] uppercase tracking-wider text-slate-500 mb-1; }
+  .th { @apply text-left text-[11px] uppercase tracking-wider text-slate-500 font-medium px-3 py-2 border-b border-line whitespace-nowrap; }
+  .td { @apply px-3 py-2 border-b border-line/60 align-top; }
+  .mono { @apply font-mono text-[12px]; }
+}

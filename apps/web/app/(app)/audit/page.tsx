@@ -1,0 +1,34 @@
+"use client";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { fmtTime } from "@/lib/format";
+import { Badge, Empty, ErrorNote, Loading, Panel } from "@/components/ui";
+
+export default function Audit() {
+  const [action, setAction] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [verify, setVerify] = useState<any>(null);
+  const [error, setError] = useState<unknown>(null);
+  const q = useQuery({ queryKey: ["audit", action, offset], queryFn: () => api("/audit", { params: { action, limit: 100, offset } }) });
+  return (
+    <div className="p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold text-slate-100">Audit Logs</h1>
+        <button className="btn" onClick={async () => { setError(null); try { setVerify(await api("/audit/verify")); } catch (e) { setError(e); } }}>Verify hash chain</button>
+      </div>
+      <ErrorNote error={error || q.error} />
+      {verify && <div role="status" className={`rounded border px-3 py-2 ${verify.ok ? "border-emerald-800 bg-emerald-950/40 text-emerald-200" : "border-red-800 bg-red-950/40 text-red-200"}`}>
+        {verify.ok ? `Audit chain intact: ${verify.checked} events verified.` : `AUDIT CHAIN BROKEN at sequence ${verify.broken_at_seq}.`} Head hash <span className="mono">{verify.head}</span>
+        <div className="text-[11px] opacity-80">{verify.note}</div></div>}
+      <div className="flex gap-2"><input className="input max-w-xs" placeholder="Filter by action prefix, e.g. evidence." value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }} aria-label="Action filter" /></div>
+      <Panel title={`Events${q.data ? ` (${q.data.total})` : ""}`} actions={<><button className="btn" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 100))}>Newer</button><button className="btn" disabled={!q.data || offset + 100 >= q.data.total} onClick={() => setOffset(offset + 100)}>Older</button></>}>
+        {q.isLoading ? <Loading /> : !q.data?.items.length ? <Empty>No audit events.</Empty> : (
+          <table className="w-full"><thead><tr><th className="th">#</th><th className="th">Time (UTC)</th><th className="th">Actor</th><th className="th">Action</th><th className="th">Target</th><th className="th">Detail</th><th className="th">IP</th><th className="th">Hash</th></tr></thead>
+            <tbody>{q.data.items.map((e: any) => (
+              <tr key={e.seq}><td className="td mono text-slate-500">{e.seq}</td><td className="td mono whitespace-nowrap">{fmtTime(e.at)}</td><td className="td">{e.actor_email}</td><td className="td"><Badge value={e.action} t="slate" /></td>
+                <td className="td mono text-[11px] text-slate-500">{e.target_type} {e.target_id?.slice(0, 8)}</td><td className="td mono text-[11px] text-slate-400 break-all">{JSON.stringify(e.detail)}</td><td className="td mono text-slate-500">{e.ip}</td><td className="td mono text-slate-600">{e.hash.slice(0, 10)}…</td></tr>))}</tbody></table>)}
+      </Panel>
+    </div>
+  );
+}

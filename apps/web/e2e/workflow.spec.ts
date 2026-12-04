@@ -1,0 +1,142 @@
+import { expect, test, type Page } from "@playwright/test";
+import path from "node:path";
+
+const EMAIL = process.env.E2E_EMAIL || "investigator@e2e.local";
+const PASSWORD = process.env.E2E_PASSWORD || "E2e-Investigator-Pass-1";
+const FIX = process.env.E2E_FIXTURES || "/tmp/nexus-e2e/fixtures";
+const files = ["dock_overview.jpg", "dock_overview_later.jpg", "incident_report.txt", "witness_statement.txt", "guard_log.pdf"].map((f) => path.join(FIX, f));
+
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`console: ${m.text()}`); });
+  page.on("requestfailed", (r) => { if (!r.url().startsWith("blob:") && !/ERR_ABORTED/.test(r.failure()?.errorText || "")) errors.push(`requestfailed: ${r.url()}`); });
+  return errors;
+}
+
+test("investigator workflow: sign in, create case, upload, analyse, review, ask, cite", async ({ page }) => {
+  const errors = watchErrors(page);
+  const external: string[] = [];
+  page.on("request", (r) => { const u = new URL(r.url()); if (!["localhost", "127.0.0.1"].includes(u.hostname) && u.protocol !== "blob:" && u.protocol !== "data:") external.push(r.url()); });
+
+  // unauthenticated users are sent to sign-in; wrong password is refused
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login/);
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Password").fill("definitely-wrong");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(/invalid credentials/i)).toBeVisible();
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+
+  // create a case
+  const caseNo = `E2E-${Date.now()}`;
+  await page.getByRole("link", { name: "Cases", exact: true }).click();
+  await page.getByRole("button", { name: "New case" }).click();
+  await page.getByLabel("Case number").fill(caseNo);
+  await page.getByLabel("Title").fill("Harbor Road warehouse (fictional)");
+  await page.getByRole("button", { name: "Create case" }).click();
+  await expect(page.getByRole("heading", { name: "Harbor Road warehouse (fictional)" })).toBeVisible();
+
+  // upload evidence; wait for local processing to finish
+  await page.getByRole("link", { name: "Evidence Vault" }).click();
+  await page.getByLabel("Acquired by").fill("Ofc. E2E");
+  await page.locator("input[type=file]").setInputFiles(files);
+  await expect(page.getByRole("status")).toContainText("5 accepted, 0 rejected");
+  await expect(page.locator("tbody tr")).toHaveCount(5);
+  await expect.poll(async () => page.locator("tbody tr").filter({ hasText: /Completed|Requires Review/ }).count(), { timeout: 180_000, intervals: [1500] }).toBe(5);
+
+  // image examination: OCR text found in original pixel coordinates, overlays rendered
+  await page.getByRole("link", { name: "EV-0001" }).click();
+  await expect(page.getByText("coordinates are original pixels")).toBeVisible();
+  await expect(page.getByText(/WAREHOUSE 14 DOCK B/).first()).toBeVisible();
+  await page.getByRole("tab", { name: /Observations/ }).click();
+  await expect(page.getByText(/EXIF DateTimeOriginal = 2026:03:14 21:47:10/)).toBeVisible();
+  await page.getByRole("button", { name: "Verify integrity" }).click();
+  await expect(page.getByText("Stored original matches its recorded SHA-256.")).toBeVisible();
+
+  // run comprehensive analysis and watch real progress
+  await page.getByRole("link", { name: "Case Overview" }).click();
+  await page.getByRole("button", { name: "RUN COMPREHENSIVE CASE ANALYSIS" }).click();
+  await expect(page.getByText("10 of 10 analysis steps completed")).toBeVisible({ timeout: 180_000 });
+  await expect(page.getByText(/findings passed citation verification/)).toBeVisible();
+
+  // findings: the planted time conflict is found; reject requires notes; review is recorded
+  await page.getByRole("link", { name: "Investigative Findings" }).click();
+  const conflict = page.getByRole("article").filter({ hasText: /Conflicting statements \(time\)/ }).first();
+  await expect(conflict).toBeVisible();
+  await expect(conflict.getByRole("button", { name: "Reject" })).toBeDisabled();
+  await conflict.getByLabel("Reviewer notes").fill("Checked both passages against the originals.");
+  await conflict.getByRole("button", { name: "Verify", exact: true }).click();
+  await expect(conflict.getByText("Investigator-verified")).toBeVisible();
+
+  // document comparison shows both passages side by side
+  await page.getByRole("link", { name: "Document Intelligence" }).click();
+  await expect(page.getByText(/rear door opened at 21:12/).first()).toBeVisible();
+  await expect(page.getByText(/rear door opened at 21:55/).first()).toBeVisible();
+  await expect(page.getByText(/blue ≠ white|white ≠ blue/)).toBeVisible();
+
+  // assistant: cited answer, and an honest refusal when evidence is insufficient
+  await page.getByRole("link", { name: "AI Case Assistant" }).click();
+  const box = page.getByLabel("Ask about this case").first();
+  await box.fill("What information is missing from this case?");
+  await box.press("Enter");
+  await expect(page.getByText(/IMG_0042\.jpg/).first()).toBeVisible();
+  await box.fill("Who manufactured the getaway helicopter?");
+  await box.press("Enter");
+  await expect(page.getByText("Insufficient evidence").first()).toBeVisible();
+  await box.fill("When did the alarm panel show the rear door opened?");
+  await box.press("Enter");
+  await expect(page.getByText(/states: "On 2026-03-14 at 21:40/).first()).toBeVisible();
+  await page.getByRole("button", { name: /\[1\] EV-0003/ }).last().click();
+  // citation opens the exact passage in the source preview, highlighted
+  await expect(page.locator("mark").filter({ hasText: "21:12" }).first()).toBeVisible();
+
+  // every other workspace renders without runtime errors
+  for (const [link, heading] of [["Image Intelligence", "Image Intelligence"], ["Case Timeline", "Case Timeline"], ["Evidence Graph", "Evidence Graph"], ["Evidence Map", "Evidence Map"],
+    ["Anomalies", "Anomalies"], ["Hypothesis Review", "Hypothesis Review"], ["Reports", "Reports"], ["Chain of Custody", "Chain of Custody"], ["Video Intelligence", "Video Intelligence"], ["Audio Intelligence", "Audio Intelligence"]] as const) {
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: link }).click();
+    await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+  }
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Evidence Map" }).click();
+  await expect(page.getByText(/Documented positions \(2\)/)).toBeVisible();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Hypothesis Review" }).click();
+  await page.getByLabel("Theory statement").fill("The rear door opened at 21:12. A blue van was parked beside the loading dock gate.");
+  await page.getByRole("button", { name: "Add and review" }).click();
+  await expect(page.getByText("Skeptic Analyst")).toBeVisible();
+  await expect(page.getByText(/Passages with different values/).first()).toBeVisible();
+
+  // reports: generated as DRAFT, then approved
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Reports" }).click();
+  await page.getByRole("button", { name: "Generate draft" }).click();
+  await expect(page.getByText("DRAFT — not approved")).toBeVisible();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText(/^approved /)).toBeVisible();
+
+  // global search (Ctrl+K)
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("Search query").fill("KX-4471-B");
+  await expect(page.getByRole("dialog").getByText(/KX-4471-B/).first()).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  expect(external, "the UI must not contact any external host").toEqual([]);
+  expect(errors, "no runtime errors in the browser").toEqual([]);
+});
+
+test("administrator has no implicit access to case evidence", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("admin@e2e.local");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+  await expect(page.getByText("You are not a member of any active case.")).toBeVisible();
+  await page.getByRole("link", { name: "System Administration" }).click();
+  await expect(page.getByText("Model management")).toBeVisible();
+  await expect(page.getByText("yolox-tiny-coco")).toBeVisible();
+  await page.getByRole("link", { name: "Audit Logs" }).click();
+  await page.getByRole("button", { name: "Verify hash chain" }).click();
+  await expect(page.getByRole("status")).toContainText(/Audit chain intact/);
+});

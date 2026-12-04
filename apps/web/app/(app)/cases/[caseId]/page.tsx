@@ -1,0 +1,169 @@
+"use client";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { fmtTime } from "@/lib/format";
+import { can, useAuth } from "@/lib/store";
+import { Badge, Empty, ErrorNote, Field, Loading, Panel, Stat } from "@/components/ui";
+
+function Analysis({ caseId }: { caseId: string }) {
+  const user = useAuth((s) => s.user);
+  const qc = useQueryClient();
+  const [error, setError] = useState<unknown>(null);
+  const q = useQuery({
+    queryKey: ["comprehensive", caseId], queryFn: () => api("/analysis/comprehensive", { params: { case_id: caseId } }),
+    refetchInterval: (r) => (["running", "queued", "paused"].includes(r.state.data?.status) ? 1500 : false),
+  });
+  const p = q.data;
+  const active = p && ["running", "queued", "paused"].includes(p.status);
+  async function act(fn: () => Promise<unknown>) {
+    setError(null);
+    try { await fn(); } catch (e) { setError(e); }
+    qc.invalidateQueries({ queryKey: ["comprehensive", caseId] });
+    qc.invalidateQueries({ queryKey: ["findings", caseId] });
+  }
+  const run = () => act(() => api("/analysis/comprehensive", { body: { case_id: caseId }, headers: { "Idempotency-Key": crypto.randomUUID() } }));
+  const ctl = (a: string) => act(() => api(`/analysis/comprehensive/${p.job_id}/${a}`, { method: "POST" }));
+  const fin = p?.result?.steps?.finalize;
+  const steps = p?.result?.steps || {};
+  return (
+    <Panel title="Automated case analysis" actions={p?.status && p.status !== "never_run" ? <Badge value={p.status} /> : undefined}>
+      <div className="p-3 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn-primary !px-4 !py-2 !text-sm tracking-wide" disabled={!can(user, "analysis.run") || active} onClick={run}>RUN COMPREHENSIVE CASE ANALYSIS</button>
+          {p?.status === "running" && <button className="btn" onClick={() => ctl("pause")}>Pause</button>}
+          {p?.status === "paused" && <button className="btn" onClick={() => ctl("resume")}>Resume</button>}
+          {active && <button className="btn-danger" onClick={() => ctl("cancel")}>Cancel</button>}
+          {p?.finished_at && <span className="text-[11px] text-slate-500">Last run finished {fmtTime(p.finished_at)}</span>}
+        </div>
+        <ErrorNote error={error} />
+        {p?.error && <div className="rounded border border-red-900 bg-red-950/40 px-3 py-2 text-red-200">{p.error}</div>}
+        {p && p.status !== "never_run" && (
+          <div>
+            <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+              <span>{p.steps_completed} of {p.steps_total} analysis steps completed{p.evidence_jobs_outstanding ? ` · waiting for ${p.evidence_jobs_outstanding} evidence processing job(s)` : ""}</span>
+              <span>progress is counted from finished jobs</span>
+            </div>
+            <div className="h-1.5 bg-ink-700 rounded overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={p.steps_total} aria-valuenow={p.steps_completed}>
+              <div className={`h-full ${p.status === "failed" ? "bg-red-600" : p.status === "succeeded" ? "bg-emerald-600" : "bg-accent"}`} style={{ width: `${(p.steps_completed / Math.max(1, p.steps_total)) * 100}%` }} />
+            </div>
+            <ol className="mt-2 grid md:grid-cols-2 gap-x-4">
+              {p.steps.map((s: any) => (
+                <li key={s.step} className="flex items-center justify-between gap-2 py-0.5 border-b border-line/40">
+                  <span className="text-slate-400 truncate" title={s.error || s.label}>{s.label}</span><Badge value={s.status} />
+                </li>))}
+            </ol>
+          </div>
+        )}
+        {fin && (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+              <Stat label="Analysed" value={fin.coverage.analyzed.length} t="green" sub={`of ${fin.coverage.total} items`} />
+              <Stat label="Failed" value={fin.coverage.failed.length} t={fin.coverage.failed.length ? "red" : undefined} />
+              <Stat label="Excluded" value={fin.coverage.excluded.length} sub="quarantined or duplicate" />
+              <Stat label="Contradictions" value={steps.contradictions?.conflicts ?? "–"} t={steps.contradictions?.conflicts ? "amber" : undefined} />
+              <Stat label="Need review" value={fin.findings_requiring_review} t={fin.findings_requiring_review ? "amber" : "green"} />
+            </div>
+            <div className="grid md:grid-cols-2 gap-3">
+              <div>
+                <div className="label">Findings by category</div>
+                {Object.entries(fin.findings_by_category).map(([k, v]) => <div key={k} className="flex justify-between border-b border-line/40 py-0.5"><span>{k.replace(/_/g, " ")}</span><span className="tabular-nums">{String(v)}</span></div>)}
+                <div className="label mt-3">Timeline</div>
+                <div className="text-slate-400">{steps.timeline?.events} events · {steps.timeline?.conflicts} conflicting time records · {steps.timeline?.unaccounted_intervals} unaccounted intervals · {steps.timeline?.unplaced_expressions} time expressions not placed · zone assumed: {steps.timeline?.timezone_assumed}</div>
+                <div className="label mt-3">Verification</div>
+                <div className="text-slate-400">{steps.findings?.created_or_kept} findings passed citation verification · {steps.findings?.rejected_by_verification} rejected as unsupported · {steps.findings?.superseded} superseded</div>
+              </div>
+              <div>
+                <div className="label">Evidence not covered</div>
+                {[...fin.coverage.failed, ...fin.coverage.excluded, ...fin.coverage.not_yet_processed].length === 0 ? <div className="text-slate-500">All items were analysed.</div> :
+                  [...fin.coverage.failed, ...fin.coverage.excluded, ...fin.coverage.not_yet_processed].map((e: any) => (
+                    <div key={e.evidence_id} className="border-b border-line/40 py-0.5"><span className="mono text-sky-300">{e.evidence_number}</span> {e.filename} <Badge value={e.status} /> <span className="text-slate-500">{e.detail}</span></div>))}
+                <div className="label mt-3">Processing limitations</div>
+                {fin.processing_limitations.length ? <ul className="list-disc pl-5 text-slate-400">{fin.processing_limitations.slice(0, 8).map((l: string, i: number) => <li key={i}>{l}</li>)}</ul> : <div className="text-slate-500">None recorded.</div>}
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-500">{fin.note}</p>
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+export default function CaseOverview() {
+  const { caseId } = useParams<{ caseId: string }>();
+  const user = useAuth((s) => s.user);
+  const qc = useQueryClient();
+  const c = useQuery({ queryKey: ["case", caseId], queryFn: () => api(`/cases/${caseId}`) });
+  const notes = useQuery({ queryKey: ["notes", caseId], queryFn: () => api(`/cases/${caseId}/notes`) });
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api("/users") });
+  const [note, setNote] = useState("");
+  const [kind, setKind] = useState("note");
+  const [member, setMember] = useState({ user_id: "", access: "investigator" });
+  const [edit, setEdit] = useState<any>(null);
+  const [error, setError] = useState<unknown>(null);
+  if (c.isLoading) return <Loading />;
+  if (c.error) return <div className="p-4"><ErrorNote error={c.error} /></div>;
+  const d = c.data;
+  const lead = d.my_access === "lead";
+  async function run(fn: () => Promise<unknown>, keys: string[]) {
+    setError(null);
+    try { await fn(); keys.forEach((k) => qc.invalidateQueries({ queryKey: [k, caseId] })); } catch (e) { setError(e); }
+  }
+  return (
+    <div className="p-4 space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="mono text-sky-300">{d.case_number}</div>
+          <h1 className="text-lg font-semibold text-slate-100">{d.title}</h1>
+          <div className="flex gap-1.5 mt-1"><Badge value={d.status} t="slate" /><Badge value={d.category} t="slate" />{d.is_synthetic && <Badge value="x" label="FICTIONAL DEMONSTRATION CASE" t="amber" />}<Badge value="a" label={`your access: ${d.my_access}`} t="slate" /></div>
+        </div>
+        {can(user, "case.update") && <button className="btn" onClick={() => setEdit({ title: d.title, description: d.description, context: d.context, status: d.status, category: d.category })}>Edit case</button>}
+      </div>
+      <ErrorNote error={error} />
+      {edit && (
+        <Panel title="Edit case">
+          <form className="p-3 space-y-2" onSubmit={(e) => { e.preventDefault(); run(() => api(`/cases/${caseId}`, { method: "PATCH", body: edit }).then(() => setEdit(null)), ["case"]); }}>
+            <Field label="Title"><input className="input" value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Status"><select className="input" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>{["open", "active", "suspended", "closed", "archived"].map((s) => <option key={s}>{s}</option>)}</select></Field>
+              <Field label="Category"><input className="input" value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })} /></Field>
+            </div>
+            <Field label="Description"><textarea className="input" rows={2} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></Field>
+            <Field label="Case context"><textarea className="input" rows={2} value={edit.context} onChange={(e) => setEdit({ ...edit, context: e.target.value })} /></Field>
+            <div className="flex gap-2"><button className="btn-primary">Save</button><button type="button" className="btn" onClick={() => setEdit(null)}>Cancel</button></div>
+          </form>
+        </Panel>
+      )}
+      {(d.description || d.context) && <Panel title="Description and context"><div className="p-3 space-y-1"><p className="text-slate-300 whitespace-pre-wrap">{d.description}</p>{d.context && <p className="text-slate-400 whitespace-pre-wrap">{d.context}</p>}</div></Panel>}
+      <Analysis caseId={caseId} />
+      <div className="grid lg:grid-cols-2 gap-3">
+        <Panel title="Investigator notes and case questions">
+          <form className="p-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => api(`/cases/${caseId}/notes`, { body: { text: note, kind } }).then(() => setNote("")), ["notes"]); }}>
+            <select className="input w-28" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Entry type"><option value="note">Note</option><option value="question">Question</option></select>
+            <input className="input" placeholder="Add a note or an open question" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note text" />
+            <button className="btn-primary" disabled={!note.trim() || !can(user, "evidence.annotate")}>Add</button>
+          </form>
+          {notes.data?.items.length ? notes.data.items.map((n: any) => (
+            <div key={n.id} className="px-3 py-2 border-t border-line/60"><Badge value={n.kind} t={n.kind === "question" ? "amber" : "slate"} /> <span className="text-slate-200">{n.text}</span><div className="text-[11px] text-slate-500">{n.author} · {fmtTime(n.created_at)}</div></div>)) : <Empty>No notes yet.</Empty>}
+        </Panel>
+        <Panel title="Assigned investigators and collaborators">
+          <table className="w-full"><tbody>{d.members.map((m: any) => (
+            <tr key={m.user_id}><td className="td text-slate-200">{m.full_name}<div className="text-[11px] text-slate-500">{m.email}</div></td><td className="td">{m.role}</td><td className="td"><Badge value={m.access} t="slate" /></td>
+              <td className="td text-right">{lead && m.user_id !== user?.id && <button className="btn" onClick={() => run(() => api(`/cases/${caseId}/members/${m.user_id}`, { method: "DELETE" }), ["case"])}>Remove</button>}</td></tr>))}</tbody></table>
+          {lead && (
+            <form className="p-3 flex gap-2 border-t border-line" onSubmit={(e) => { e.preventDefault(); run(() => api(`/cases/${caseId}/members`, { body: member }), ["case"]); }}>
+              <select className="input" value={member.user_id} onChange={(e) => setMember({ ...member, user_id: e.target.value })} aria-label="User to add" required>
+                <option value="">Add a member…</option>{users.data?.items.filter((u: any) => !d.members.some((m: any) => m.user_id === u.id)).map((u: any) => <option key={u.id} value={u.id}>{u.full_name} ({u.role})</option>)}
+              </select>
+              <select className="input w-36" value={member.access} onChange={(e) => setMember({ ...member, access: e.target.value })} aria-label="Case access level">{["lead", "investigator", "collaborator", "viewer"].map((a) => <option key={a}>{a}</option>)}</select>
+              <button className="btn-primary">Add</button>
+            </form>
+          )}
+          <div className="px-3 py-2 text-[11px] text-slate-500">Only members can see anything in this case. Organization administrators have no implicit access.</div>
+        </Panel>
+      </div>
+    </div>
+  );
+}

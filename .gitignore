@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+/data/
+/models/*.onnx
+/models/whisper/
+.env
+*.egg-info/
+node_modules/
+.next/
+/datasets/synthetic/generated/
+/evaluations/results/*.tmp
+.DS_Store

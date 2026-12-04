@@ -1,0 +1,67 @@
+# SENTORIN NEXUS - single-host deployment (department server / workstation).
+# All services are bound to localhost by default. Put a TLS-terminating reverse proxy
+# (infrastructure/deployment/Caddyfile) in front before exposing them to a network.
+# The "internal" network has no route to the internet: API and workers cannot make outbound connections.
+name: sentorin-nexus
+
+x-backend: &backend
+  build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile }
+  env_file: .env
+  environment:
+    NEXUS_ENV: production
+    NEXUS_DATA_DIR: /data
+    NEXUS_DATABASE_URL: postgresql+psycopg2://nexus:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/nexus
+  volumes: [ "vault:/data" ]
+  depends_on: { db: { condition: service_healthy } }
+  networks: [ internal ]
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [ /tmp ]
+  cap_drop: [ ALL ]
+  security_opt: [ "no-new-privileges:true" ]
+
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: nexus
+    volumes: [ "pgdata:/var/lib/postgresql/data" ]
+    healthcheck: { test: [ "CMD-SHELL", "pg_isready -U nexus" ], interval: 5s, timeout: 3s, retries: 20 }
+    networks: [ internal ]
+    restart: unless-stopped
+
+  api:
+    <<: *backend
+    networks: [ internal, edge ]
+    ports: [ "127.0.0.1:8000:8000" ]
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health').status==200 else 1)" ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *backend
+    command: [ "python", "-m", "apps.worker" ]
+    deploy: { replicas: 2 }
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args: { NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-http://localhost:8000}" }
+    ports: [ "127.0.0.1:3000:3000" ]
+    networks: [ edge ]
+    restart: unless-stopped
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+
+networks:
+  internal: { internal: true }
+  edge: {}
+
+volumes:
+  vault: {}
+  pgdata: {}

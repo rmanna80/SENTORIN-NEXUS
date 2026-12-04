@@ -1,0 +1,117 @@
+"""SENTORIN NEXUS API (modular monolith). Run: uvicorn apps.api.main:app"""
+from __future__ import annotations
+
+import logging
+import os
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import func, select
+
+import agents.coordinator  # noqa: F401  (registers job handlers)
+import agents.orchestrator  # noqa: F401
+from apps.api.routers import admin, analysis, auth, cases, evidence, intel, reports
+from nexus_core.config import get_settings
+from nexus_core.db import create_all, session_scope
+from nexus_core.models import Organization, Role, User
+from security.audit import audit, security_event
+from security.authn import hash_password, limiter, validate_password_policy
+from security.authorization import seed_roles
+
+log = logging.getLogger("nexus.api")
+VERSION = "0.1.0"
+
+
+def bootstrap() -> None:
+    """Create tables (development convenience; deployments run Alembic), seed roles, and
+    create the first administrator from environment variables if no user exists."""
+    s = get_settings()
+    if s.env != "production" or os.environ.get("NEXUS_AUTO_CREATE_SCHEMA") == "1":
+        create_all()
+    with session_scope() as db:
+        seed_roles(db)
+        if db.execute(select(func.count(User.id))).scalar_one() == 0:
+            email, pw = os.environ.get("NEXUS_BOOTSTRAP_ADMIN_EMAIL"), os.environ.get("NEXUS_BOOTSTRAP_ADMIN_PASSWORD")
+            if email and pw:
+                problem = validate_password_policy(pw)
+                if problem:
+                    raise RuntimeError(f"bootstrap admin password rejected: {problem}")
+                org = Organization(name=os.environ.get("NEXUS_BOOTSTRAP_ORG", "Default Organization"))
+                db.add(org)
+                db.flush()
+                role = db.execute(select(Role).where(Role.name == "admin")).scalar_one()
+                u = User(org_id=org.id, email=email.lower(), full_name="System Administrator", password_hash=hash_password(pw), role_id=role.id)
+                db.add(u)
+                db.flush()
+                audit(db, actor="system", action="user.bootstrap_admin", org_id=org.id, target_type="user", target_id=u.id)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    bootstrap()
+    yield
+
+
+def create_app() -> FastAPI:
+    s = get_settings()
+    app = FastAPI(title="SENTORIN NEXUS API", version=VERSION, lifespan=lifespan,
+                  description="Investigative intelligence and evidence analysis platform. All endpoints except /auth/login, "
+                              "/auth/mfa and /system/health require a bearer token. Case data additionally requires case membership.",
+                  docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+    app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",") if o.strip()],
+                       allow_credentials=False, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key"], expose_headers=["Content-Disposition"])
+
+    @app.middleware("http")
+    async def hardening(request: Request, call_next):
+        ip = request.client.host if request.client else "?"
+        if not limiter.allow(f"ip:{ip}", s.rate_limit_per_minute):
+            with session_scope() as db:
+                security_event(db, "rate_limited", severity="warning", ip=ip, detail={"path": request.url.path})
+            return JSONResponse({"error": {"code": "rate_limited", "message": "too many requests"}}, status_code=429,
+                                headers={"Retry-After": "60"})
+        t0 = time.perf_counter()
+        resp = await call_next(request)
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["Referrer-Policy"] = "no-referrer"
+        resp.headers["Cache-Control"] = "no-store"
+        resp.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'" \
+            if not request.url.path.startswith("/api/docs") else "default-src 'self' 'unsafe-inline' cdn.jsdelivr.net fastapi.tiangolo.com; img-src 'self' data: fastapi.tiangolo.com"
+        resp.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - t0) * 1000:.1f}"
+        return resp
+
+    @app.exception_handler(HTTPException)
+    async def http_err(request: Request, exc: HTTPException):
+        if exc.status_code in (401, 403):
+            try:
+                with session_scope() as db:
+                    security_event(db, "access_denied" if exc.status_code == 403 else "unauthenticated",
+                                   severity="warning" if exc.status_code == 403 else "info",
+                                   actor=getattr(request.state, "user_id", ""), ip=request.client.host if request.client else "",
+                                   detail={"path": request.url.path, "method": request.method, "reason": str(exc.detail)})
+            except Exception:  # pragma: no cover
+                log.exception("failed to record security event")
+        return JSONResponse({"error": {"code": f"http_{exc.status_code}", "message": exc.detail}}, status_code=exc.status_code,
+                            headers=getattr(exc, "headers", None))
+
+    @app.exception_handler(RequestValidationError)
+    async def val_err(request: Request, exc: RequestValidationError):
+        return JSONResponse({"error": {"code": "validation_error", "message": "request validation failed",
+                                       "details": [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]}}, status_code=422)
+
+    @app.exception_handler(Exception)
+    async def unhandled(request: Request, exc: Exception):  # pragma: no cover
+        log.exception("unhandled error on %s", request.url.path)
+        return JSONResponse({"error": {"code": "internal_error", "message": "internal error"}}, status_code=500)
+
+    for r in (auth.router, cases.router, evidence.router, analysis.router, intel.router, reports.router, admin.router):
+        app.include_router(r, prefix="/api/v1")
+    return app
+
+
+app = create_app()
