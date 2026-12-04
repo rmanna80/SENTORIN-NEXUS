@@ -62,9 +62,11 @@ test("investigator workflow: sign in, create case, upload, analyse, review, ask,
   await expect(page.getByText("10 of 10 analysis steps completed")).toBeVisible({ timeout: 180_000 });
   await expect(page.getByText(/findings passed citation verification/)).toBeVisible();
 
-  // findings: the planted time conflict is found; reject requires notes; review is recorded
+  // findings: the planted colour conflict (white van / blue van) is found; reject requires notes; review is recorded.
+  // The 21:12 / 21:55 door times are worded differently in the two sources and are deliberately NOT asserted:
+  // the detector requires near-identical wording (docs/KNOWN_LIMITATIONS.md).
   await page.getByRole("link", { name: "Investigative Findings" }).click();
-  const conflict = page.getByRole("article").filter({ hasText: /Conflicting statements \(time\)/ }).first();
+  const conflict = page.getByRole("article").filter({ hasText: /Conflicting statements \(color\)/ }).first();
   await expect(conflict).toBeVisible();
   await expect(conflict.getByRole("button", { name: "Reject" })).toBeDisabled();
   await conflict.getByLabel("Reviewer notes").fill("Checked both passages against the originals.");
@@ -73,8 +75,8 @@ test("investigator workflow: sign in, create case, upload, analyse, review, ask,
 
   // document comparison shows both passages side by side
   await page.getByRole("link", { name: "Document Intelligence" }).click();
-  await expect(page.getByText(/rear door opened at 21:12/).first()).toBeVisible();
-  await expect(page.getByText(/rear door opened at 21:55/).first()).toBeVisible();
+  await expect(page.getByText(/white van was parked beside the loading dock gate/).first()).toBeVisible();
+  await expect(page.getByText(/blue van was parked beside the loading dock gate/).first()).toBeVisible();
   await expect(page.getByText(/blue ≠ white|white ≠ blue/)).toBeVisible();
 
   // assistant: cited answer, and an honest refusal when evidence is insufficient

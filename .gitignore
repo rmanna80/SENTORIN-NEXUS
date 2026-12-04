@@ -15,3 +15,5 @@ node_modules/
 /datasets/synthetic/generated/
 /evaluations/results/*.tmp
 .DS_Store
+*.tsbuildinfo
+evaluations/results/benchmark_partial.json

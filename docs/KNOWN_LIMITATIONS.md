@@ -1,0 +1,66 @@
+# Known limitations
+
+This is a research prototype. It has not been validated for operational use, has had no independent
+security assessment, and makes no compliance claim (including CJIS). Read this before relying on anything it reports.
+
+## Not verified in the development environment
+
+| Item | State |
+|---|---|
+| Docker images and `docker-compose.yml` | Written, **never built or run** (no Docker daemon was available). Expect to fix issues on first build |
+| TLS / reverse proxy (`Caddyfile`) | Written, not exercised |
+| GPU execution | Not available; every measurement is CPU-only (2 cores) |
+| Local language model (Ollama) | Client, guard rails and verification tested against an **HTTP stub only**. No real model was ever run. Generated-answer quality is unknown |
+| `faster-whisper` provider | Code path present, never executed (model download blocked) |
+| ClamAV scanning | Integration present; no scanner installed in tests |
+| Multi-worker operation on PostgreSQL | Job claiming is an atomic compare-and-set UPDATE (unit-tested for double-claim); the full pipeline was only run with one worker at a time |
+| 10,000-file and long-video scale | See `docs/deployment/hardware.md` for exactly what was and was not measured |
+| Browsers other than Chrome | Not tested |
+
+## Analysis engines
+
+* **Object detection** - YOLOX-tiny, 80 COCO categories, chosen because it runs on a CPU. It does not know weapons other than
+  knife/scissors, documents, tools, drugs, licence plates or anything forensic. On the synthetic set only 2 images contain real
+  objects, so its recall figure is from n=2 and it produced one false label on a blurred image. Treat labels as hints.
+* **OCR** - printed Latin text. Handwriting is not recognised (it is reported unreadable, not guessed). The 100% label recall on the
+  synthetic set reflects rendered fonts on clean backgrounds and is an upper bound.
+* **Speech to text** - Whisper tiny.en: English only, the smallest model. Measured on synthetic espeak-ng speech; real interviews,
+  accents, crosstalk and noise will be materially worse. No speaker diarisation. Every segment stays unverified until a person corrects it.
+* **Contradiction detection** - compares *slots* (times, dates, counts, colours, amounts, negation) between sentences with similar
+  wording. A conflict expressed in different words ("left before midnight" vs "was still there at 1 am") is missed - this is the one
+  ground-truth miss, by design. It also cannot tell that two statements describe different events with similar wording.
+  The wording gate (cosine >= 0.5 and token Jaccard >= 0.6) was tightened to remove false positives such as "locked the front office
+  door at 18:00" vs "locked the rear dock door at 21:15". A measured consequence: "the alarm panel showed the rear door opened at 21:12"
+  vs "I saw the rear door opened at 21:55" (Jaccard 0.43) is **no longer flagged**. No threshold separates those two cases; the
+  thresholds were also chosen on the same synthetic case they are evaluated on, so expect them to need revisiting on other material.
+* **Search and the assistant** - lexical (BM25 plus hashed character n-grams). No semantic embedding model: synonyms and paraphrases are not matched.
+  Without a language model the assistant returns quoted passages and structured lookups; it does not synthesise.
+* **Cross-image comparison** - ORB features and RANSAC; finds the same scene or object under modest viewpoint change. Fails on
+  textureless scenes, large viewpoint changes and heavy blur. Shared-marking detection depends on OCR having read the marking.
+* **Image manipulation** - error-level analysis is offered as a visualisation only and never produces a finding; there is no validated tamper detector.
+* **Timeline** - explicit dates and times only. Relative expressions are listed, not placed. Time zones are assumed from configuration when absent.
+* **Anomalies** - rule-based and simple robust statistics over what was extracted; extraction errors propagate.
+* **Video** - sampled frames and scene-change keyframes; no tracking, no action recognition, long videos are sampled sparsely.
+* **File types** - no email (.eml/.msg/.pst), no mobile extractions, no CAD/RMS formats, no archives (rejected), no spreadsheets beyond CSV/XLSX basics.
+
+## Evaluation
+
+All figures come from **one fictional case** (90 items) authored alongside the detectors. Sample sizes are small
+(6 contradictions, 4 required image pairs, 10 retrieval queries, 5 audio clips). They demonstrate that the pipeline works
+end to end and catch regressions; they are **not** estimates of field accuracy. No calibrated confidence exists anywhere in the system.
+
+## Security
+
+* No independent penetration test or code audit.
+* Rate limiting is in-process: with several API processes each has its own counters.
+* No per-file sandbox for parsers (Pillow, PyMuPDF, ffmpeg, Tesseract run in the worker process); isolation is container-level only.
+* No PostgreSQL row-level security; case isolation is enforced in the application layer.
+* Vault key rotation and re-encryption of pre-key objects are not implemented.
+* Audit and custody logs are tamper-*evident*, not tamper-proof: a database superuser can disable triggers; detection relies on the hash chain and an externally recorded head hash.
+* Bearer tokens are held in browser memory/session storage; an XSS flaw would expose them (mitigated by CSP, not eliminated).
+* SSO/OIDC, hardware keys and per-case key separation are not implemented.
+
+## Product gaps
+
+Evidence deletion and retention policies · case export/import between installations · notifications ·
+real-time collaboration · redaction tooling · mobile layout · localisation · accessibility audit (not performed).

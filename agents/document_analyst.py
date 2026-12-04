@@ -19,7 +19,7 @@ def process_document(db: Session, vault: Vault, ev: Evidence, job_id: str | None
     tmp = vault.materialize(ev.storage_key, suffix=ext)
     review: list[str] = []
     try:
-        parsed = dp.parse(tmp, ev.detected_type, s.ocr_lang)
+        parsed = dp.parse(tmp, ev.detected_type, s.ocr_lang, display_name=ev.original_filename)
         if ev.detected_type == "pdf":
             db.add(EvidenceMetadata(org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, source="pdf", data=pdf_metadata(tmp)))
         elif ev.detected_type == "docx":

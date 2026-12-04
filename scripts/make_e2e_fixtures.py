@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests import helpers as H  # noqa: E402
 
-out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/nexus-e2e/fixtures")
+out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/nexus-e2e/fixtures")  # noqa: S108  # nosec B108
 out.mkdir(parents=True, exist_ok=True)
 base = H.scene(21, texts=[((90, 80), "WAREHOUSE 14 DOCK B", 54), ((900, 760), "SN KX-4471-B", 18)])
 (out / "dock_overview.jpg").write_bytes(H.jpeg(base, exif_dt="2026:03:14 21:47:10", gps=(35.2271, -80.8431)))

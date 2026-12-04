@@ -29,6 +29,7 @@ from nexus_core.models import (
 from security.audit import verify_custody_chain
 
 ACTIVE = ("completed", "requires_review")
+MAX_SENTENCES = 60_000  # contradiction comparison budget per case; the number skipped is reported, never hidden
 
 
 def _fp(*parts) -> str:
@@ -43,6 +44,8 @@ def detect_contradictions(db: Session, case_id: str) -> dict:
         DocumentPassage.case_id == case_id, DocumentPassage.source_kind.in_(("document", "transcript")))).scalars().all()
     rows = [p for p in rows if p.evidence_id in evs and not (p.locator or {}).get("row_record")]
     sents = cx.sentences_from_passages([(p.id, p.evidence_id, p.text) for p in rows])
+    skipped = max(0, len(sents) - MAX_SENTENCES)
+    sents = sents[:MAX_SENTENCES]
     conflicts = cx.find_conflicts(sents)
     existing = {c.fingerprint: c for c in db.execute(select(Contradiction).where(Contradiction.case_id == case_id)).scalars()}
     org_id = next(iter(evs.values())).org_id if evs else None
@@ -66,8 +69,8 @@ def detect_contradictions(db: Session, case_id: str) -> dict:
         if fp not in current:
             db.delete(row)
     db.flush()
-    return {"sentences_compared": len(sents), "conflicts": len(conflicts), "new": len(current - set(existing)),
-            "no_longer_reproduced": len(set(existing) - current),
+    return {"sentences_compared": len(sents), "sentences_not_compared_over_limit": skipped, "conflicts": len(conflicts),
+            "new": len(current - set(existing)), "no_longer_reproduced": len(set(existing) - current),
             "fingerprints": sorted(current), "method": cx.METHOD}
 
 
@@ -110,6 +113,8 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
         if e.evidence_id not in evs or (passages.get(e.passage_id) and passages[e.passage_id].source_kind == "description"):
             continue
         if e.type == "file_ref":
+            if e.evidence_id in docs and docs[e.evidence_id].doc_type == "evidence_inventory":
+                continue  # inventory rows are reconciled below (one finding per row, not two)
             name = e.normalized
             if name in filenames or _norm_name(name.rsplit(".", 1)[0]) in stems_:
                 continue
@@ -125,8 +130,12 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
                  verify="Locate the referenced file with the document's author or records unit and upload it, or record why it is unavailable.")
         elif e.type == "attachment_ref":
             label = e.normalized  # e.g. "attachment B"
-            hit = any(label.replace(" ", "") in _norm_name(x.original_filename) or label in (x.description or "").lower() for x in all_evs)
-            hit = hit or any(label in (d.title or "").lower() for d in docs.values())
+            key = _norm_name(label)
+            own = evs[e.evidence_id]
+            if key in _norm_name(own.original_filename) or (e.evidence_id in docs and label.lower() in (docs[e.evidence_id].title or "").lower()):
+                continue  # the document *is* that attachment (it names itself), it is not citing a missing one
+            hit = any(key in _norm_name(x.original_filename) or label.lower() in (x.description or "").lower() for x in all_evs if x.id != e.evidence_id)
+            hit = hit or any(label.lower() in (d.title or "").lower() for eid, d in docs.items() if eid != e.evidence_id)
             if not hit:
                 _add(found, case=case, category="missing_attachment", key=f"{e.evidence_id}:{label}", severity="medium",
                      description=f"'{e.value}' is referenced in {evs[e.evidence_id].evidence_number} but no uploaded item is identified as that attachment.",
@@ -191,14 +200,18 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
                          benign=["numbers voided or reserved", "items logged in a different inventory"], uncertainty="",
                          verify="Ask the evidence custodian whether the missing numbers were voided or belong to another log.")
     if inv_docs and listed_files:
-        for e in evs.values():
-            if e.kind in ("image", "video", "audio") and e.original_filename.lower() not in listed_files and not e.duplicate_of_id:
-                _add(found, case=case, category="uploaded_item_not_in_inventory", key=e.id, severity="low",
-                     method="inventory-reconciliation-v1",
-                     description=f"{e.evidence_number} ({e.original_filename}) is in the vault but is not listed in the evidence inventory.",
-                     reason="uploaded media file name absent from inventory file-name column", evidence_ids=[e.id] + [d.evidence_id for d in inv_docs],
-                     benign=["inventory predates this item", "inventory lists the item under another name"],
-                     uncertainty="matching is by exact file name", verify="Confirm with the evidence custodian whether the inventory should include this item.")
+        unlisted = [e for e in evs.values() if e.kind in ("image", "video", "audio") and e.original_filename.lower() not in listed_files and not e.duplicate_of_id]
+        if unlisted:
+            names = ", ".join(f"{e.evidence_number} ({e.original_filename})" for e in sorted(unlisted, key=lambda e: e.evidence_number)[:12])
+            more = f" and {len(unlisted) - 12} more" if len(unlisted) > 12 else ""
+            _add(found, case=case, category="uploaded_item_not_in_inventory", key="|".join(sorted(d.evidence_id for d in inv_docs)), severity="low",
+                 method="inventory-reconciliation-v1",
+                 description=f"{len(unlisted)} uploaded media file(s) are not listed in the evidence inventory: {names}{more}.",
+                 reason="uploaded media file names absent from the inventory file-name column",
+                 evidence_ids=[d.evidence_id for d in inv_docs] + [e.id for e in unlisted],
+                 locators=[{"evidence_id": d.evidence_id, "page": 1} for d in inv_docs],
+                 benign=["the inventory predates these items", "the inventory lists the items under other names", "working copies that are not exhibits"],
+                 uncertainty="matching is by exact file name", verify="Confirm with the evidence custodian whether the inventory should include these items.")
 
     # --- tabular statistics --------------------------------------------------------
     for eid, tables in tables_by_ev.items():

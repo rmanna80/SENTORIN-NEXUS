@@ -134,9 +134,6 @@ def integrity_checks(raw: bytes, meta: dict, detected_type: str, filename: str) 
     sw = str(exif.get("Software", ""))
     out.append({"check": "editing_software_tag", "flagged": any(e in sw.lower() for e in _EDITORS),
                 "detail": f"EXIF Software = {sw!r}" if sw else "no Software tag"})
-    dto, dt = exif.get("DateTimeOriginal"), exif.get("DateTime")
-    out.append({"check": "exif_datetime_consistency", "flagged": bool(dto and dt and dto != dt),
-                "detail": f"DateTimeOriginal={dto!r} DateTime(modified)={dt!r}"})
     ew, eh = exif.get("ExifImageWidth"), exif.get("ExifImageHeight")
     dims_bad = bool(ew and eh and {int(ew), int(eh)} != {meta.get("width"), meta.get("height")})
     out.append({"check": "exif_dimensions_match", "flagged": dims_bad,
@@ -230,6 +227,7 @@ def compare_pair(a: Image.Image, b: Image.Image, ha: str, hb: str, da: np.ndarra
     cos = float(np.dot(da, db))
     notes: list[str] = []
     inliers, ratio, H = 0, 0.0, None
+    inliers_spread_ok = True
     ga, sa = _gray(a)
     gb, sb = _gray(b)
     ka, fa = _orb(ga)
@@ -244,13 +242,21 @@ def compare_pair(a: Image.Image, b: Image.Image, ha: str, hb: str, da: np.ndarra
             if mask is not None:
                 inliers = int(mask.sum())
                 ratio = inliers / len(good)
+                # Matches confined to one small area (a caption, a watermark, a timestamp overlay, one identical
+                # label) do not show the same scene. Require the consistent matches to be spread over the frame.
+                pts = src[mask.ravel() == 1].reshape(-1, 2)
+                cells = {(int(3 * x / ga.shape[1]), int(3 * y / ga.shape[0])) for x, y in pts}
+                spread = len(cells)
+                if spread < 4:
+                    notes.append(f"{inliers} consistent feature matches were confined to {spread} of 9 image areas (e.g. a shared label or overlay); not treated as a scene match")
+                    inliers_spread_ok = False
     else:
         notes.append("too few local features for geometric matching (low texture or low quality)")
     if dist <= 2 and a.size == b.size and np.array_equal(np.asarray(a), np.asarray(b)):
         relation = "exact_pixels"
-    elif dist <= 8 and (inliers >= 25 or cos > 0.97):
+    elif dist <= 8 and ((inliers >= 25 and inliers_spread_ok) or cos > 0.97):
         relation = "near_duplicate"
-    elif inliers >= 30 and ratio >= 0.35:
+    elif inliers >= 30 and ratio >= 0.35 and inliers_spread_ok:
         relation = "same_scene_candidate"
     else:
         relation = "none"

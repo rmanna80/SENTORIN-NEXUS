@@ -1,0 +1,186 @@
+[
+ {
+  "scenario": "8 concurrent sessions x 25 requests (search and assistant), one API process, 300-document case",
+  "requests": 200,
+  "errors": 0,
+  "wall_seconds": 4.4,
+  "requests_per_second": 45.4,
+  "search_latency_ms": {
+   "n": 160,
+   "median": 90.7,
+   "p95": 202.5,
+   "max": 1883.6
+  },
+  "chat_latency_ms": {
+   "n": 40,
+   "median": 159.0,
+   "p95": 270.4,
+   "max": 303.2
+  },
+  "run_at": "2026-12-04T16:53:18+00:00",
+  "hardware": {
+   "cpu_count": 2,
+   "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+   "python": "3.13.18",
+   "gpu": "none",
+   "database": "sqlite",
+   "workers": 1
+  }
+ },
+ {
+  "scenario": "single 300-page text PDF",
+  "bytes": 291018,
+  "processing_seconds": 2.84,
+  "status": "completed",
+  "pages_per_second": 105.6,
+  "run_at": "2026-12-04T16:53:51+00:00",
+  "hardware": {
+   "cpu_count": 2,
+   "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+   "python": "3.13.18",
+   "gpu": "none",
+   "database": "sqlite",
+   "workers": 1
+  }
+ },
+ {
+  "scenario": "60-minute video (synthetic test pattern, 320x240, 5 fps, with tone audio)",
+  "generation_seconds_not_part_of_result": 51.3,
+  "bytes": 135560156,
+  "ingest_seconds": 1.24,
+  "processing_seconds": 111.91,
+  "status": "requires_review",
+  "sample_fps": 0.1111111111111111,
+  "frames": 400,
+  "scenes": 223,
+  "keyframes": 223,
+  "realtime_factor": 32.2,
+  "note": "sampling is capped by NEXUS_MAX_VIDEO_FRAMES (400), so long videos are sampled below 1 fps and flagged for review",
+  "run_at": "2026-12-04T17:08:47+00:00",
+  "hardware": {
+   "cpu_count": 2,
+   "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+   "python": "3.13.18",
+   "gpu": "none",
+   "database": "sqlite",
+   "workers": 1
+  }
+ },
+ {
+  "scenario": "10000 evidence files",
+  "files": 10000,
+  "photographs": 0,
+  "text_documents": 10000,
+  "ingest_seconds": 74.37,
+  "ingest_files_per_second": 134.5,
+  "processing_seconds_single_worker": 283.83,
+  "processing_files_per_second_single_worker": 35.23,
+  "final_status": {
+   "completed": 10000
+  },
+  "failed_jobs": 0,
+  "passages_indexed": 85091,
+  "search_latency_ms": {
+   "median": 56.6,
+   "max": 5547.7,
+   "queries": 15
+  },
+  "comprehensive_analysis": {
+   "status": "succeeded",
+   "seconds": 180.33,
+   "error": "",
+   "contradiction_candidates": 6219,
+   "image_pairs_compared": 0
+  },
+  "database_bytes": 782340096,
+  "vault_bytes": 8432675,
+  "peak_rss_mb": 1639,
+  "run_at": "2026-12-04T18:00:30+00:00",
+  "hardware": {
+   "cpu_count": 2,
+   "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+   "python": "3.13.18",
+   "gpu": "none",
+   "database": "sqlite",
+   "workers": 1
+  }
+ },
+ {
+  "scenario": "1000 evidence files",
+  "files": 1000,
+  "photographs": 50,
+  "text_documents": 950,
+  "ingest_seconds": 7.83,
+  "ingest_files_per_second": 127.7,
+  "processing_seconds_single_worker": 270.84,
+  "processing_files_per_second_single_worker": 3.69,
+  "final_status": {
+   "completed": 1000
+  },
+  "failed_jobs": 0,
+  "passages_indexed": 8210,
+  "search_latency_ms": {
+   "median": 6.2,
+   "max": 423.6,
+   "queries": 15
+  },
+  "comprehensive_analysis": {
+   "status": "succeeded",
+   "seconds": 22.96,
+   "error": "",
+   "contradiction_candidates": 128,
+   "image_pairs_compared": 400
+  },
+  "database_bytes": 72601600,
+  "vault_bytes": 41772631,
+  "peak_rss_mb": 703,
+  "run_at": "2026-12-04T18:05:59+00:00",
+  "hardware": {
+   "cpu_count": 2,
+   "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+   "python": "3.13.18",
+   "gpu": "none",
+   "database": "sqlite",
+   "workers": 1
+  }
+ },
+ {
+  "scenario": "100 evidence files",
+  "files": 100,
+  "photographs": 5,
+  "text_documents": 95,
+  "ingest_seconds": 0.76,
+  "ingest_files_per_second": 131.6,
+  "processing_seconds_single_worker": 26.42,
+  "processing_files_per_second_single_worker": 3.79,
+  "final_status": {
+   "completed": 100
+  },
+  "failed_jobs": 0,
+  "passages_indexed": 820,
+  "search_latency_ms": {
+   "median": 2.0,
+   "max": 37.0,
+   "queries": 15
+  },
+  "comprehensive_analysis": {
+   "status": "succeeded",
+   "seconds": 1.23,
+   "error": "",
+   "contradiction_candidates": 1,
+   "image_pairs_compared": 10
+  },
+  "database_bytes": 6774784,
+  "vault_bytes": 4109007,
+  "peak_rss_mb": 684,
+  "run_at": "2026-12-04T18:06:31+00:00",
+  "hardware": {
+   "cpu_count": 2,
+   "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+   "python": "3.13.18",
+   "gpu": "none",
+   "database": "sqlite",
+   "workers": 1
+  }
+ }
+]

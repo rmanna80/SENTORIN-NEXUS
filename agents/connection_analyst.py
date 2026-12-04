@@ -28,6 +28,7 @@ from nexus_core.models import (
     GraphEdge,
     GraphNode,
     Hypothesis,
+    uid,
 )
 
 METHOD = "graph-build-v1"
@@ -53,9 +54,9 @@ def build_graph(db: Session, case_id: str, cross_image: dict | None = None) -> d
     def node(type_: str, key: str, label: str, ref_id: str | None = None, **data) -> GraphNode:
         k = (type_, key)
         if k not in nodes:
-            nodes[k] = GraphNode(org_id=case.org_id, case_id=case_id, type=type_, key=key[:300], label=label[:500], ref_id=ref_id, data=data)
+            # id assigned here so edges can reference the node without a database round-trip per node
+            nodes[k] = GraphNode(id=uid(), org_id=case.org_id, case_id=case_id, type=type_, key=key[:300], label=label[:500], ref_id=ref_id, data=data)
             db.add(nodes[k])
-            db.flush()
         return nodes[k]
 
     def edge(a: GraphNode, b: GraphNode, relation: str, *, evidence_ids: list[str], explanation: str, method: str = METHOD,
@@ -68,7 +69,7 @@ def build_graph(db: Session, case_id: str, cross_image: dict | None = None) -> d
         edges[k] = GraphEdge(org_id=case.org_id, case_id=case_id, source_id=a.id, target_id=b.id, relation=relation,
                              hypothetical=hypothetical, evidence_ids=sorted(set(evidence_ids)), method=method,
                              verification_status=status, explanation=explanation, uncertainty=uncertainty, data=data)
-        db.add(edges[k])
+        # edges are added to the session only after all nodes are flushed (see the end of build_graph)
 
     evs = {e.id: e for e in db.execute(select(Evidence).where(Evidence.case_id == case_id, Evidence.status.in_(("completed", "requires_review")))).scalars()}
     docs = {d.evidence_id: d for d in db.execute(select(Document).where(Document.case_id == case_id)).scalars()}
@@ -160,6 +161,8 @@ def build_graph(db: Session, case_id: str, cross_image: dict | None = None) -> d
                         edge(ev_node[c["evidence_id"]], hn, rel, evidence_ids=[c["evidence_id"]], hypothetical=True,
                              method="hypothesis-review-v1", explanation=c.get("quote", "")[:300],
                              uncertainty="lexical matching against an investigator theory; requires review")
+    db.flush()                      # all nodes first ...
+    db.add_all(edges.values())      # ... then the edges that reference them
     db.flush()
     return {"nodes": len(nodes), "edges": len(edges), "method": METHOD,
             "hypothetical_edges": sum(1 for e in edges.values() if e.hypothetical)}

@@ -43,7 +43,7 @@ ignore = ["E501", "B008", "S101", "S603", "S607", "S311", "S110", "S112", "E741"
 "evaluations/**" = ["S"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 ignore_missing_imports = true
 check_untyped_defs = false
 files = ["nexus_core", "security"]

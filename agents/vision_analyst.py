@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import io
-from itertools import combinations
 
 from PIL import Image
 from sqlalchemy import select
@@ -155,8 +154,10 @@ def process_image(db: Session, vault: Vault, ev: Evidence, job_id: str | None = 
     if ev.detected_type == "jpeg":
         ela_png, ela_stats = va.error_level_analysis(im)
         add_derived(db, vault, ev, kind="ela", name="ela.png", data=ela_png, media_type="image/png", params=ela_stats)
-        checks.append({"check": "error_level_analysis", "flagged": ela_stats["block_outlier_fraction"] > 0.08,
-                       "detail": f"block outlier fraction {ela_stats['block_outlier_fraction']} at recompress quality 90"})
+        # ELA is provided as an examination aid only. It is never auto-flagged: flat graphics, text overlays and
+        # ordinary recompression all produce uneven error levels (measured on the demo set: most images would flag).
+        checks.append({"check": "error_level_analysis", "flagged": False,
+                       "detail": f"ELA image stored for examiner review (block outlier fraction {ela_stats['block_outlier_fraction']} at recompress quality 90)"})
     flagged = [c for c in checks if c["flagged"]]
     observe(db, ev, kind="integrity", method="preliminary-integrity-checks-v1", data={"checks": checks},
             text=("Preliminary integrity checks flagged: " + "; ".join(f"{c['check']} ({c['detail']})" for c in flagged)
@@ -187,12 +188,21 @@ def cross_image_analysis(db: Session, vault: Vault, case_id: str, *, max_pairs: 
     desc = {e.owner_id: from_blob(e.vector) for e in db.execute(select(Embedding).where(
         Embedding.case_id == case_id, Embedding.owner_type == "image", Embedding.model == va.EMBED_MODEL)).scalars()}
     evs = [e for e in evs if e.id in ph and e.id in desc]
+    # vectorised prefilter: descriptor cosine and perceptual-hash Hamming distance for every pair, in row chunks
+    import numpy as np
+
     scored = []
-    for a, b in combinations(evs, 2):
-        d = va.hamming(ph[a.id], ph[b.id])
-        c = float(desc[a.id] @ desc[b.id])
-        if d <= 14 or c >= 0.80:
-            scored.append((d - 20 * c, a, b))
+    if len(evs) >= 2:
+        D = np.stack([desc[e.id] for e in evs])
+        Hbits = np.unpackbits(np.array([[int(ph[e.id][k:k + 2], 16) for k in range(0, 16, 2)] for e in evs], dtype=np.uint8), axis=1).astype(np.int16)
+        for start in range(0, len(evs), 256):
+            cos = D[start:start + 256] @ D.T
+            ham = (Hbits[start:start + 256, None, :] != Hbits[None, :, :]).sum(axis=2)
+            ii, jj = np.nonzero((ham <= 14) | (cos >= 0.80))
+            for r, j in zip(ii.tolist(), jj.tolist(), strict=True):
+                i = start + r
+                if i < j:
+                    scored.append((float(ham[r, j] - 20 * cos[r, j]), evs[i], evs[j]))
     scored.sort(key=lambda t: t[0])
     cache: dict[str, Image.Image] = {}
 

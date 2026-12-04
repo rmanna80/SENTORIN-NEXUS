@@ -11,7 +11,9 @@ Guards against false positives:
   * if both sentences name specific but different things (evidence/exhibit numbers,
     serial-like identifiers, file names) they are about different subjects - skipped;
   * times within a tolerance are not conflicts (wider when either is "approximately");
-  * a time difference is ignored when the sentences also carry different dates.
+  * a time difference is ignored when the sentences also carry different dates;
+  * the two sentences must share most of their content words (Jaccard >= 0.6).
+Known blind spot: conflicts expressed in different words (paraphrase, antonyms) are not detected.
 """
 from __future__ import annotations
 
@@ -124,7 +126,10 @@ def compare(a: Sentence, b: Sentence, similarity: float) -> list[dict]:
     diffs += _map_conflict("count", a.counts, b.counts)
     diffs += _map_conflict("color", a.colors, b.colors)
     if a.dates and b.dates and a.dates.isdisjoint(b.dates) and similarity >= 0.72 and len(a.dates) == 1 and len(b.dates) == 1:
-        diffs.append({"slot": "date", "a": next(iter(a.dates)), "b": next(iter(b.dates))})
+        # Different dates AND different times usually means two occurrences of a routine event, not a conflict.
+        ta, tb = {t for t, _, _ in a.times}, {t for t, _, _ in b.times}
+        if not (ta and tb and ta.isdisjoint(tb)) and not diffs:
+            diffs.append({"slot": "date", "a": next(iter(a.dates)), "b": next(iter(b.dates))})
     if a.money and b.money and a.money.isdisjoint(b.money) and similarity >= 0.6 and len(a.money) == 1 and len(b.money) == 1:
         diffs.append({"slot": "amount", "a": next(iter(a.money)), "b": next(iter(b.money))})
     if not diffs and a.negated != b.negated and similarity >= 0.8:
@@ -162,34 +167,47 @@ def sentences_from_passages(passages: list[tuple[str, str, str]]) -> list[Senten
     return out
 
 
-def find_conflicts(sents: list[Sentence], min_similarity: float = 0.5, min_shared: int = 3, max_pairs: int = 20_000) -> list[Conflict]:
+def find_conflicts(sents: list[Sentence], min_similarity: float = 0.5, min_shared: int = 3, min_jaccard: float = 0.6,
+                   top_k: int = 25, chunk: int = 256) -> list[Conflict]:
+    """Similarity is computed in row chunks and only each sentence's ``top_k`` most similar
+    sentences are examined, so memory stays bounded on large cases."""
     if len(sents) < 2:
         return []
     vec = TfidfVectorizer(token_pattern=r"[^ ]+", lowercase=False, sublinear_tf=True)  # noqa: S106
     try:
-        X = vec.fit_transform([s.content for s in sents])
+        X = vec.fit_transform([s.content for s in sents]).tocsr()
     except ValueError:
         return []
-    sim = (X @ X.T).tocoo()
-    order = np.argsort(-sim.data)
-    out, seen = [], 0
-    for k in order:
-        i, j, v = int(sim.row[k]), int(sim.col[k]), float(sim.data[k])
-        if v < min_similarity:
-            break
-        if i >= j:
-            continue
-        a, b = sents[i], sents[j]
-        if a.passage_id == b.passage_id and a.offset == b.offset:
-            continue
-        seen += 1
-        if seen > max_pairs:
-            break
-        if len(set(a.content.split()) & set(b.content.split())) < min_shared:
-            continue
-        diffs = compare(a, b, v)
-        if diffs:
-            out.append(Conflict(a, b, round(v, 3), diffs))
+    XT = X.T.tocsr()
+    token_sets = [set(s.content.split()) for s in sents]
+    out, seen = [], set()
+    for start in range(0, X.shape[0], chunk):
+        block = (X[start:start + chunk] @ XT).tocsr()
+        for r in range(block.shape[0]):
+            i = start + r
+            lo, hi = block.indptr[r], block.indptr[r + 1]
+            cols, vals = block.indices[lo:hi], block.data[lo:hi]
+            keep = vals >= min_similarity
+            cols, vals = cols[keep], vals[keep]
+            if len(cols) > top_k:
+                part = np.argpartition(-vals, top_k)[:top_k]
+                cols, vals = cols[part], vals[part]
+            for j, v in zip(cols.tolist(), vals.tolist(), strict=True):
+                if j == i or (min(i, j), max(i, j)) in seen:
+                    continue
+                seen.add((min(i, j), max(i, j)))
+                a, b = sents[min(i, j)], sents[max(i, j)]
+                if a.passage_id == b.passage_id and a.offset == b.offset:
+                    continue
+                ca, cb = token_sets[min(i, j)], token_sets[max(i, j)]
+                # Both sentences must be mostly the same words: extra words on either side ("front office door" vs
+                # "rear dock door") usually mean a different subject. This favours precision; paraphrased conflicts are missed.
+                if len(ca & cb) < min_shared or len(ca & cb) / len(ca | cb) < min_jaccard:
+                    continue
+                diffs = compare(a, b, v)
+                if diffs:
+                    out.append(Conflict(a, b, round(v, 3), diffs))
+    out.sort(key=lambda c: -c.similarity)
     return out
 
 

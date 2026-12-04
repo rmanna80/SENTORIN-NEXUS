@@ -23,7 +23,7 @@ def main() -> int:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if not dest.exists():
         print(f"downloading {detect.MODEL_URL}")
-        urllib.request.urlretrieve(detect.MODEL_URL, dest)  # noqa: S310 - fixed https URL
+        urllib.request.urlretrieve(detect.MODEL_URL, dest)  # noqa: S310  # nosec B310
     digest = hashlib.sha256(dest.read_bytes()).hexdigest()
     if digest != detect.MODEL_SHA256:
         print(f"CHECKSUM MISMATCH for {dest}: {digest} (expected {detect.MODEL_SHA256}); deleting", file=sys.stderr)
@@ -43,7 +43,7 @@ def fetch_whisper() -> int:
     if not all((d / n).exists() for n in stt.WHISPER_FILES):
         print(f"downloading {stt.WHISPER_URL}")
         with tempfile.NamedTemporaryFile(suffix=".tar.bz2") as tmp:
-            urllib.request.urlretrieve(stt.WHISPER_URL, tmp.name)  # noqa: S310 - fixed https URL
+            urllib.request.urlretrieve(stt.WHISPER_URL, tmp.name)  # noqa: S310  # nosec B310
             with tarfile.open(tmp.name, "r:bz2") as tar:
                 for m in tar.getmembers():
                     name = Path(m.name).name

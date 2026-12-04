@@ -37,7 +37,6 @@ export default function GraphView({ nodes, edges, onSelect, highlight }: { nodes
     cy.on("tap", "edge", (e) => onSelect("edge", e.target.id()));
     cyRef.current = cy;
     return () => cy.destroy();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges]);
   useEffect(() => {
     const cy = cyRef.current;

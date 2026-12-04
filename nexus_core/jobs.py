@@ -84,7 +84,7 @@ def claim(db: Session, worker: str) -> AnalysisJob | None:
                          .values(status="running", worker=worker, started_at=_now(), heartbeat_at=_now(),
                                  attempts=AnalysisJob.attempts + 1))
         db.commit()
-        if res.rowcount == 1:
+        if res.rowcount == 1:  # type: ignore[attr-defined]
             db.refresh(job)
             return job
     return None
@@ -173,18 +173,18 @@ def cancel(db: Session, job: AnalysisJob) -> int:
     ids = [job.id] + list(db.execute(select(AnalysisJob.id).where(AnalysisJob.parent_id == job.id)).scalars())
     res = db.execute(update(AnalysisJob).where(AnalysisJob.id.in_(ids), AnalysisJob.status.in_(("queued", "running", "paused")))
                      .values(status="canceled", finished_at=_now()))
-    return res.rowcount
+    return res.rowcount  # type: ignore[attr-defined]
 
 
 def pause(db: Session, parent: AnalysisJob) -> int:
     res = db.execute(update(AnalysisJob).where(AnalysisJob.parent_id == parent.id, AnalysisJob.status == "queued").values(status="paused"))
     if parent.status in ("queued", "running"):
         parent.status = "paused"
-    return res.rowcount
+    return res.rowcount  # type: ignore[attr-defined]
 
 
 def resume(db: Session, parent: AnalysisJob) -> int:
     res = db.execute(update(AnalysisJob).where(AnalysisJob.parent_id == parent.id, AnalysisJob.status == "paused").values(status="queued"))
     if parent.status == "paused":
         parent.status = "running"
-    return res.rowcount
+    return res.rowcount  # type: ignore[attr-defined]

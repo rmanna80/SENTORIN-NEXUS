@@ -2,8 +2,9 @@
 reciprocal-rank fusion, then reranked by query-term coverage.
 
 Case isolation is structural: every public function takes ``case_id`` and every query
-filters on it; there is no API that searches without a case scope except
-``search_cases``, which takes an explicit allow-list of case ids the caller is a member of.
+filters on it. There is one in-memory index per case (``CaseIndex``), rebuilt whenever the
+case's passages change; no index ever contains two cases. Cross-case search at the API layer
+loops over the caller's memberships and calls this module once per case.
 
 Embedding model: ``nexus-hash-ngram-v1`` - a deterministic signed feature-hashing of word
 uni/bi-grams and character 4-grams (dimension 512, sub-linear TF, L2 normalised). It runs
@@ -16,12 +17,13 @@ from __future__ import annotations
 
 import math
 import re
+import threading
 import zlib
 from collections import Counter
 from dataclasses import dataclass, field
 
 import numpy as np
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from engines.documents.extract import content_tokens, tokens
@@ -82,24 +84,6 @@ class Hit:
     matched_terms: list[str] = field(default_factory=list)
 
 
-def _bm25(query_terms: list[str], docs: list[list[str]], k1: float = 1.4, b: float = 0.75) -> np.ndarray:
-    n = len(docs)
-    scores = np.zeros(n, dtype=np.float32)
-    if not n:
-        return scores
-    avg = sum(len(d) for d in docs) / n or 1.0
-    df = Counter(t for d in docs for t in set(d))
-    for q in set(query_terms):
-        if q not in df:
-            continue
-        idf = math.log(1 + (n - df[q] + 0.5) / (df[q] + 0.5))
-        for i, d in enumerate(docs):
-            tf = d.count(q)
-            if tf:
-                scores[i] += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * len(d) / avg))
-    return scores
-
-
 def idf_coverage(query_terms: list[str], doc_terms: set[str], df: Counter, n: int) -> tuple[float, list[str]]:
     """IDF-weighted fraction of query content terms present in the passage."""
     uniq = set(query_terms)
@@ -110,48 +94,123 @@ def idf_coverage(query_terms: list[str], doc_terms: set[str], df: Counter, n: in
     return sum(w[q] for q in matched) / (sum(w.values()) or 1.0), sorted(matched)
 
 
+class CaseIndex:
+    """In-memory lexical + vector index for ONE case. Built from the database, never shared across cases."""
+
+    def __init__(self, rows: list, vectors: dict[str, np.ndarray]):
+        self.rows = rows  # (passage, evidence_number, filename, evidence_kind)
+        self.n = len(rows)
+        self.term_sets: list[set[str]] = []
+        self.lengths = np.zeros(self.n, dtype=np.float32)
+        postings: dict[str, list[tuple[int, int]]] = {}
+        for i, r in enumerate(rows):
+            toks = stems(r[0].text)
+            self.lengths[i] = len(toks)
+            tf = Counter(toks)
+            self.term_sets.append(set(tf))
+            for t, c in tf.items():
+                postings.setdefault(t, []).append((i, c))
+        self.postings = {t: (np.fromiter((i for i, _ in v), dtype=np.int32, count=len(v)), np.fromiter((c for _, c in v), dtype=np.float32, count=len(v)))
+                         for t, v in postings.items()}
+        self.df = Counter({t: len(v[0]) for t, v in self.postings.items()})
+        self.avg = float(self.lengths.mean()) if self.n else 1.0
+        self.matrix = np.zeros((self.n, DIM), dtype=np.float32)
+        for i, r in enumerate(rows):
+            v = vectors.get(r[0].id)
+            if v is not None:
+                self.matrix[i] = v
+
+    def bm25(self, query_terms: list[str], k1: float = 1.4, b: float = 0.75) -> np.ndarray:
+        scores = np.zeros(self.n, dtype=np.float32)
+        for q in set(query_terms):
+            post = self.postings.get(q)
+            if post is None:
+                continue
+            idx, tf = post
+            idf = math.log(1 + (self.n - len(idx) + 0.5) / (len(idx) + 0.5))
+            scores[idx] += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * self.lengths[idx] / self.avg))
+        return scores
+
+
+_CACHE: dict[str, tuple[tuple, CaseIndex]] = {}
+_CACHE_LOCK = threading.Lock()
+_CACHE_MAX = 16
+
+
+def _signature(db: Session, case_id: str) -> tuple:
+    """Cheap fingerprint of everything the index depends on; any new passage or transcript correction changes it."""
+    from nexus_core.models import AudioSegment
+
+    n, chars = db.execute(select(func.count(DocumentPassage.id), func.coalesce(func.sum(func.length(DocumentPassage.text)), 0))
+                          .where(DocumentPassage.case_id == case_id)).one()
+    corrected = db.execute(select(func.max(AudioSegment.corrected_at)).where(AudioSegment.case_id == case_id)).scalar()
+    quarantined = db.execute(select(func.count(Evidence.id)).where(Evidence.case_id == case_id, Evidence.status == "quarantined")).scalar()
+    return (n, int(chars), str(corrected), quarantined)
+
+
+def case_index(db: Session, case_id: str) -> CaseIndex:
+    sig = _signature(db, case_id)
+    with _CACHE_LOCK:
+        hit = _CACHE.get(case_id)
+        if hit and hit[0] == sig:
+            return hit[1]
+    rows = db.execute(select(DocumentPassage, Evidence.evidence_number, Evidence.original_filename, Evidence.kind)
+                      .join(Evidence, Evidence.id == DocumentPassage.evidence_id)
+                      .where(DocumentPassage.case_id == case_id, Evidence.case_id == case_id, Evidence.status != "quarantined")).all()
+    vectors = {oid: from_blob(vec) for oid, vec in db.execute(
+        select(Embedding.owner_id, Embedding.vector).where(Embedding.case_id == case_id, Embedding.owner_type == "passage", Embedding.model == EMBED_MODEL))}
+    for r in rows:
+        db.expunge(r[0])  # detached snapshots: the cache must not hold a session
+    idx = CaseIndex(rows, vectors)
+    with _CACHE_LOCK:
+        if len(_CACHE) >= _CACHE_MAX:
+            _CACHE.pop(next(iter(_CACHE)))
+        _CACHE[case_id] = (sig, idx)
+    return idx
+
+
+def invalidate(case_id: str | None = None) -> None:
+    with _CACHE_LOCK:
+        if case_id is None:
+            _CACHE.clear()
+        else:
+            _CACHE.pop(case_id, None)
+
+
 def search(db: Session, case_id: str, query: str, *, limit: int = 10, kinds: list[str] | None = None,
            evidence_ids: list[str] | None = None, source_kinds: list[str] | None = None) -> list[Hit]:
-    q = (select(DocumentPassage, Evidence.evidence_number, Evidence.original_filename, Evidence.kind)
-         .join(Evidence, Evidence.id == DocumentPassage.evidence_id)
-         .where(DocumentPassage.case_id == case_id, Evidence.case_id == case_id, Evidence.status != "quarantined"))
-    if kinds:
-        q = q.where(Evidence.kind.in_(kinds))
-    if evidence_ids:
-        q = q.where(DocumentPassage.evidence_id.in_(evidence_ids))
-    if source_kinds:
-        q = q.where(DocumentPassage.source_kind.in_(source_kinds))
-    rows = db.execute(q).all()
-    if not rows or not query.strip():
+    if not query.strip():
         return []
-    passages = [r[0] for r in rows]
-    docs = [stems(p.text) for p in passages]
+    ix = case_index(db, case_id)
+    if not ix.n:
+        return []
     q_terms = stems(query)
     # identifiers such as "EV-0007" or "KX-4471" must match exactly as written
     q_raw = {t.lower() for t in re.findall(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+", query)}
-    bm = _bm25(q_terms, docs)
-    emb = {e.owner_id: from_blob(e.vector) for e in db.execute(
-        select(Embedding).where(Embedding.case_id == case_id, Embedding.owner_type == "passage",
-                                Embedding.model == EMBED_MODEL)).scalars()}
-    qv = embed_text(query)
-    cos = np.array([float(np.dot(qv, emb[p.id])) if p.id in emb else 0.0 for p in passages], dtype=np.float32)
-    bm_order = [i for i in np.argsort(-bm) if bm[i] > 0]
-    vec_order = [i for i in np.argsort(-cos) if cos[i] > 0.05]
+    bm = ix.bm25(q_terms)
+    cos = ix.matrix @ embed_text(query)
+    allowed = np.ones(ix.n, dtype=bool)
+    if kinds or evidence_ids or source_kinds:
+        ks, es, ss = set(kinds or []), set(evidence_ids or []), set(source_kinds or [])
+        for i, (p, _, _, kind) in enumerate(ix.rows):
+            allowed[i] = (not ks or kind in ks) and (not es or p.evidence_id in es) and (not ss or p.source_kind in ss)
+        bm = np.where(allowed, bm, 0)
+        cos = np.where(allowed, cos, 0)
+    top = 60
+    bm_order = [int(i) for i in np.argsort(-bm)[:top] if bm[i] > 0]
+    vec_order = [int(i) for i in np.argsort(-cos)[:top] if cos[i] > 0.05]
     bm_rank = {i: r for r, i in enumerate(bm_order, start=1)}
     vec_rank = {i: r for r, i in enumerate(vec_order, start=1)}
-    df = Counter(t for d in docs for t in set(d))
-    n = len(docs)
-    cands = set(bm_order[:60]) | set(vec_order[:60])
     hits = []
-    for i in cands:
+    for i in set(bm_order) | set(vec_order):
         rrf = (1 / (60 + bm_rank[i]) if i in bm_rank else 0) + (1 / (60 + vec_rank[i]) if i in vec_rank else 0)
-        cov, matched = idf_coverage(q_terms, set(docs[i]), df, n)
-        low = passages[i].text.lower()
+        cov, matched = idf_coverage(q_terms, ix.term_sets[i], ix.df, ix.n)
+        p, num, fn, _ = ix.rows[i]
+        low = p.text.lower()
         exact = sum(1 for t in q_raw if t in low)
         if cov == 0 and exact == 0:
             continue  # character-n-gram resemblance alone, with no query term present, is noise - not a result
         score = rrf * (0.35 + cov) + 0.01 * exact
-        p, num, fn, _ = rows[i]
         hits.append(Hit(p.id, p.evidence_id, num, fn, p.source_kind, p.page_number, p.locator or {}, p.text,
                         round(float(score), 6), round(cov, 3), bm_rank.get(i), vec_rank.get(i), matched))
     hits.sort(key=lambda h: -h.score)

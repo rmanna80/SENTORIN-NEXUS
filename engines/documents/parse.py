@@ -50,7 +50,9 @@ def parse_pdf(path: Path, ocr_lang: str = "eng") -> Parsed:
             return Parsed(path.name, [], ["password-protected PDF: no text extracted"])
         meta_title = (doc.metadata or {}).get("title") or ""
         for i, page in enumerate(doc, start=1):
-            text = page.get_text("text") or ""
+            # Text blocks preserve paragraph boundaries; plain "text" output glues headings to the next sentence.
+            blocks = [b[4].strip() for b in page.get_text("blocks", sort=True) if b[6] == 0 and b[4].strip()]
+            text = "\n\n".join(blocks)
             method = "pdf-native-text"
             if len(text.strip()) < 20:
                 pix = page.get_pixmap(dpi=200)
@@ -61,7 +63,8 @@ def parse_pdf(path: Path, ocr_lang: str = "eng") -> Parsed:
                     notes.append(f"page {i}: no text layer and OCR found no legible text")
             tables = []
             try:
-                for t in page.find_tables().tables[:8]:
+                # table detection is expensive; ruled tables always come with vector drawings, so skip pages without any
+                for t in (page.find_tables().tables[:8] if page.get_drawings() else []):
                     rows = t.extract()
                     if rows and len(rows) > 1:
                         tables.append({"columns": [str(c or "") for c in rows[0]],
@@ -114,12 +117,12 @@ def _frame_to_page(df, number: int, label: str, method: str) -> Page:
     return Page(number, "\n".join(lines), method, [{"columns": cols, "rows": rows, "sheet": label}])
 
 
-def parse_csv(path: Path) -> Parsed:
+def parse_csv(path: Path, name: str = "") -> Parsed:
     import pandas as pd
 
     text, _ = _decode(path.read_bytes())
     df = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False, on_bad_lines="skip", engine="python", sep=None)
-    return Parsed(path.name, [_frame_to_page(df, 1, path.name, "csv")])
+    return Parsed(name or path.name, [_frame_to_page(df, 1, "table", "csv")])
 
 
 def parse_xlsx(path: Path) -> Parsed:
@@ -139,11 +142,16 @@ def parse_json(path: Path) -> Parsed:
 PARSERS = {"pdf": parse_pdf, "docx": parse_docx, "txt": parse_text, "csv": parse_csv, "xlsx": parse_xlsx, "json": parse_json}
 
 
-def parse(path: Path, detected_type: str, ocr_lang: str = "eng") -> Parsed:
+def parse(path: Path, detected_type: str, ocr_lang: str = "eng", display_name: str = "") -> Parsed:
+    """``path`` may be a temporary plaintext copy; ``display_name`` is the evidence's original file name
+    (temporary names must never leak into extracted text or titles)."""
     fn = PARSERS.get(detected_type)
     if fn is None:
         raise ValueError(f"no document parser for type {detected_type}")
-    return fn(path, ocr_lang) if detected_type == "pdf" else fn(path)
+    parsed = fn(path, ocr_lang) if detected_type == "pdf" else fn(path)
+    if parsed.title == path.name and display_name:
+        parsed.title = display_name
+    return parsed
 
 
 # ----------------------------------------------------------------------------- passages

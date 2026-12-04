@@ -2,6 +2,86 @@
 
 _Updated at each milestone. Test results are from actual runs; nothing here is estimated._
 
+## Current state (2026-12-04, version 0.1.0)
+
+All seven phases (0-6) are implemented. The system is an **engineering prototype**: it runs end to end on the
+fictional demonstration case, it is not validated for operational use.
+
+| | |
+|---|---|
+| **Completed features** | Phases 0-6 as listed in the milestone sections below |
+| **Features in progress** | None |
+| **Remaining features** | See "Remaining" below and `docs/ROADMAP.md` |
+| **Architecture decisions** | `docs/architecture/overview.md` (ADR-1 to ADR-13), model choices in `docs/architecture/models.md` |
+| **Test results** | Latest: "Milestone: Phase 6" below |
+| **Security issues** | "Open security issues" below; controls in `docs/security/controls.md` |
+| **Known limitations** | `docs/KNOWN_LIMITATIONS.md` |
+| **Next implementation tasks** | "Next tasks" below |
+
+### Remaining (not implemented)
+* Docker stack has never been built or started; TLS proxy configuration unexercised
+* Real local language model validation (only an HTTP stub was used); semantic embeddings; larger / multilingual speech model
+* Per-file sandboxed parsing; vault key rotation and re-encryption; shared rate-limit store; PostgreSQL row-level security
+* Evidence deletion / retention workflow; redaction; email and archive formats; SSO / WebAuthn; observability exporters
+* A second, independently authored evaluation case; multi-worker and PostgreSQL load benchmarks; a 10,000-item run that includes photographs; GPU execution
+
+### Open security issues
+* No independent security assessment or penetration test has been performed.
+* Parsers (Pillow, PyMuPDF, ffmpeg, Tesseract) run in the worker process without a per-file sandbox.
+* Session tokens are held in `sessionStorage`; an XSS flaw would expose them (CSP mitigates, does not eliminate).
+* Rate limiting is per process. Case isolation is application-layer only.
+* Objects stored before `NEXUS_VAULT_KEY` is set remain unencrypted; no rotation tooling.
+* Audit and custody logs are tamper-evident, not tamper-proof against a database superuser.
+* `pip-audit` could not audit `pillow` at the version installed in the development environment (not on PyPI under that
+  version string); all other declared dependencies: no known vulnerabilities.
+
+### Next tasks
+1. Build the Docker images and bring the Compose stack up in CI; fix what breaks.
+2. Run the evaluation with a real local model on a GPU host and record the results.
+3. Author a second fictional case independently of the detectors and evaluate blind.
+4. Sandboxed parser processes.
+5. Commission an independent security review.
+
+## Milestone: Phase 6 (evaluation, hardening, documentation)
+
+### Completed
+* Fictional "Lantern Quay" dataset: 50 photographs, 20 reports, 10 statements, 5 videos, 5 audio files, with planted
+  inconsistencies, hard negatives and machine-readable ground truth (`datasets/ground_truth/lantern_quay.json`);
+  one-command loader (`scripts/load_demo.py`).
+* Evaluation framework (`evaluations/run.py`) and throughput benchmarks (`evaluations/benchmarks/throughput.py`).
+* Documentation set: README, installation, testing, hardware, administrator and investigator guides, security controls,
+  limitations, roadmap, model benchmarks, requirements traceability, API reference (87 operations), changelog.
+* Next.js 15 -> 16.5 and Vitest 2 -> 5 to clear every `npm audit` advisory; ESLint moved to flat config.
+
+### Changes made because evaluation showed a problem
+* 16 false cross-image links from a shared stamp/label -> matched points must be spread across the frame.
+* Temporary file names leaked into "referenced file" detection; attachment labels matched case-sensitively and against
+  the referencing document itself -> fixed.
+* Error-level analysis flagged 37 of 49 untouched images -> it no longer produces findings; visualisation only.
+* 48 per-file inventory anomalies -> one aggregated finding. Findings on the demo case went from 128 to 24.
+* PDF headings were glued to the following sentence, hiding a planted date conflict -> block-based text extraction.
+* Concurrent search took a 2 s median -> per-case index cache (91 ms median under 8 concurrent sessions).
+* 300-page PDF took 52 s -> table detection only on pages with vector drawings (2.8 s).
+* The 10,000-document benchmark did not finish the timeline step in 15 minutes (quadratic file-name scan) -> one
+  pattern match per sentence, restricted to items with a capture time; the full analysis now takes 180 s at that size.
+* Re-analysis left stale contradictions and anomalies -> stale rows are removed and their findings superseded.
+* **Trade-off, not a fix:** tightening the contradiction wording gate removed false positives but the detector no longer
+  flags "alarm panel showed the rear door opened at 21:12" vs "I saw the rear door opened at 21:55". The browser test
+  that asserted that conflict now asserts the colour conflict instead. Documented in `docs/KNOWN_LIMITATIONS.md`.
+
+### Test results at this milestone (2 CPU cores, no GPU; all actually run on 2026-12-04)
+* `pytest` on SQLite: **110 passed**
+* `pytest` on PostgreSQL 16: **106 passed, 4 skipped** (the four synthetic-case evaluation tests run on their own SQLite installation)
+* Playwright end-to-end on Next.js 16.5 (real Chrome, real API + worker, no mocks): **2 passed**
+* Web: `eslint` clean (one rule, `react-hooks/set-state-in-effect`, disabled with a stated reason), `tsc` clean, `vitest` 8 passed, `next build` clean
+* `ruff check .` clean; `mypy` clean on its configured scope (`nexus_core`, `security` - 13 files; the rest of the code is not type-checked)
+* `bandit` (application code and scripts, medium severity and above): 0 findings; 3 medium findings in scripts were reviewed and annotated
+  (fixed-URL checksum-verified downloads, a test-fixture path)
+* `npm audit`: 0 vulnerabilities. `pip-audit` on declared dependencies: no known vulnerabilities, 1 package not auditable (above)
+* Evaluation (`evaluations/results/latest.json`): see `docs/architecture/models.md`
+* Benchmarks (`evaluations/results/benchmarks.json`): see `docs/deployment/hardware.md`
+* **Not run:** Docker build, Compose stack, TLS proxy, any GPU path, any real language model, multi-worker load, PostgreSQL benchmarks
+
 ## Milestone: Phase 0 (foundation) + Phase 1 (functional MVP)
 
 ### Completed

@@ -153,8 +153,14 @@ def build_timeline(db: Session, case_id: str, tz_name: str | None = None) -> Tim
 
     # --- conflicts ----------------------------------------------------------------
     conflicts: list[dict] = []
-    by_file = {e.original_filename.lower(): e for e in evs.values()}
-    by_num = {e.evidence_number.upper(): e for e in evs.values()}
+    # Only items that have a capture time can produce this conflict, and one alternation pattern is matched per
+    # sentence. (Scanning every file name and evidence number for every event was quadratic: a 10,000-document
+    # case did not finish this step in 15 minutes.)
+    with_capture = [evs[i] for i in capture if i in evs]
+    by_file = {e.original_filename.lower(): e for e in with_capture}
+    by_num = {e.evidence_number.upper(): e for e in with_capture}
+    file_re = re.compile("|".join(re.escape(f) for f in sorted(by_file, key=len, reverse=True))) if by_file else None
+    num_re = re.compile(r"\b(?:" + "|".join(re.escape(n) for n in by_num) + r")\b", re.I) if by_num else None
     for e in events:
         if e.kind == "capture_time" and e.start_utc:
             ev = evs[e.evidence_id]
@@ -165,7 +171,8 @@ def build_timeline(db: Session, case_id: str, tz_name: str | None = None) -> Tim
                                   "benign_explanations": ["camera clock set incorrectly", "camera clock in a different time zone or never set"]})
         if e.kind == "reported_event" and e.start_utc and e.precision in ("minute", "second"):
             low = e.title.lower()
-            refs = [by_file[f] for f in by_file if f in low] + [by_num[n] for n in by_num if re.search(rf"\b{re.escape(n)}\b", e.title, re.I)]
+            refs = ([by_file[f] for f in dict.fromkeys(file_re.findall(low))] if file_re else []) + \
+                   ([by_num[n.upper()] for n in dict.fromkeys(num_re.findall(e.title))] if num_re else [])
             for ref in refs:
                 cap = capture.get(ref.id)
                 if cap is None or cap.start_utc is None or ref.id == e.evidence_id:

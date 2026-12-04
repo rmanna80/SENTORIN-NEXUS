@@ -24,7 +24,7 @@ jobs:
       - run: ruff check .
       - run: mypy
       - name: Static security analysis
-        run: bandit -q -r nexus_core security engines agents apps/api apps/worker -ll
+        run: bandit -q -r nexus_core security engines agents apps/api apps/worker scripts -ll
       - name: Dependency vulnerability scan
         run: pip-audit --strict --progress-spinner off || (echo "::warning::pip-audit reported vulnerabilities" && exit 1)
       - name: Migrations apply cleanly (PostgreSQL)

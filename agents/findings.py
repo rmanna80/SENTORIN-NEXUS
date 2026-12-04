@@ -204,13 +204,16 @@ def mark_affected(db: Session, ev: Evidence) -> int:
     """After new evidence is processed, flag existing findings it could bear on:
     findings about missing items, and findings whose cited evidence shares a specific
     entity (identifier, file reference, exhibit reference, location) with the new item."""
+    if not db.execute(select(func.count(Finding.id)).where(Finding.case_id == ev.case_id, Finding.review_status != "superseded")).scalar():
+        return 0  # nothing to flag (e.g. bulk ingestion before the first analysis run)
     specific = ("identifier", "file_ref", "evidence_ref", "location", "attachment_ref")
     mine = {(e.type, e.normalized) for e in db.execute(select(ExtractedEntity).where(
         ExtractedEntity.evidence_id == ev.id, ExtractedEntity.type.in_(specific))).scalars()}
     sharing: set[str] = set()
-    if mine:
+    values = sorted({n for _, n in mine})[:500]
+    if values:
         for e in db.execute(select(ExtractedEntity).where(ExtractedEntity.case_id == ev.case_id, ExtractedEntity.evidence_id != ev.id,
-                                                          ExtractedEntity.type.in_(specific))).scalars():
+                                                          ExtractedEntity.type.in_(specific), ExtractedEntity.normalized.in_(values))).scalars():
             if (e.type, e.normalized) in mine:
                 sharing.add(e.evidence_id)
     n = 0
