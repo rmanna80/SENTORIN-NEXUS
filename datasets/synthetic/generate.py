@@ -105,6 +105,11 @@ def photos(gt: dict) -> dict[str, bytes]:
     return out
 
 
+# Planted source dependency: W07 is the origin; R07 repeats two of its sentences verbatim; R13 says it relies on W07.
+DEP_S1 = "I noticed that the dock floodlights flickered repeatedly shortly before the shift handover."
+DEP_S2 = "Nobody else was in the yard while I walked along the perimeter fence."
+
+
 def documents(gt: dict) -> dict[str, bytes]:
     d: dict[str, bytes] = {}
     t = lambda title, *p: _doc(title, *p).encode()  # noqa: E731
@@ -132,7 +137,7 @@ def documents(gt: dict) -> dict[str, bytes]:
     d["R06_supplemental_scene.txt"] = t("SUPPLEMENTAL REPORT 2 - SCENE\nReport No. IR-2231-S2", "The officer counted five pallets stacked near the rear door.",
                                         "The yard floodlights were on at the time of arrival.")
     d["R07_supplemental_dates.txt"] = t("SUPPLEMENTAL REPORT 3 - CONTRACTOR VISITS\nReport No. IR-2231-S3", "The alarm contractor attended the site on 03/04/2026 for a routine test.",
-                                        "A second visit was logged for 2026-02-30, which is not a valid calendar date and was recorded as written.")
+                                        "A second visit was logged for 2026-02-30, which is not a valid calendar date and was recorded as written.", DEP_S1, DEP_S2)
     d["R08_delivery_schedule.txt"] = t("DELIVERY SCHEDULE NOTE", "On 2026-03-13 the delivery truck arrived at the north ramp at 08:00.",
                                        "On 2026-03-14 the delivery truck arrived at the north ramp at 09:30.")
     d["R09_facilities_memo.docx"] = B.docx([NOTICE, "The padlock on the side gate was replaced on 2026-03-12 by the facilities contractor.",
@@ -141,7 +146,8 @@ def documents(gt: dict) -> dict[str, bytes]:
                                                       "Survey marker placed at 35.227300, -80.843500 near 1200 Harbor Road.")], "Attachment A - site plan")
     d["R11_invoice_memo.txt"] = t("FINANCE MEMO - CAMERA REPAIR", "The contractor invoiced $1,250.00 for the camera repair at Warehouse 14.", "Payment was approved by Harbor Logistics LLC.")
     d["R12_invoice_copy.txt"] = t("INVOICE COPY - CAMERA REPAIR", "The contractor invoiced $2,150.00 for the camera repair at Warehouse 14.")
-    d["R13_maintenance_log.txt"] = t("MAINTENANCE LOG", "The forklift battery in bay 2 was replaced on 2026-03-12.", "The roller door 3 motor was serviced on 2026-02-01.")
+    d["R13_maintenance_log.txt"] = t("MAINTENANCE LOG", "The forklift battery in bay 2 was replaced on 2026-03-12.", "The roller door 3 motor was serviced on 2026-02-01.",
+                                   "As recorded in W07_statement_supervisor.txt, the dock floodlights had been unreliable.")
     d["R14_evidence_inventory.csv"] = (
         b"item_id,file_name,description,collected_time\n"
         b"1,P01_dock_overview.jpg,Overview of dock,21:45\n2,P03_dock_later.jpg,Dock later,22:31\n3,P05_office.jpg,Office interior,22:40\n"
@@ -173,7 +179,7 @@ def documents(gt: dict) -> dict[str, bytes]:
                                       "The dock was quiet on arrival."),
         "W05_statement_guard.docx": None,
         "W06_statement_passerby.txt": ("WITNESS STATEMENT - PASSER-BY", "The lights in the yard were off when I walked past.", "I did not stop."),
-        "W07_statement_supervisor.txt": ("WITNESS STATEMENT - DAY SUPERVISOR", "On 2026-03-15 at 06:30 the day supervisor unlocked the office.", "Nothing in the office looked disturbed to me."),
+        "W07_statement_supervisor.txt": ("WITNESS STATEMENT - DAY SUPERVISOR", "On 2026-03-15 at 06:30 the day supervisor unlocked the office.", "Nothing in the office looked disturbed to me.", DEP_S1, DEP_S2),
         "W08_statement_contractor.txt": ("WITNESS STATEMENT - ALARM CONTRACTOR", "The panel battery was changed two days later.", "I tested the rear door sensor yesterday."),
         "W09_statement_tenant.txt": ("WITNESS STATEMENT - TENANT", "I store garden furniture in unit 9 and visit monthly.", "I was abroad during March."),
         "W10_statement_courier.txt": ("WITNESS STATEMENT - COURIER", "I delivered two parcels to the gatehouse at 16:20 on 2026-03-14.", "The gatehouse was staffed."),
@@ -205,6 +211,20 @@ def documents(gt: dict) -> dict[str, bytes]:
             {"id": "N5", "files": ["R05_guard_log.txt", "W05_statement_guard.docx"], "why": "statements agree (21:15)"},
             {"id": "N6", "files": ["R01_incident_report.txt", "W07_statement_supervisor.txt"], "why": "statements agree (06:30)"},
         ],
+    }
+    gt["source_dependency"] = {
+        "groups": [{"id": "D1", "files": ["W07_statement_supervisor.txt", "R07_supplemental_dates.txt", "R13_maintenance_log.txt"],
+                    "origin": "W07_statement_supervisor.txt", "why": "planted: R07 repeats two sentences verbatim; R13 cites W07"},
+                   {"id": "D2", "files": ["R05_guard_log.txt", "R20_guard_log_copy.txt"], "why": "byte-identical copy"},
+                   # Not planted on purpose. The first evaluation run showed that these "agreeing" documents contain the
+                   # same sentence word for word, so they were relabelled from independent to dependent.
+                   {"id": "D3", "files": ["R01_incident_report.txt", "W04_statement_officer.txt"], "why": "identical 17-word sentence"},
+                   {"id": "D4", "files": ["R01_incident_report.txt", "W07_statement_supervisor.txt"], "why": "identical sentence"}],
+        # no sentence in common: must NOT be linked, even where they describe the same matter
+        "independent_pairs": [["R05_guard_log.txt", "W05_statement_guard.docx"], ["W01_statement_driver.txt", "W02_statement_cleaner.txt"],
+                              ["R01_incident_report.txt", "R05_guard_log.txt"], ["R03_forensic_lab_report.pdf", "R06_supplemental_scene.txt"],
+                              ["W08_statement_contractor.txt", "W09_statement_tenant.txt"]],
+        "labels_revised_after_first_run": True,
     }
     gt["missing"] = {"expected": [{"kind": "missing_referenced_file", "needle": "IMG_9999.jpg"}, {"kind": "missing_referenced_file", "needle": "lab_request_form.pdf"},
                                   {"kind": "missing_attachment", "needle": "Attachment C"}, {"kind": "inventory_item_not_uploaded", "needle": "rear_door_closeup.jpg"}],

@@ -21,11 +21,19 @@ It does not replace it, and it does not decide anything about people.
   speech-to-text, video keyframes; all on the machine, CPU-only, no outbound connections.
 * **Cross-evidence intelligence** - contradictions between statements, timeline conflicts and gaps, missing attachments and
   inventory mismatches, statistical outliers, photographs of the same scene, shared markings, an evidence graph and map.
+* **Source dependency** - documents that share sentences word for word, are copies, or say they rely on one another are
+  grouped, so repetition is not mistaken for corroboration.
+* **Quality metrics** - coverage, citation accuracy, unsupported claims, reviewer acceptance and time to verification per case;
+  a ten-metric benchmark scorecard. Nothing is measured about people or case outcomes.
 * **Findings you can check** - every finding cites the exact page, region, frame or transcript segment, lists other
   explanations and how to verify it, and stays *unverified* until a person reviews it. Corrections are never overwritten.
 * **Hypothesis review, Skeptic and cited assistant** - support and conflicts for a theory, claim by claim; answers quoted
   from the evidence, with a plain "the evidence does not cover this" when it does not.
 * **Reports** - twelve types, PDF/DOCX/CSV/JSON, draft-stamped until approved, every export logged.
+
+![Case overview](docs/screenshots/02_case_overview.png)
+
+More screens: [`docs/screenshots/`](docs/screenshots/).
 
 ## What it will not do
 
@@ -53,12 +61,12 @@ Full instructions, Docker Compose, air-gapped installation, backup and restore: 
 
 ## Verified state
 
-Run in the development environment (2 CPU cores, no GPU) on 2026-12-04:
+Run in the development environment (2 CPU cores, no GPU) on 2026-12-07:
 
 | Check | Result |
 |---|---|
-| `pytest` (SQLite) | 110 passed |
-| `pytest` (PostgreSQL 16) | 106 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
+| `pytest` (SQLite) | 115 passed |
+| `pytest` (PostgreSQL 16) | 111 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
 | Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 2 passed |
 | Web: `eslint`, `tsc`, `vitest` (8), `next build` | clean |
 | `ruff`, `mypy` (`nexus_core`, `security` only), `bandit` (medium and above) | clean |
@@ -67,7 +75,7 @@ Run in the development environment (2 CPU cores, no GPU) on 2026-12-04:
 
 Evaluation on the fictional case (small samples; baselines, not field accuracy - [`docs/architecture/models.md`](docs/architecture/models.md)):
 contradictions precision 1.0 / recall 0.83, cross-image links 1.0 / 1.0, missing evidence 4 of 4 with no false positives,
-44 of 44 text labels read, all 39 finding citations valid, 4 of 4 correct abstentions, speech word error rate 0.185 on synthetic speech.
+44 of 44 text labels read, all 50 finding citations valid, source dependency 11 of 11 document pairs, 4 of 4 correct abstentions, speech word error rate 0.185 on synthetic speech.
 
 ## Documentation
 
@@ -83,6 +91,8 @@ contradictions precision 1.0 / recall 0.83, cross-image links 1.0 / 1.0, missing
 | Investigator guide | [`docs/investigator_guide/guide.md`](docs/investigator_guide/guide.md) |
 | Security | [`SECURITY.md`](SECURITY.md), [`docs/security/threat-model.md`](docs/security/threat-model.md), [`docs/security/controls.md`](docs/security/controls.md) |
 | API | [`docs/api/README.md`](docs/api/README.md), [`docs/api/openapi.json`](docs/api/openapi.json) |
+| Benchmark metrics and how to prove them | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) |
+| How to read the code | [`docs/CODE_TOUR.md`](docs/CODE_TOUR.md) |
 | Limitations, roadmap, status | [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md) |
 
 ## Repository layout

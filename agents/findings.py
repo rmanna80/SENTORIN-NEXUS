@@ -149,9 +149,11 @@ def generate_findings(db: Session, case_id: str, cross_image: dict | None = None
         if not cits:
             cits = [{"evidence_id": eid, "quote": "", "locator": {"record": "evidence"}, "method": a.method} for eid in a.evidence_ids if eid in evs]
         cat = {"missing_referenced_file": "missing_evidence", "missing_attachment": "missing_evidence",
-               "inventory_item_not_uploaded": "missing_evidence"}.get(a.category, "data_quality_anomaly")
+               "inventory_item_not_uploaded": "missing_evidence",
+               "shared_source_dependency": "source_dependency"}.get(a.category, "data_quality_anomaly")
         put(fp=fingerprint("anomaly", a.fingerprint), source_type="anomaly", source_id=a.id,
-            title=a.description[:200], description=f"{a.description} Reason flagged: {a.reason}. Data-quality severity: {a.data_quality_severity}.",
+            title=("Shared source dependency: " if cat == "source_dependency" else "") + a.description[:200],
+            description=f"{a.description} Reason flagged: {a.reason}. Data-quality severity: {a.data_quality_severity}.",
             category=cat, classification="computed_result", method=a.method, citations=cits,
             alternatives=a.benign_explanations, uncertainty=a.uncertainty, verification_procedure=a.verification_procedure)
     tl = db.execute(select(Timeline).where(Timeline.case_id == case_id).order_by(Timeline.created_at.desc())).scalars().first()

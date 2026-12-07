@@ -278,6 +278,59 @@ def evaluate(db, info: dict, timings: dict) -> dict:
     M["video"] = {"files": vids, "scene_count_correct": sum(1 for v in vids.values() if v["scenes_expected"] == v["scenes_found"]), "n": len(vids)}
     M["duplicates"] = {"exact_duplicates_expected": 2, "exact_duplicates_detected": sum(1 for e in db.execute(select(m.Evidence).where(m.Evidence.case_id == case_id)).scalars() if e.duplicate_of_id)}
 
+    # ---------------------------------------------------------------- source dependency
+    from agents import quality_metrics
+    from agents.anomaly_analyst import source_groups
+
+    sd = gt["source_dependency"]
+    pred = [{name_of.get(i) for i in g["evidence_ids"]} for g in source_groups(db, case_id)]
+    origin_of = {frozenset(name_of.get(i) for i in g["evidence_ids"]): name_of.get(g["stated_origin"]) for g in source_groups(db, case_id)}
+
+    def together(a: str, b: str) -> bool:
+        return any(a in g and b in g for g in pred)
+
+    dep_pairs = [(a, b) for g in sd["groups"] for i, a in enumerate(g["files"]) for b in g["files"][i + 1:]]
+    dep_ok = [p for p in dep_pairs if together(*p)]
+    ind_wrong = [p for p in sd["independent_pairs"] if together(*p)]
+    known = {f for g in sd["groups"] for f in g["files"]}
+    extra = [sorted(x for x in g if x) for g in pred if not (g & known)]
+    origin_of = {next(iter(g & {o["origin"] for o in sd["groups"] if o.get("origin")}), None): v for g, v in origin_of.items()}
+    origins = [g for g in sd["groups"] if g.get("origin")]
+    M["source_dependency"] = {
+        "dependent_pairs_found": len(dep_ok), "dependent_pairs": len(dep_pairs),
+        "independent_pairs_wrongly_grouped": [list(p) for p in ind_wrong], "independent_pairs": len(sd["independent_pairs"]),
+        "pairwise_accuracy": round((len(dep_ok) + len(sd["independent_pairs"]) - len(ind_wrong)) / (len(dep_pairs) + len(sd["independent_pairs"])), 3),
+        "groups_expected": len(sd["groups"]), "groups_reported": len(pred), "unexpected_groups": extra,
+        "stated_origin_correct": sum(1 for g in origins if origin_of.get(g["origin"]) == g["origin"]), "stated_origins": len(origins),
+        "note": "textual dependence only (word-for-word sentences, stated reliance, byte-identical copies). Two of the four dependent "
+                "groups were planted; the other two were labelled independent until the first run showed they share a sentence word for "
+                "word, and the labels were corrected. The score therefore partly reflects labels revised after seeing the detector's output"}
+
+    # ---------------------------------------------------------------- the ten-metric scorecard
+    live = quality_metrics.case_metrics(db, case_id)
+    er, cd, fi, asst = M["evidence_relationships"], M["contradiction_detection"], M["findings"], M["assistant"]
+    links = er["tp"] + er["fp"]
+    M["scorecard"] = {
+        "connection_precision": {"value": er["precision"], "n": links},
+        "connection_recall": {"value": er["recall"], "n": er["tp"] + er["fn"]},
+        "contradiction_recall": {"value": cd["recall"], "n": cd["tp"] + cd["fn"]},
+        "citation_accuracy": {"value": round(fi["citations_valid_on_recheck"] / fi["citations"], 3) if fi["citations"] else None, "n": fi["citations"],
+                              "note": "automatic re-check that each cited source exists and contains the quote; not a human judgement of support"},
+        "unsupported_claim_rate": {"value": round((fi["findings_without_citation"] + (asst["statements"] - round((asst["citation_coverage"] or 0) * asst["statements"])))
+                                                  / (fi["total"] + asst["statements"]), 3) if fi["total"] + asst["statements"] else None,
+                                   "n": fi["total"] + asst["statements"], "note": "findings plus assistant statements with no evidence reference; extractive mode, no language model"},
+        "time_to_verified_finding": {"value": None, "note": "not measurable without investigators: no person reviewed findings in this automated run. "
+                                                            "Recorded per case from real review actions (GET /api/v1/metrics?case_id=). "
+                                                            f"Machine time from upload to reviewable findings in this run: {round(timings['process_s'] + timings['analysis_s'], 1)} s"},
+        "evidence_review_coverage": {"value": live["evidence_review_coverage"]["value"], "n": live["evidence_review_coverage"]["items"],
+                                     "by_status": live["evidence_review_coverage"]["by_status"]},
+        "source_dependency_accuracy": {"value": M["source_dependency"]["pairwise_accuracy"], "n": len(dep_pairs) + len(sd["independent_pairs"])},
+        "false_association_rate": {"value": round(er["fp"] / links, 3) if links else None, "n": links,
+                                   "must_not_link_violations": len(er["must_not_link_violations"])},
+        "investigator_acceptance_rate": {"value": None, "note": "not measurable without investigators; recorded per case from real review outcomes"},
+        "caveat": "one fictional case, small samples, thresholds tuned on this same case: regression baselines, not field accuracy",
+    }
+
     # ---------------------------------------------------------------- performance (measured)
     ex = db.execute(select(m.ModelExecution).where(m.ModelExecution.case_id == case_id)).scalars().all()
     lat: dict[str, list[int]] = {}

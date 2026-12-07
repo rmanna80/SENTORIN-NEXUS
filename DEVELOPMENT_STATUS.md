@@ -2,9 +2,9 @@
 
 _Updated at each milestone. Test results are from actual runs; nothing here is estimated._
 
-## Current state (2026-12-04, version 0.1.0)
+## Current state (2026-12-07, version 0.2.0)
 
-All seven phases (0-6) are implemented. The system is an **engineering prototype**: it runs end to end on the
+All seven phases (0-6) are implemented, plus the benchmark-metrics milestone below. The system is an **engineering prototype**: it runs end to end on the
 fictional demonstration case, it is not validated for operational use.
 
 | | |
@@ -41,6 +41,32 @@ fictional demonstration case, it is not validated for operational use.
 3. Author a second fictional case independently of the detectors and evaluate blind.
 4. Sandboxed parser processes.
 5. Commission an independent security review.
+
+## Milestone: benchmark metrics and source dependency (2026-12-07, version 0.2.0)
+
+### Completed
+* Source-dependency detection and `source_dependency` findings; conservative grouping; written records only.
+* Ten-metric scorecard in `evaluations/run.py`; live case metrics endpoint and overview panel (`agents/quality_metrics.py`).
+* Planted dependency group in the fictional case; ground truth and tests; `docs/BENCHMARK.md`, `docs/CODE_TOUR.md`, screenshots.
+
+### What went wrong on the way (kept for the record)
+* First full run reported 10 dependency groups: text read from photographs and video frames was being compared, and a
+  cue pattern matched inside words. Restricted to written records; fixed the pattern.
+* Same wording with a different number was linking documents (including two planted *contradictions*). Links now need
+  word-for-word sentences.
+* Two pairs I had labelled independent share a sentence word for word. The labels were wrong and were corrected, which
+  means the 11-of-11 dependency score is partly on labels revised after seeing output. Stated in `docs/BENCHMARK.md`.
+* Browser test failed twice from a race with an identical input in the context panel; the test now waits for the page.
+
+### Test results (all run on 2026-12-07; 2 CPU cores, no GPU)
+* `pytest` SQLite: **115 passed**. PostgreSQL 16: **111 passed, 4 skipped**.
+* Playwright: **2 passed**. Web `eslint`, `tsc` clean; `vitest` 8 passed; `next build` clean.
+* `ruff` clean; `mypy` clean on `nexus_core` and `security` only.
+* Scorecard: see `docs/BENCHMARK.md`. Time to verified finding and investigator acceptance rate: **not measured** (need investigators).
+* Not run: Docker, GPU, a real language model, `bandit`/`pip-audit`/`npm audit` (last run 2026-12-04).
+
+### Not built from the vision document
+Counterfactual reasoning, case replay as of a date, side-by-side competing-hypothesis matrix, interval rendering on the timeline.
 
 ## Milestone: Phase 6 (evaluation, hardening, documentation)
 

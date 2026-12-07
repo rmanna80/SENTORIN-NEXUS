@@ -3977,6 +3977,47 @@
     ]
    }
   },
+  "/api/v1/metrics": {
+   "get": {
+    "description": "Quality of the analysis for this case, from its own records. Nothing here scores a person.",
+    "operationId": "quality_metrics__api_v1_metrics_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Quality Metrics ",
+    "tags": [
+     "analysis"
+    ]
+   }
+  },
   "/api/v1/models": {
    "get": {
     "operationId": "models_api_v1_models_get",

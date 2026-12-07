@@ -77,6 +77,7 @@ and every case route returns 404 to non-members.
 | POST | `/api/v1/hypotheses` | Create Hypothesis |
 | PATCH | `/api/v1/hypotheses/{hypothesis_id}` | Patch Hypothesis |
 | POST | `/api/v1/hypotheses/{hypothesis_id}/analyze` | Reanalyze Hypothesis |
+| GET | `/api/v1/metrics` | Quality Metrics  |
 | GET | `/api/v1/models` | Models |
 | GET | `/api/v1/observations` | Observations |
 | GET | `/api/v1/organizations` | Organizations |

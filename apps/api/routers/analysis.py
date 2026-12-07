@@ -84,6 +84,15 @@ def control_comprehensive(job_id: str, action: str, request: Request, user: User
     return orchestrator.progress(db, parent)
 
 
+@router.get("/metrics")
+def quality_metrics_(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Quality of the analysis for this case, from its own records. Nothing here scores a person."""
+    from agents import quality_metrics
+
+    case = case_for(db, user, case_id, "evidence.read")
+    return quality_metrics.case_metrics(db, case.id)
+
+
 @router.get("/analysis/jobs")
 def list_jobs(case_id: str, status: str = "", type: str = "", limit: int = 100, offset: int = 0,
               user: User = Depends(current_user), db: Session = Depends(get_db)):

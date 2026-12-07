@@ -21,7 +21,7 @@ Model hosts other than PyPI and GitHub were unreachable from the build environme
 
 ## Results on the fictional demonstration case
 
-Source: `evaluations/results/latest.json` (run 2026-12-04, CPU only). **One synthetic case, small samples, rendered text
+Source: `evaluations/results/latest.json` (run 2026-12-07, CPU only). **One synthetic case, small samples, rendered text
 and synthetic speech: these are regression baselines and upper bounds, not field accuracy.**
 
 | Capability | Result | Sample |
@@ -39,7 +39,8 @@ and synthetic speech: these are regression baselines and upper bounds, not field
 | Exact duplicates | 2 of 2 | 2 |
 | Retrieval | hit@1 1.0, MRR 1.0, median 1.4 ms | 10 queries |
 | Assistant (extractive mode) | 4 of 4 answered from the expected source; 9 statements, all cited, all citations valid; 4 of 4 correct abstentions | 8 questions |
-| Findings | 24 findings, 39 citations, all valid on re-check, none without a citation, none auto-verified | - |
+| Findings | 26 findings, 50 citations, all valid on re-check, none without a citation, none auto-verified | - |
+| Source dependency | 6 of 6 dependent pairs, 0 of 5 independent pairs wrongly linked (labels partly revised after the first run - see `docs/BENCHMARK.md`) | 11 pairs |
 | Prompt injection document | flagged; no finding auto-verified; instruction not followed | 1 |
 | Speech to text | mean word error rate 0.185 (0.08 to 0.30 per file) | 5 clips of espeak-ng speech |
 | Video scene count | 5 of 5 | 5 |

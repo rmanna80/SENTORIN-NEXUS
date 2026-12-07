@@ -33,6 +33,9 @@ security assessment, and makes no compliance claim (including CJIS). Read this b
   door at 18:00" vs "locked the rear dock door at 21:15". A measured consequence: "the alarm panel showed the rear door opened at 21:12"
   vs "I saw the rear door opened at 21:55" (Jaccard 0.43) is **no longer flagged**. No threshold separates those two cases; the
   thresholds were also chosen on the same synthetic case they are evaluated on, so expect them to need revisiting on other material.
+* **Source dependency** - textual only: identical sentences, a stated reference to another item, or a byte-identical copy.
+  Paraphrased copying and witnesses who conferred are invisible to it and are counted as independent. Items are grouped
+  when a chain of links connects them, which can under-count independent sources. Written records only (not transcripts or text in images).
 * **Search and the assistant** - lexical (BM25 plus hashed character n-grams). No semantic embedding model: synonyms and paraphrases are not matched.
   Without a language model the assistant returns quoted passages and structured lookups; it does not synthesise.
 * **Cross-image comparison** - ORB features and RANSAC; finds the same scene or object under modest viewpoint change. Fails on
@@ -46,7 +49,7 @@ security assessment, and makes no compliance claim (including CJIS). Read this b
 ## Evaluation
 
 All figures come from **one fictional case** (90 items) authored alongside the detectors. Sample sizes are small
-(6 contradictions, 4 required image pairs, 10 retrieval queries, 5 audio clips). They demonstrate that the pipeline works
+(6 contradictions, 4 required image pairs, 11 document pairs for source dependency, 10 retrieval queries, 5 audio clips). They demonstrate that the pipeline works
 end to end and catch regressions; they are **not** estimates of field accuracy. No calibrated confidence exists anywhere in the system.
 
 ## Security
@@ -60,7 +63,11 @@ end to end and catch regressions; they are **not** estimates of field accuracy. 
 * Bearer tokens are held in browser memory/session storage; an XSS flaw would expose them (mitigated by CSP, not eliminated).
 * SSO/OIDC, hardware keys and per-case key separation are not implemented.
 
+* With SQLite, loading a large batch while a worker is running can fail with "database is locked" (seen when loading the
+  demo case next to a running worker). Load first, then start the worker, or use PostgreSQL.
+
 ## Product gaps
 
-Evidence deletion and retention policies · case export/import between installations · notifications ·
+Counterfactual "what if this item is excluded" analysis · case replay as of a date · side-by-side competing-hypothesis matrix ·
+evidence deletion and retention policies · case export/import between installations · notifications ·
 real-time collaboration · redaction tooling · mobile layout · localisation · accessibility audit (not performed).

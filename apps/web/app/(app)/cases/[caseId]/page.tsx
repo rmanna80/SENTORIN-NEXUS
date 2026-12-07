@@ -138,6 +138,7 @@ export default function CaseOverview() {
       )}
       {(d.description || d.context) && <Panel title="Description and context"><div className="p-3 space-y-1"><p className="text-slate-300 whitespace-pre-wrap">{d.description}</p>{d.context && <p className="text-slate-400 whitespace-pre-wrap">{d.context}</p>}</div></Panel>}
       <Analysis caseId={caseId} />
+      <Quality caseId={caseId} />
       <div className="grid lg:grid-cols-2 gap-3">
         <Panel title="Investigator notes and case questions">
           <form className="p-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => api(`/cases/${caseId}/notes`, { body: { text: note, kind } }).then(() => setNote("")), ["notes"]); }}>
@@ -165,5 +166,35 @@ export default function CaseOverview() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** Analysis quality for this case, from its own records. Shows "—" where nothing has been measured; never an estimate. */
+function Quality({ caseId }: { caseId: string }) {
+  const q = useQuery({ queryKey: ["metrics", caseId], queryFn: () => api(`/metrics?case_id=${caseId}`) });
+  if (q.isLoading) return <Loading what="Loading quality metrics" />;
+  if (q.error || !q.data) return <ErrorNote error={q.error} />;
+  const m = q.data;
+  const pct = (v: number | null) => (v === null || v === undefined ? "—" : `${Math.round(v * 1000) / 10}%`);
+  const dur = (s: number | null) => (s === null || s === undefined ? "—" : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 360) / 10} h`);
+  const cov = m.evidence_review_coverage, acc = m.investigator_acceptance_rate, t = m.time_to_verified_finding;
+  return (
+    <Panel title="Analysis quality — measured from this case">
+      <div className="p-3 grid grid-cols-2 md:grid-cols-4 gap-2" data-testid="quality-metrics">
+        <Stat label="Evidence review coverage" value={pct(cov.value)} sub={`${cov.analysed} of ${cov.items} items analysed`} t={cov.value === 1 ? "green" : "amber"} />
+        <Stat label="Citation accuracy" value={pct(m.citation_accuracy.value)} sub={`${m.citation_accuracy.valid} of ${m.citation_accuracy.citations} citations resolve on re-check`} t={m.citation_accuracy.value === 1 ? "green" : m.citation_accuracy.value === null ? undefined : "red"} />
+        <Stat label="Unsupported claim rate" value={pct(m.unsupported_claim_rate.value)} sub={`${m.unsupported_claim_rate.findings_without_citation} of ${m.unsupported_claim_rate.findings} findings lack a source`} t={m.unsupported_claim_rate.value ? "red" : undefined} />
+        <Stat label="Independent sources" value={m.source_independence.independent_document_sources} sub={`${m.source_independence.dependency_groups} dependency group(s), ${m.source_independence.items_in_groups} items repeat another`} t={m.source_independence.dependency_groups ? "amber" : undefined} />
+        <Stat label="Investigator acceptance rate" value={pct(acc.value)} sub={`${acc.accepted} accepted of ${acc.reviewed} reviewed · ${acc.awaiting_review} awaiting review`} />
+        <Stat label="Time to verified finding" value={dur(t.median_seconds_from_finding_to_verification)} sub={`median, ${t.verified_findings} verified finding(s)`} />
+        <Stat label="Connection precision (reviewed)" value={pct(m.connection_precision_reviewed.value)} sub={`${m.connection_precision_reviewed.accepted} of ${m.connection_precision_reviewed.reviewed} reviewed links accepted`} />
+        <Stat label="False association rate (reviewed)" value={pct(m.false_association_rate_reviewed.value)} sub={`${m.false_association_rate_reviewed.rejected} of ${m.false_association_rate_reviewed.reviewed} reviewed links rejected`} t={m.false_association_rate_reviewed.value ? "red" : undefined} />
+      </div>
+      <div className="px-3 pb-3 text-[11px] text-slate-500">
+        “—” means not yet measured: the four review-based figures need findings that a person has reviewed. Recall of links and contradictions
+        and source-dependency accuracy need a case with known answers and are reported by the benchmark, not here.
+        No figure on this page concerns a person, and arrests, charges or convictions are never measured.
+      </div>
+    </Panel>
   );
 }

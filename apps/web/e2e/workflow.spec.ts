@@ -81,7 +81,9 @@ test("investigator workflow: sign in, create case, upload, analyse, review, ask,
 
   // assistant: cited answer, and an honest refusal when evidence is insufficient
   await page.getByRole("link", { name: "AI Case Assistant" }).click();
-  const box = page.getByLabel("Ask about this case").first();
+  // wait for the page itself: the context panel has an identical input that is present before navigation finishes
+  await expect(page.getByRole("heading", { name: "AI Case Assistant", level: 1 })).toBeVisible();
+  const box = page.getByRole("main").getByLabel("Ask about this case").first();
   await box.fill("What information is missing from this case?");
   await box.press("Enter");
   await expect(page.getByText(/IMG_0042\.jpg/).first()).toBeVisible();

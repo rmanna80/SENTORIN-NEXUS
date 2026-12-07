@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 - 2026-12-07
+
+* Source-dependency detection (`engines/reasoning/dependencies.py`): word-for-word sentences, stated reliance and exact
+  copies; reported as reviewable findings in a new `source_dependency` category.
+* Ten-metric benchmark scorecard in the evaluation; live case quality metrics (`GET /api/v1/metrics`) and an
+  *Analysis quality* panel on the case overview. Reviewer metrics show as unmeasured until people review findings.
+* Synthetic case: planted dependency group and ground truth. `docs/BENCHMARK.md`, `docs/CODE_TOUR.md`, screenshots.
+* Fixed a race in the browser test (identical input in the context panel).
+
 ## 0.1.0 - 2026-12-04 (prototype)
 
 ### Phase 0-1: foundation

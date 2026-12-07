@@ -44,6 +44,12 @@ def test_planted_inconsistencies_are_found(result):
     assert m["evidence_relationships"]["recall"] == 1.0 and m["shared_marking"]["expected_found"]
     assert m["duplicates"]["exact_duplicates_detected"] == 2
     assert m["video"]["scene_count_correct"] == m["video"]["n"] == 5
+    sd, sc = m["source_dependency"], m["scorecard"]
+    assert sd["dependent_pairs_found"] == sd["dependent_pairs"] and not sd["independent_pairs_wrongly_grouped"] and not sd["unexpected_groups"]
+    assert sd["stated_origin_correct"] == 1
+    # the two metrics that need investigators are reported as unmeasured, never as a number
+    assert sc["time_to_verified_finding"]["value"] is None and sc["investigator_acceptance_rate"]["value"] is None
+    assert sc["evidence_review_coverage"]["value"] == 1.0 and sc["unsupported_claim_rate"]["value"] == 0.0 and sc["false_association_rate"]["value"] == 0.0
 
 
 @pytest.mark.slow

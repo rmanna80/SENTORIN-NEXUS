@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from engines.anomalies import stats
 from engines.reasoning import contradictions as cx
+from engines.reasoning import dependencies
 from nexus_core.models import (
     Anomaly,
     Contradiction,
@@ -90,12 +91,75 @@ def _norm_name(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", s.lower())
 
 
+def source_groups(db: Session, case_id: str, all_evs=None, passages=None) -> list[dict]:
+    """Groups of evidence items that are not independent sources (shared sentences, stated derivation, exact copies)."""
+    if all_evs is None:
+        all_evs = db.execute(select(Evidence).where(Evidence.case_id == case_id)).scalars().all()
+    if passages is None:
+        passages = {p.id: p for p in db.execute(select(DocumentPassage).where(DocumentPassage.case_id == case_id)).scalars()}
+    by_id = {e.id: e for e in all_evs if e.status != "quarantined"}
+    # Written records only. Text read from photographs, video frames and transcripts repeats labels, signage and
+    # captions for reasons that have nothing to do with who relied on whom.
+    written = {e.id for e in by_id.values() if e.kind in ("document", "data")}
+    res = dependencies.analyse([(p.id, p.evidence_id, p.text) for p in passages.values() if p.evidence_id in written],
+                               {i: (by_id[i].evidence_number, by_id[i].original_filename) for i in written})
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    info: dict[str, dict] = {}
+    for ln in res.links:
+        parent[find(ln.a)] = find(ln.b)
+    doc_ids = written
+    for e in by_id.values():   # byte-identical documents (photograph copies are reported as duplicates, not as sources)
+        if e.duplicate_of_id and e.duplicate_of_id in by_id and (e.duplicate_of_id in doc_ids or e.id in doc_ids):
+            parent[find(e.id)] = find(e.duplicate_of_id)
+    groups: dict[str, list[str]] = {}
+    for x in list(parent):
+        groups.setdefault(find(x), []).append(x)
+    out = []
+    for root, members in groups.items():
+        if len(members) < 2:
+            continue
+        d = info.setdefault(root, {"locators": [], "shared": 0, "derived": [], "copies": 0})
+        for ln in res.links:
+            if find(ln.a) != root:
+                continue
+            if ln.kind == "shared_text":
+                d["shared"] += len(ln.shared)
+                for sh in ln.shared[:2]:
+                    d["locators"] += [{"evidence_id": ln.a, "passage_id": sh["passage_a"], "quote": sh["sentence"]},
+                                      {"evidence_id": ln.b, "passage_id": sh["passage_b"], "quote": sh["sentence_b"]}]
+            else:
+                d["derived"].append((ln.a, ln.b))
+                d["locators"].append({"evidence_id": ln.a, "passage_id": ln.passage_id, "quote": ln.quote})
+        for m in members:
+            e = by_id[m]
+            if e.duplicate_of_id and e.duplicate_of_id in members:
+                d["copies"] += 1
+                d["locators"] += [{"evidence_id": m, "metadata": "sha256"}, {"evidence_id": e.duplicate_of_id, "metadata": "sha256"}]
+        basis = "; ".join(x for x in (f"{d['shared']} identical sentence(s)" if d["shared"] else "",
+                                      f"{len(d['derived'])} stated reference(s) to another item in the group" if d["derived"] else "",
+                                      f"{d['copies']} byte-identical cop{'y' if d['copies'] == 1 else 'ies'}" if d["copies"] else "") if x)
+        cited = {b for _a, b in d["derived"]}
+        origin_note = (f"{by_id[next(iter(cited))].evidence_number} is named by another item as its source" if len(cited) == 1 else "")
+        out.append({"evidence_ids": sorted(members), "basis": basis, "locators": d["locators"][:12], "origin_note": origin_note,
+                    "stated_origin": next(iter(cited)) if len(cited) == 1 else None})
+    return sorted(out, key=lambda g: (-len(g["evidence_ids"]), g["evidence_ids"]))
+
+
 def detect_anomalies(db: Session, case_id: str) -> dict:
     all_evs = db.execute(select(Evidence).where(Evidence.case_id == case_id)).scalars().all()
     if not all_evs:
         return {"anomalies": 0, "fingerprints": []}
     case = (all_evs[0].org_id, case_id)
     evs = {e.id: e for e in all_evs if e.status in ACTIVE}
+    evs_all = {e.id: e for e in all_evs}
     found: dict[str, dict] = {}
     filenames = {e.original_filename.lower(): e for e in all_evs if e.status != "quarantined"}
     stems_ = {_norm_name(e.original_filename.rsplit(".", 1)[0]): e for e in all_evs if e.status != "quarantined"}
@@ -327,6 +391,24 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
                  reason="original-capture and last-modified EXIF fields differ", locators=[{"evidence_id": e.id, "metadata": "exif"}],
                  benign=["file saved, rotated or exported after capture", "time-zone conversion by software"],
                  uncertainty="both values come from device or software clocks", verify="Establish how the file was exported from the device.")
+
+    # --- source dependency: repetition is not corroboration ----------------------
+    for g in source_groups(db, case_id, all_evs, passages):
+        members = [evs_all[i] for i in g["evidence_ids"]]
+        nums = ", ".join(e.evidence_number for e in members)
+        _add(found, case=case, category="shared_source_dependency", key="|".join(sorted(g["evidence_ids"])), severity="medium",
+             method=dependencies.METHOD, evidence_ids=g["evidence_ids"], locators=g["locators"],
+             description=(f"{len(members)} items are linked by shared wording or stated reliance ({nums}): {g['basis']}. "
+                          "Linked items are not independent of each other: agreement between them is repetition, not corroboration."),
+             reason="documents share identical sentences, are byte-identical, or state that they rely on another item",
+             benign=["one author wrote both documents", "a legitimate quotation or summary of the earlier record",
+                     "standard form wording", "an intentional working copy"],
+             uncertainty=("Textual dependence only. Items are grouped when a chain of links connects them, so two items in "
+                          "the group may share nothing directly - open the cited sentences to see which pairs do. "
+                          "Which document came first is not established"
+                          + (f"; {g['origin_note']}" if g["origin_note"] else "") + ". Items outside this group may still share a source "
+                          "in ways text comparison cannot see (paraphrase, witnesses who conferred)."),
+             verify="Establish who wrote each document, when, and from what. Look for a record made independently of all of them.")
 
     existing = {a.fingerprint: a for a in db.execute(select(Anomaly).where(Anomaly.case_id == case_id)).scalars()}
     for fp, data in found.items():

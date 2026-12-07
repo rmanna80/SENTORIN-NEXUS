@@ -577,6 +577,67 @@
    }
   ]
  },
+ "source_dependency": {
+  "groups": [
+   {
+    "id": "D1",
+    "files": [
+     "W07_statement_supervisor.txt",
+     "R07_supplemental_dates.txt",
+     "R13_maintenance_log.txt"
+    ],
+    "origin": "W07_statement_supervisor.txt",
+    "why": "planted: R07 repeats two sentences verbatim; R13 cites W07"
+   },
+   {
+    "id": "D2",
+    "files": [
+     "R05_guard_log.txt",
+     "R20_guard_log_copy.txt"
+    ],
+    "why": "byte-identical copy"
+   },
+   {
+    "id": "D3",
+    "files": [
+     "R01_incident_report.txt",
+     "W04_statement_officer.txt"
+    ],
+    "why": "identical 17-word sentence"
+   },
+   {
+    "id": "D4",
+    "files": [
+     "R01_incident_report.txt",
+     "W07_statement_supervisor.txt"
+    ],
+    "why": "identical sentence"
+   }
+  ],
+  "independent_pairs": [
+   [
+    "R05_guard_log.txt",
+    "W05_statement_guard.docx"
+   ],
+   [
+    "W01_statement_driver.txt",
+    "W02_statement_cleaner.txt"
+   ],
+   [
+    "R01_incident_report.txt",
+    "R05_guard_log.txt"
+   ],
+   [
+    "R03_forensic_lab_report.pdf",
+    "R06_supplemental_scene.txt"
+   ],
+   [
+    "W08_statement_contractor.txt",
+    "W09_statement_tenant.txt"
+   ]
+  ],
+  "labels_revised_after_first_run": true
+ },
  "missing": {
   "expected": [
    {

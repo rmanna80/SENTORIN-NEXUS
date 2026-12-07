@@ -1,6 +1,6 @@
 {
  "suite": "lantern_quay",
- "run_at": "20261204T181814Z",
+ "run_at": "20261207T050553Z",
  "model_versions": {
   "object_detection": "YOLOX 0.1.1rc0 tiny / sha256:427cc366d34e",
   "scene_text_ocr": "PP-OCRv3 det+rec (rapidocr-onnxruntime 1.2.3)",
@@ -132,6 +132,7 @@
     "missing_attachment": 1,
     "missing_referenced_file": 2,
     "numeric_outlier": 2,
+    "shared_source_dependency": 2,
     "timestamp_discrepancy": 1,
     "uploaded_item_not_in_inventory": 1
    },
@@ -142,7 +143,7 @@
    "hit_at_1": 1.0,
    "hit_at_5": 1.0,
    "mrr": 1.0,
-   "median_latency_ms": 1.4
+   "median_latency_ms": 1.6
   },
   "assistant": {
    "answerable_questions": 4,
@@ -156,15 +157,16 @@
    "mode": "extractive (no language model enabled)"
   },
   "findings": {
-   "total": 24,
-   "citations": 39,
-   "citations_valid_on_recheck": 39,
+   "total": 26,
+   "citations": 50,
+   "citations_valid_on_recheck": 50,
    "findings_without_citation": 0,
    "by_category": {
     "contradiction": 5,
     "cross_image": 7,
     "data_quality_anomaly": 7,
     "missing_evidence": 3,
+    "source_dependency": 2,
     "timeline_discrepancy": 2
    },
    "all_unreviewed_until_a_human_acts": true
@@ -251,54 +253,117 @@
    "exact_duplicates_expected": 2,
    "exact_duplicates_detected": 2
   },
+  "source_dependency": {
+   "dependent_pairs_found": 6,
+   "dependent_pairs": 6,
+   "independent_pairs_wrongly_grouped": [],
+   "independent_pairs": 5,
+   "pairwise_accuracy": 1.0,
+   "groups_expected": 4,
+   "groups_reported": 2,
+   "unexpected_groups": [],
+   "stated_origin_correct": 1,
+   "stated_origins": 1,
+   "note": "textual dependence only (word-for-word sentences, stated reliance, byte-identical copies). Two of the four dependent groups were planted; the other two were labelled independent until the first run showed they share a sentence word for word, and the labels were corrected. The score therefore partly reflects labels revised after seeing the detector's output"
+  },
+  "scorecard": {
+   "connection_precision": {
+    "value": 1.0,
+    "n": 6
+   },
+   "connection_recall": {
+    "value": 1.0,
+    "n": 6
+   },
+   "contradiction_recall": {
+    "value": 0.833,
+    "n": 6
+   },
+   "citation_accuracy": {
+    "value": 1.0,
+    "n": 50,
+    "note": "automatic re-check that each cited source exists and contains the quote; not a human judgement of support"
+   },
+   "unsupported_claim_rate": {
+    "value": 0.0,
+    "n": 35,
+    "note": "findings plus assistant statements with no evidence reference; extractive mode, no language model"
+   },
+   "time_to_verified_finding": {
+    "value": null,
+    "note": "not measurable without investigators: no person reviewed findings in this automated run. Recorded per case from real review actions (GET /api/v1/metrics?case_id=). Machine time from upload to reviewable findings in this run: 251.8 s"
+   },
+   "evidence_review_coverage": {
+    "value": 1.0,
+    "n": 88,
+    "by_status": {
+     "requires_review": 8,
+     "completed": 80
+    }
+   },
+   "source_dependency_accuracy": {
+    "value": 1.0,
+    "n": 11
+   },
+   "false_association_rate": {
+    "value": 0.0,
+    "n": 6,
+    "must_not_link_violations": 0
+   },
+   "investigator_acceptance_rate": {
+    "value": null,
+    "note": "not measurable without investigators; recorded per case from real review outcomes"
+   },
+   "caveat": "one fictional case, small samples, thresholds tuned on this same case: regression baselines, not field accuracy"
+  },
   "performance": {
    "model_latency_ms": {
     "object_detection:yolox-tiny-coco": {
      "n": 59,
-     "median": 286,
-     "p95": 331
+     "median": 326,
+     "p95": 400
     },
     "ocr:pp-ocrv3": {
      "n": 59,
-     "median": 4263,
-     "p95": 4603
+     "median": 4842,
+     "p95": 5321
     },
     "speech_to_text:whisper-onnx": {
      "n": 7,
-     "median": 335,
-     "p95": 476
+     "median": 362,
+     "p95": 561
     }
    },
    "evidence_processing_seconds": {
     "audio": {
      "n": 5,
-     "median": 0.5,
-     "max": 1.37
+     "median": 0.53,
+     "max": 1.38
     },
     "data": {
      "n": 4,
-     "median": 0.03,
-     "max": 0.09
+     "median": 0.04,
+     "max": 0.11
     },
     "document": {
      "n": 25,
-     "median": 0.01,
-     "max": 0.44
+     "median": 0.02,
+     "max": 0.48
     },
     "image": {
      "n": 49,
-     "median": 4.79,
-     "max": 5.54
+     "median": 5.42,
+     "max": 6.16
     },
     "video": {
      "n": 5,
-     "median": 1.06,
-     "max": 2.06
+     "median": 1.16,
+     "max": 2.58
     }
    },
-   "ingest_and_process_seconds": 211.2,
-   "comprehensive_analysis_seconds": 8.6,
-   "peak_rss_mb": 985.0,
+   "ingest_and_process_seconds": 241.2,
+   "comprehensive_analysis_seconds": 10.6,
+   "peak_rss_mb": 979.0,
    "gpu_utilization": "no GPU present",
    "hardware": {
     "cpu_count": 2,
