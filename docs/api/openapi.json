@@ -783,6 +783,35 @@
     ],
     "title": "VerifyIn",
     "type": "object"
+   },
+   "WhatIfIn": {
+    "properties": {
+     "case_id": {
+      "title": "Case Id",
+      "type": "string"
+     },
+     "distrust_time_evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 500,
+      "title": "Distrust Time Evidence Ids",
+      "type": "array"
+     },
+     "exclude_evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 500,
+      "title": "Exclude Evidence Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "case_id"
+    ],
+    "title": "WhatIfIn",
+    "type": "object"
    }
   }
  },
@@ -1655,6 +1684,144 @@
     "summary": "Refresh",
     "tags": [
      "auth & users"
+    ]
+   }
+  },
+  "/api/v1/case-model": {
+   "get": {
+    "description": "The case as a single model. With ``as_of`` it is a replay: what was known at that moment.",
+    "operationId": "case_model__api_v1_case_model_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "as_of",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date-time",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "As Of"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Case Model ",
+    "tags": [
+     "intelligence"
+    ]
+   }
+  },
+  "/api/v1/case-model/history": {
+   "get": {
+    "operationId": "case_history_api_v1_case_model_history_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Case History",
+    "tags": [
+     "intelligence"
+    ]
+   }
+  },
+  "/api/v1/case-model/what-if": {
+   "post": {
+    "description": "Counterfactual stress test. Read-only: nothing in the case changes.",
+    "operationId": "case_what_if_api_v1_case_model_what_if_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WhatIfIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Case What If",
+    "tags": [
+     "intelligence"
     ]
    }
   },
@@ -3882,6 +4049,47 @@
      }
     },
     "summary": "Create Hypothesis",
+    "tags": [
+     "intelligence"
+    ]
+   }
+  },
+  "/api/v1/hypotheses/matrix": {
+   "get": {
+    "description": "Competing hypotheses against the same evidence. No totals and no ranking.",
+    "operationId": "hypotheses_matrix_api_v1_hypotheses_matrix_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Hypotheses Matrix",
     "tags": [
      "intelligence"
     ]

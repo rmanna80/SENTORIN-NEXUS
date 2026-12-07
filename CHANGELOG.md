@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 - 2026-12-07
+
+* Case model (`agents/case_model.py`, *Case Model & Replay* screen): one structured view of the case; **replay** as of any
+  moment; **change history** with who and why; **what-if** stress test (exclude an item, distrust its times).
+* **Competing-hypothesis matrix** on Hypothesis Review: every theory against the same evidence, no totals or ranking.
+* Timeline: day-only and hour-only times are stored and drawn as intervals.
+* Reviews now record the previous classification and notes so a replay is exact.
+
 ## 0.2.0 - 2026-12-07
 
 * Source-dependency detection (`engines/reasoning/dependencies.py`): word-for-word sentences, stated reliance and exact

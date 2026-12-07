@@ -87,6 +87,13 @@ Findings that no longer hold are marked *superseded* - never deleted.
 * **Evidence Map** - only coordinates already in your evidence (photo GPS, coordinates written in documents). Addresses are listed, not geocoded.
 * **Hypothesis Review** - write a theory, one claim per sentence. You get, per claim, the passages that use the same terms, passages with
   different values, and what nothing in the case supports; then the Skeptic's challenges. There is no score for the theory.
+* **Competing explanations** (on Hypothesis Review) - record more than one theory and the matrix shows every evidence item against each:
+  supports, contradicts, mixed, not addressed. Look at the last column: only evidence that relates *differently* to the theories helps
+  you choose between them. There are no totals; counting cells would reward the most detailed theory and count copies as corroboration.
+* **Case Model & Replay** - the case in one view: findings, assumptions nothing supports, uncertainties, open questions.
+  *Replay*: pick a date, or click an entry in the change history, to see what was known then - useful for handovers, reviews and
+  disclosure. *What if?*: tick an item to exclude it, or to treat its times as wrong, and see which findings and which claims in your
+  theories would no longer stand. Nothing in the case is changed.
 * **AI Case Assistant** - ask in plain language. Answers quote your evidence and cite it. If the evidence does not cover the
   question it says so. It cannot answer from general knowledge and will not speculate about people.
 * **Reports** - generated as **DRAFT**; a user with approval rights approves them. Every export is logged.

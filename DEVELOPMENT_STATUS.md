@@ -2,9 +2,9 @@
 
 _Updated at each milestone. Test results are from actual runs; nothing here is estimated._
 
-## Current state (2026-12-07, version 0.2.0)
+## Current state (2026-12-07, version 0.3.0)
 
-All seven phases (0-6) are implemented, plus the benchmark-metrics milestone below. The system is an **engineering prototype**: it runs end to end on the
+All seven phases (0-6) are implemented, plus the two later milestones below. All 15 capabilities of the vision document now exist in some form; `docs/BENCHMARK.md` states how far each goes. The system is an **engineering prototype**: it runs end to end on the
 fictional demonstration case, it is not validated for operational use.
 
 | | |
@@ -42,6 +42,25 @@ fictional demonstration case, it is not validated for operational use.
 4. Sandboxed parser processes.
 5. Commission an independent security review.
 
+## Milestone: case model, replay, what-if, competing hypotheses (2026-12-07, version 0.3.0)
+
+### Completed
+* `agents/case_model.py`: case model (the "digital twin"), replay as of any moment, change history, what-if stress test,
+  competing-hypothesis matrix. Four read-only API routes; *Case Model & Replay* screen; matrix on Hypothesis Review.
+* Timeline intervals for day-only and hour-only times.
+* A test exposed that reviews did not record the previous classification, which made replay inexact; reviews now record it.
+
+### Test results (all run on 2026-12-07; 2 CPU cores, no GPU)
+* `pytest` SQLite: **117 passed**. PostgreSQL 16: **113 passed, 4 skipped**.
+* Playwright: **2 passed** (the workflow now also drives the matrix, a what-if and a replay). Web `eslint`, `tsc`, `next build` clean.
+* `ruff` clean; `mypy` clean on `nexus_core` and `security` only.
+* Not re-run in this milestone: the evaluation scorecard file (the synthetic-case tests that execute it passed), benchmarks,
+  `bandit`, dependency audits, Docker, GPU, a real language model.
+
+### Stated limits
+Replay does not cover timeline, contradictions, anomalies or graph links (no history kept). What-if does not re-run detectors.
+The matrix is lexical and has no totals by design. See `docs/KNOWN_LIMITATIONS.md`.
+
 ## Milestone: benchmark metrics and source dependency (2026-12-07, version 0.2.0)
 
 ### Completed
@@ -65,7 +84,7 @@ fictional demonstration case, it is not validated for operational use.
 * Scorecard: see `docs/BENCHMARK.md`. Time to verified finding and investigator acceptance rate: **not measured** (need investigators).
 * Not run: Docker, GPU, a real language model, `bandit`/`pip-audit`/`npm audit` (last run 2026-12-04).
 
-### Not built from the vision document
+### Not built at that point (built in the 0.3.0 milestone above)
 Counterfactual reasoning, case replay as of a date, side-by-side competing-hypothesis matrix, interval rendering on the timeline.
 
 ## Milestone: Phase 6 (evaluation, hardening, documentation)

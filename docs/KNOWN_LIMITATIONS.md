@@ -36,6 +36,14 @@ security assessment, and makes no compliance claim (including CJIS). Read this b
 * **Source dependency** - textual only: identical sentences, a stated reference to another item, or a byte-identical copy.
   Paraphrased copying and witnesses who conferred are invisible to it and are counted as independent. Items are grouped
   when a chain of links connects them, which can under-count independent sources. Written records only (not transcripts or text in images).
+* **Case replay** - exact for evidence, findings, theories and questions. Timeline events, contradictions, anomalies and graph
+  links are rebuilt on each analysis and keep no history, so a replay does not show them. Reviews made before version 0.3.0 did not
+  record the earlier classification, so a replay of those shows the present label.
+* **What-if** - recalculates from recorded citations and passages; the detectors are not re-run, so it shows what would be lost, not
+  what new finding might appear. "Distrust this time" covers timeline, time/date conflicts and timestamp anomalies only.
+* **Hypothesis matrix** - "supports" and "contradicts" are lexical relations from the per-claim review, with the same blind spots as
+  search (no paraphrase). It shows no totals on purpose; it cannot tell you which theory is right.
+* **Timeline intervals** - derived from the precision of the source text (hour, day, month) in the assumed time zone.
 * **Search and the assistant** - lexical (BM25 plus hashed character n-grams). No semantic embedding model: synonyms and paraphrases are not matched.
   Without a language model the assistant returns quoted passages and structured lookups; it does not synthesise.
 * **Cross-image comparison** - ORB features and RANSAC; finds the same scene or object under modest viewpoint change. Fails on
@@ -68,6 +76,5 @@ end to end and catch regressions; they are **not** estimates of field accuracy. 
 
 ## Product gaps
 
-Counterfactual "what if this item is excluded" analysis · case replay as of a date · side-by-side competing-hypothesis matrix ·
-evidence deletion and retention policies · case export/import between installations · notifications ·
+Evidence deletion and retention policies · case export/import between installations · notifications ·
 real-time collaboration · redaction tooling · mobile layout · localisation · accessibility audit (not performed).

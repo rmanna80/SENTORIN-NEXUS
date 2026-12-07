@@ -81,6 +81,7 @@ further down the file. Read the list, then follow one step into its analyst:
 | The evidence graph | `agents/connection_analyst.py` |
 | Reports | `agents/reporting_analyst.py`, `engines/reporting/render.py` |
 | Sign-in, MFA, lockout | `security/authn.py`, `apps/api/routers/auth.py` |
+| Case model, replay, what-if, hypothesis matrix | `agents/case_model.py` (one file, four functions), `tests/integration/test_case_model.py` |
 | The quality metrics | `agents/quality_metrics.py`, `evaluations/run.py` (search for `scorecard`) |
 | Audio / video | `agents/media_analyst.py`, `engines/audio/transcribe.py`, `engines/video/frames.py` |
 

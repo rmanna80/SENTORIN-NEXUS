@@ -10,7 +10,7 @@ import { Badge, Modal } from "./ui";
 const CASE_NAV: [string, string][] = [
   ["", "Case Overview"], ["evidence", "Evidence Vault"], ["images", "Image Intelligence"], ["documents", "Document Intelligence"],
   ["media?kind=video", "Video Intelligence"], ["media?kind=audio", "Audio Intelligence"], ["timeline", "Case Timeline"], ["graph", "Evidence Graph"],
-  ["map", "Evidence Map"], ["anomalies", "Anomalies"], ["hypotheses", "Hypothesis Review"], ["assistant", "AI Case Assistant"],
+  ["map", "Evidence Map"], ["anomalies", "Anomalies"], ["hypotheses", "Hypothesis Review"], ["model", "Case Model & Replay"], ["assistant", "AI Case Assistant"],
   ["findings", "Investigative Findings"], ["reports", "Reports"], ["custody", "Chain of Custody"],
 ];
 

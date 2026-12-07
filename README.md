@@ -29,6 +29,9 @@ It does not replace it, and it does not decide anything about people.
   explanations and how to verify it, and stays *unverified* until a person reviews it. Corrections are never overwritten.
 * **Hypothesis review, Skeptic and cited assistant** - support and conflicts for a theory, claim by claim; answers quoted
   from the evidence, with a plain "the evidence does not cover this" when it does not.
+* **Case model, replay and what-if** - the case as one structured model; what was known on any past date and every change since;
+  a stress test showing which findings and theory claims survive if an item is excluded or its clock is wrong.
+* **Competing explanations** - every recorded theory against the same evidence, showing which items actually tell them apart.
 * **Reports** - twelve types, PDF/DOCX/CSV/JSON, draft-stamped until approved, every export logged.
 
 ![Case overview](docs/screenshots/02_case_overview.png)
@@ -65,8 +68,8 @@ Run in the development environment (2 CPU cores, no GPU) on 2026-12-07:
 
 | Check | Result |
 |---|---|
-| `pytest` (SQLite) | 115 passed |
-| `pytest` (PostgreSQL 16) | 111 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
+| `pytest` (SQLite) | 117 passed |
+| `pytest` (PostgreSQL 16) | 113 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
 | Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 2 passed |
 | Web: `eslint`, `tsc`, `vitest` (8), `next build` | clean |
 | `ruff`, `mypy` (`nexus_core`, `security` only), `bandit` (medium and above) | clean |

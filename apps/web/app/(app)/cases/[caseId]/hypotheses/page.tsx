@@ -38,6 +38,7 @@ export default function Hypotheses() {
           </form>
         </Panel>)}
       <ErrorNote error={error} />
+      {(q.data?.items.length || 0) >= 1 && <Matrix caseId={caseId} version={q.dataUpdatedAt} />}
       {q.isLoading ? <Loading /> : !q.data?.items.length ? <Panel><Empty>No theories recorded for this case.</Empty></Panel> : q.data.items.map((h: any) => {
         const a = h.analysis || {};
         return (
@@ -65,5 +66,44 @@ export default function Hypotheses() {
           </Panel>);
       })}
     </div>
+  );
+}
+
+const REL: Record<string, [string, string]> = {
+  supports: ["Supports", "bg-emerald-950/60 text-emerald-300 border-emerald-800"], contradicts: ["Contradicts", "bg-red-950/60 text-red-300 border-red-800"],
+  mixed: ["Mixed", "bg-amber-950/50 text-amber-300 border-amber-800"], not_addressed: ["Not addressed", "text-slate-600 border-line"],
+};
+
+/** Competing explanations against the same evidence. Deliberately no totals and no ranking. */
+function Matrix({ caseId, version }: { caseId: string; version: number }) {
+  const m = useQuery({ queryKey: ["hypothesis-matrix", caseId, version], queryFn: () => api("/hypotheses/matrix", { params: { case_id: caseId } }) });
+  if (m.isLoading || !m.data) return null;
+  const d = m.data;
+  return (
+    <Panel title="Competing explanations — the same evidence against every theory">
+      <div className="p-3 space-y-2" data-testid="hypothesis-matrix">
+        {d.hypotheses.length < 2 && <div className="text-[12px] text-amber-300">Only one theory is recorded. Add at least one alternative explanation: evidence can only help choose between theories when there is more than one.</div>}
+        {!d.rows.length ? <Empty>No evidence in the case relates to the recorded theories yet.</Empty> : (
+          <div className="overflow-auto">
+            <table className="w-full text-[12px]">
+              <thead><tr><th className="th">Evidence</th>{d.hypotheses.map((h: any, i: number) => <th key={h.hypothesis_id} className="th !whitespace-normal min-w-40" title={h.statement}>Theory {i + 1}<div className="normal-case tracking-normal text-slate-400 font-normal line-clamp-2">{h.statement}</div></th>)}<th className="th">Helps choose?</th></tr></thead>
+              <tbody>
+                {d.rows.map((r: any) => (
+                  <tr key={r.evidence_id}>
+                    <td className="td"><span className="mono text-sky-300">{r.evidence_number}</span><div className="text-slate-500 text-[11px]">{r.filename}</div></td>
+                    {d.hypotheses.map((h: any) => { const c = r.cells[h.hypothesis_id]; const q = (c.support?.[0] || c.conflict?.[0])?.quote; return (
+                      <td key={h.hypothesis_id} className="td"><span className={`inline-block border rounded px-1.5 py-0.5 ${REL[c.relation][1]}`} title={q || ""}>{REL[c.relation][0]}</span></td>); })}
+                    <td className="td">{r.distinguishes ? <span className="text-emerald-300">Yes — relates differently</span> : <span className="text-slate-500">No — same for every theory</span>}</td>
+                  </tr>
+                ))}
+                <tr><td className="td text-slate-400">Claims nothing supports</td>{d.hypotheses.map((h: any) => <td key={h.hypothesis_id} className="td text-amber-200">{h.claims_nothing_supports.length ? h.claims_nothing_supports.map((c: string, i: number) => <div key={i}>• {c}</div>) : <span className="text-slate-600">none</span>}</td>)}<td className="td" /></tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+        {d.what_would_help.length > 0 && <div className="text-[12px] text-slate-300"><span className="label">Evidence that would help distinguish between these theories</span>Anything that confirms or rules out: {d.what_would_help.flatMap((w: any) => w.seek_evidence_for).map((c: string) => `“${c}”`).join(" · ")}</div>}
+        <div className="text-[11px] text-slate-500">{d.reading_guide}</div>
+      </div>
+    </Panel>
   );
 }

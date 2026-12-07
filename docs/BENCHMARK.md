@@ -79,15 +79,15 @@ detector's output is weaker evidence than a blind one.
 | 1 | Evidence discovery without a prompt | built (comprehensive analysis produces reviewable findings) |
 | 2 | Reasoning across photographs, documents, audio, video | partly: shared timeline, cross-references and one text index; no joint image-text model |
 | 3 | Living knowledge graph with provenance and review state | built; history of *when* a link changed is limited to findings, not graph edges |
-| 4 | Anti-confirmation-bias / competing hypotheses | partly: per-theory support, conflicts and Skeptic; **no side-by-side matrix of several hypotheses yet** |
+| 4 | Anti-confirmation-bias / competing hypotheses | built: per-theory support, conflicts and Skeptic, plus a side-by-side matrix of every theory against the same evidence (no totals, no ranking) |
 | 5 | Missing evidence register | built (missing files, attachments, inventory gaps, unplaced times, open questions) |
 | 6 | Contradiction detection with benign explanations | built; wording must be close (see limitations) |
-| 7 | Timeline with uncertainty | built (precision per event, conflicts, gaps, unplaced expressions); intervals are not drawn as ranges |
+| 7 | Timeline with uncertainty | built (precision per event, conflicts, gaps, unplaced expressions); a day-only or hour-only time is stored and drawn as an interval |
 | 8 | Deep visual analysis, non-biometric | built; no validated tamper detection |
-| 9 | Evidence dependency detection | **built in this change** (word-for-word sentences, stated reliance, exact copies) |
-| 10 | Counterfactual reasoning | **not built** |
+| 9 | Evidence dependency detection | built (word-for-word sentences, stated reliance, exact copies) |
+| 10 | Counterfactual reasoning | built as a what-if over recorded citations: exclude an item or distrust its times and see which findings and theory claims still stand. The detectors are not re-run |
 | 11 | Specialised analysts with a verification gate | built |
-| 12 | Case replay ("what was known on a date") | **not built**; the audit log and finding revision history hold the raw data |
+| 12 | Case replay ("what was known on a date") | built for evidence, findings (with their wording and review state at that time), theories and questions, plus a change history with who and why. Timeline, contradictions and graph keep no history and are not replayed |
 | 13 | Evidence integrity | built |
-| 14 | Investigative digital twin | not built as such; the graph, timeline and findings are its parts |
+| 14 | Investigative digital twin | built as the *case model*: one structured view of items, findings, theories, assumptions, uncertainties and open questions, queryable as of any past moment. A model of the evidence, not a simulation of events |
 | 15 | Proof-carrying findings | built; findings now also say when their sources are not independent |

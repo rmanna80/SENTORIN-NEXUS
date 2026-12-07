@@ -24,13 +24,30 @@ METHOD = "timeline-rules-v1"
 _HEADER = re.compile(r"^\s*(date|dated|report date|date of report|date/time of report|prepared on|printed|generated|filed)\b", re.I)
 
 
+def interval_end(start: datetime | None, precision: str) -> datetime | None:
+    """A source that gives only a day (or hour, or month) establishes an interval, not a moment.
+
+    Returns the end of that interval; None when the source gives a time to the minute or better, or no time at all.
+    """
+    if start is None:
+        return None
+    if precision == "hour":
+        return start + timedelta(hours=1)
+    if precision == "day":
+        return start + timedelta(days=1)
+    if precision == "month":
+        return (start.replace(day=1) + timedelta(days=32)).replace(day=1)
+    return None
+
+
 def _event(db: Session, ev: Evidence, build_id: str, *, kind: str, classification: str, title: str, original: str,
            res: tp.Resolved, locator: dict, extra_notes: list[str] | None = None) -> Event:
     notes = list(res.notes) + (extra_notes or [])
     if res.approximate:
         notes.append("stated as approximate in the source")
     e = Event(org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, kind=kind, classification=classification,
-              title=title[:400], original_value=original[:300], start_utc=res.start_utc, precision=res.precision,
+              title=title[:400], original_value=original[:300], start_utc=res.start_utc, end_utc=interval_end(res.start_utc, res.precision),
+              precision=res.precision,
               timezone_assumed=res.tz_assumed, uncertainty="; ".join(notes), locator=locator, method=METHOD, build_id=build_id)
     db.add(e)
     return e

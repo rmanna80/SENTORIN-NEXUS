@@ -34,3 +34,14 @@ def test_stated_derivation_has_direction_and_changed_values_never_link_alone():
 def test_short_generic_sentence_alone_is_not_a_link():
     r = D.analyse([("p1", "e1", "The officer arrived at the scene at night."), ("p2", "e2", "The officer arrived at the scene at night.")])
     assert r.groups == []
+
+
+def test_timeline_interval_end_reflects_source_precision():
+    from datetime import UTC, datetime
+
+    from agents.timeline_analyst import interval_end
+
+    d = datetime(2026, 3, 14, tzinfo=UTC)
+    assert interval_end(d, "day") == datetime(2026, 3, 15, tzinfo=UTC) and interval_end(d, "hour") == datetime(2026, 3, 14, 1, tzinfo=UTC)
+    assert interval_end(datetime(2026, 12, 1, tzinfo=UTC), "month") == datetime(2027, 1, 1, tzinfo=UTC)
+    assert interval_end(d, "minute") is None and interval_end(None, "day") is None

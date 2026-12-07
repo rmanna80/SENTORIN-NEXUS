@@ -29,6 +29,9 @@ and every case route returns 404 to non-members.
 | POST | `/api/v1/auth/mfa/setup` | Mfa Setup |
 | POST | `/api/v1/auth/password` | Change Password |
 | POST | `/api/v1/auth/refresh` | Refresh |
+| GET | `/api/v1/case-model` | Case Model  |
+| GET | `/api/v1/case-model/history` | Case History |
+| POST | `/api/v1/case-model/what-if` | Case What If |
 | GET | `/api/v1/cases` | List Cases |
 | POST | `/api/v1/cases` | Create Case |
 | GET | `/api/v1/cases/{case_id}` | Get Case |
@@ -75,6 +78,7 @@ and every case route returns 404 to non-members.
 | GET | `/api/v1/graphs/structure` | Graph Structure |
 | GET | `/api/v1/hypotheses` | List Hypotheses |
 | POST | `/api/v1/hypotheses` | Create Hypothesis |
+| GET | `/api/v1/hypotheses/matrix` | Hypotheses Matrix |
 | PATCH | `/api/v1/hypotheses/{hypothesis_id}` | Patch Hypothesis |
 | POST | `/api/v1/hypotheses/{hypothesis_id}/analyze` | Reanalyze Hypothesis |
 | GET | `/api/v1/metrics` | Quality Metrics  |

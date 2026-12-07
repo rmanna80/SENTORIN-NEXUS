@@ -100,11 +100,13 @@ def review_finding(finding_id: str, body: ReviewIn, request: Request, user: User
         raise HTTPException(400, "reviewer notes are required when verifying or rejecting a finding")
     prev = f.review_status
     db.add(ReviewRecord(org_id=f.org_id, case_id=f.case_id, finding_id=f.id, reviewer_id=user.id, from_status=prev, to_status=body.status, notes=body.notes))
+    before = {"review_status": prev, "reviewer_notes": f.reviewer_notes}
     f.review_status, f.reviewer_notes, f.assigned_reviewer_id = body.status, body.notes, f.assigned_reviewer_id or user.id
-    if body.status == "verified":
+    if body.status == "verified" and f.classification != "investigator_verified":
+        before["classification"] = f.classification     # recorded so a case replay can show the earlier label
         f.classification = "investigator_verified"
     f.revision_history = [*f.revision_history, {"revision": f.revision, "at": datetime.now(UTC).isoformat(), "by": user.id,
-                                                "changes": {"review_status": prev}, "reason": f"review: {body.status}"}]
+                                                "changes": before, "reason": f"review: {body.status}"}]
     f.revision += 1
     audit(db, actor=user.id, action="finding.review", org_id=f.org_id, case_id=f.case_id, target_type="finding", target_id=f.id,
           detail={"from": prev, "to": body.status}, ip=client_ip(request))
@@ -271,6 +273,49 @@ def reanalyze_hypothesis(hypothesis_id: str, user: User = Depends(current_user),
     return _hyp_out(h)
 
 
+# ----------------------------------------------------------------------------- case model: replay, what-if, matrix
+
+class WhatIfIn(BaseModel):
+    case_id: str
+    exclude_evidence_ids: list[str] = Field(default_factory=list, max_length=500)
+    distrust_time_evidence_ids: list[str] = Field(default_factory=list, max_length=500)
+
+
+@router.get("/hypotheses/matrix")
+def hypotheses_matrix(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Competing hypotheses against the same evidence. No totals and no ranking."""
+    from agents import case_model
+
+    case = case_for(db, user, case_id, "evidence.read")
+    return case_model.hypothesis_matrix(db, case.id)
+
+
+@router.get("/case-model")
+def case_model_(case_id: str, as_of: datetime | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The case as a single model. With ``as_of`` it is a replay: what was known at that moment."""
+    from agents import case_model
+
+    case = case_for(db, user, case_id, "evidence.read")
+    return case_model.snapshot(db, case.id, as_of)
+
+
+@router.get("/case-model/history")
+def case_history(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from agents import case_model
+
+    case = case_for(db, user, case_id, "evidence.read")
+    return {"items": case_model.history(db, case.id)}
+
+
+@router.post("/case-model/what-if")
+def case_what_if(body: WhatIfIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Counterfactual stress test. Read-only: nothing in the case changes."""
+    from agents import case_model
+
+    case = case_for(db, user, body.case_id, "evidence.read")
+    return case_model.what_if(db, case.id, body.exclude_evidence_ids, body.distrust_time_evidence_ids)
+
+
 # ----------------------------------------------------------------------------- timeline
 
 @router.get("/timelines")
@@ -284,7 +329,7 @@ def get_timeline(case_id: str, kinds: str = "", user: User = Depends(current_use
         q = q.where(Event.kind.in_(kinds.split(",")))
     evn = _evnums(db, case.id)
     return {"built": True, "timeline_id": tl.id, "built_at": tl.created_at.isoformat(), "params": tl.params,
-            "events": [{**ser(e, "id", "evidence_id", "kind", "classification", "title", "original_value", "start_utc", "precision",
+            "events": [{**ser(e, "id", "evidence_id", "kind", "classification", "title", "original_value", "start_utc", "end_utc", "precision",
                               "timezone_assumed", "uncertainty", "locator", "method"), **evn.get(e.evidence_id, {})} for e in db.execute(q).scalars()],
             "conflicts": tl.conflicts, "gaps": tl.gaps, "unplaced": [{**u, **evn.get(u["evidence_id"], {})} for u in tl.unplaced],
             "note": "File and camera times describe files and device clocks, not necessarily the events depicted. Gaps are intervals without records; nothing is inferred to fill them."}

@@ -111,6 +111,27 @@ test("investigator workflow: sign in, create case, upload, analyse, review, ask,
   await expect(page.getByText("Skeptic Analyst")).toBeVisible();
   await expect(page.getByText(/Passages with different values/).first()).toBeVisible();
 
+  // competing explanations: one theory prompts for an alternative; a second one shows which evidence tells them apart
+  await expect(page.getByTestId("hypothesis-matrix")).toContainText("Only one theory is recorded");
+  await page.getByLabel("Theory statement").fill("A white van was parked beside the loading dock gate.");
+  await page.getByRole("button", { name: "Add and review" }).click();
+  await expect(page.getByTestId("hypothesis-matrix")).toContainText("Yes — relates differently");
+  await expect(page.getByTestId("hypothesis-matrix")).not.toContainText(/score|probab|likel/i);
+
+  // case model: what-if (exclude one item) and replay (jump to the first history entry = before most findings existed)
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Case Model & Replay" }).click();
+  await expect(page.getByRole("heading", { name: "Case Model & Replay", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("case-model")).toBeVisible();
+  await page.getByRole("row", { name: /witness_statement\.txt/ }).getByRole("checkbox", { name: /^Exclude/ }).check();
+  await page.getByRole("button", { name: "Recalculate" }).click();
+  await expect(page.getByTestId("what-if-result")).toContainText("No longer supported");
+  await expect(page.getByTestId("what-if-result")).toContainText("Nothing was changed in the case");
+  await page.getByTestId("case-history").getByRole("button").last().click();
+  await expect(page.getByText(/^AS OF/)).toBeVisible();
+  await expect(page.getByText("No findings existed yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Return to now" }).click();
+  await expect(page.getByText("No findings existed yet.")).toHaveCount(0);
+
   // reports: generated as DRAFT, then approved
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Reports" }).click();
   await page.getByRole("button", { name: "Generate draft" }).click();
