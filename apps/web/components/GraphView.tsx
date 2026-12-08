@@ -19,10 +19,10 @@ export default function GraphView({ nodes, edges, onSelect, highlight }: { nodes
         ...edges.map((e) => ({ data: { id: e.id, source: e.source_id, target: e.target_id, label: e.relation.replace(/_/g, " "), hyp: e.hypothetical ? 1 : 0, status: e.verification_status } })),
       ],
       style: [
-        { selector: "node", style: { "background-color": (el: any) => COLORS[el.data("type")] || "#94a3b8", label: "data(label)", color: "#cbd5e1", "font-size": 9, "text-valign": "bottom", "text-margin-y": 3, width: 16, height: 16, "text-wrap": "ellipsis", "text-max-width": "140px" } },
+        { selector: "node", style: { "background-color": (el: any) => COLORS[el.data("type")] || "#94a3b8", label: "data(label)", color: getComputedStyle(document.documentElement).getPropertyValue("--slate-300").trim().replace(/(\d+) (\d+) (\d+)/, "rgb($1,$2,$3)") || "#334155", "font-size": 9, "text-valign": "bottom", "text-margin-y": 3, width: 16, height: 16, "text-wrap": "ellipsis", "text-max-width": "140px" } },
         { selector: "node[type='contradiction'], node[type='hypothesis'], node[type='missing_reference']", style: { shape: "diamond" } },
         { selector: "node[type='image'], node[type='document'], node[type='evidence']", style: { shape: "round-rectangle", width: 22, height: 16 } },
-        { selector: "edge", style: { width: 1.2, "line-color": "#334155", "target-arrow-color": "#334155", "target-arrow-shape": "triangle", "curve-style": "bezier", label: "data(label)", "font-size": 7, color: "#64748b", "text-rotation": "autorotate" } },
+        { selector: "edge", style: { width: 1.2, "line-color": "#94a3b8", "target-arrow-color": "#94a3b8", "target-arrow-shape": "triangle", "curve-style": "bezier", label: "data(label)", "font-size": 7, color: "#64748b", "text-rotation": "autorotate" } },
         // hypothetical relationships are always visually distinct: dashed, amber
         { selector: "edge[hyp = 1]", style: { "line-style": "dashed", "line-color": "#b45309", "target-arrow-color": "#b45309" } },
         { selector: "edge[status = 'verified']", style: { "line-color": "#10b981", "target-arrow-color": "#10b981", "line-style": "solid" } },

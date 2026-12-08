@@ -64,7 +64,7 @@ Full instructions, Docker Compose, air-gapped installation, backup and restore: 
 
 ## Verified state
 
-Run in the development environment (2 CPU cores, no GPU) on 2026-12-07:
+Run in the development environment (2 CPU cores, no GPU); backend suites on 2026-12-07/08, browser tests on 2026-12-08:
 
 | Check | Result |
 |---|---|

@@ -12,10 +12,10 @@ export default function CommandCenter() {
   const d = q.data;
   const cov = d.evidence.coverage;
   return (
-    <div className="p-4 space-y-4">
+    <div className="p-6 space-y-4">
       <div className="flex items-end justify-between">
-        <h1 className="text-lg font-semibold text-slate-100">Command Center</h1>
-        <span className="text-[11px] text-slate-500">All figures are live counts over records you are authorized to see.</span>
+        <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Command Center</h1>
+        <span className="text-[12px] text-slate-500">All figures are live counts over records you are authorized to see.</span>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
         <Stat label="Active cases" value={d.active_case_count} />
@@ -59,7 +59,7 @@ export default function CommandCenter() {
               <span className="text-slate-400">{m.task.replace(/_/g, " ")}</span>
               <span className="flex items-center gap-2"><span className="mono text-slate-300">{m.name}</span><Badge value={m.available ? "ok" : "off"} label={m.available ? "available" : "not available"} t={m.available ? "green" : "slate"} /></span>
             </div>))}
-          <div className="px-3 py-2 text-[11px] text-slate-500">No external AI service is used. Database: {d.system.database ? "connected" : "unreachable"}.</div>
+          <div className="px-3 py-2 text-[12px] text-slate-500">No external AI service is used. Database: {d.system.database ? "connected" : "unreachable"}.</div>
         </Panel>
       </div>
       <Panel title="Authorized investigator activity (last 7 days)">

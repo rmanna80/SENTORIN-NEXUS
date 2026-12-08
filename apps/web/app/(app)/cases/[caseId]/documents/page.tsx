@@ -17,10 +17,10 @@ export default function Documents() {
   const profiles = useQuery({ queryKey: ["observations", caseId, "document_profile"], queryFn: () => api("/observations", { params: { case_id: caseId, kind: "document_profile", limit: 500 } }) });
   const prof: Record<string, any> = Object.fromEntries((profiles.data?.items || []).map((o: any) => [o.evidence_id, o.data]));
   return (
-    <div className="p-4 space-y-3">
-      <h1 className="text-lg font-semibold text-slate-100">Document Intelligence</h1>
+    <div className="p-6 space-y-4">
+      <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Document Intelligence</h1>
       <Panel title={`Conflicting statements${con.data ? ` (${con.data.total})` : ""}`}>
-        <div className="px-3 py-2 text-[11px] text-slate-500 border-b border-line">Both original passages are shown side by side. The system does not decide which statement is accurate, and a conflict is not evidence of deception.</div>
+        <div className="px-3 py-2 text-[12px] text-slate-500 border-b border-line">Both original passages are shown side by side. The system does not decide which statement is accurate, and a conflict is not evidence of deception.</div>
         {con.isLoading ? <Loading /> : !con.data?.items.length ? <Empty>No conflicting statements recorded. Run case analysis after adding documents.</Empty> : con.data.items.map((c: any) => (
           <div key={c.id} className="border-b border-line/70 p-3">
             <div className="flex flex-wrap items-center gap-1.5 mb-2"><Badge value="contradicted_claim" label={c.kind.replace(/_/g, " ")} />
@@ -33,7 +33,7 @@ export default function Documents() {
                   <p className="text-slate-200 mt-1">“{quote as string}”</p>
                 </button>))}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1">{c.method}</div>
+            <div className="tech text-[12px] text-slate-500 mt-1">{c.method}</div>
           </div>))}
       </Panel>
       <Panel title="Documents">

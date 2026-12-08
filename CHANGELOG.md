@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 - 2026-12-08
+
+Interface redesign. No analysis behaviour changed.
+
+* Light appearance by default with a dark switch; one colour system driven by theme variables.
+* Menu grouped into Case, Evidence, Analysis, Reasoning and Records.
+* A help strip on every screen: what it is for, what to take from it, how to use it, what it cannot tell you.
+* Case overview shows four stages (add evidence, analyse, review, report), the next step, and what needs attention.
+* Findings are collapsed until opened; the side panel stays closed until a source is opened.
+* *Technical detail* switch hides fingerprints, method names and model versions unless wanted.
+* Larger type and spacing; plainer wording in conflict findings.
+* Fixed: `.env.example` value with a space was not quoted.
+
 ## 0.3.0 - 2026-12-07
 
 * Case model (`agents/case_model.py`, *Case Model & Replay* screen): one structured view of the case; **replay** as of any

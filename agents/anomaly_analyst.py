@@ -62,7 +62,7 @@ def detect_contradictions(db: Session, case_id: str) -> dict:
                              evidence_a_id=c.a.evidence_id, evidence_b_id=c.b.evidence_id, quote_a=c.a.text, quote_b=c.b.text,
                              differing=c.differing, method=cx.METHOD, fingerprint=fp,
                              explanation=(f"Two statements {'within the same item' if same else 'in different items'} describe a similar matter "
-                                          f"(lexical similarity {c.similarity}) but differ on {parts}. "
+                                          f"but differ on {parts}. "
                                           "Which statement, if either, is accurate has not been determined.")))
     # Rows that the current evidence no longer reproduces are removed from this derived table; the
     # corresponding *finding* is kept and marked superseded (agents.findings.supersede_missing).

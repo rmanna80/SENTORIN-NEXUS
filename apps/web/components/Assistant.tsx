@@ -30,9 +30,9 @@ export function Answer({ p }: { p: any }) {
       )}
       {p.skeptic?.length > 0 && <ul className="list-disc pl-5 text-slate-400">{p.skeptic.map((a: string, i: number) => <li key={i}>{a}</li>)}</ul>}
       {p.closest?.length > 0 && (
-        <div className="text-[11px] text-slate-500">Closest material (does not answer the question): {p.closest.map((c: any) => `${c.evidence_number}: “${c.text.slice(0, 80)}…”`).join(" · ")}</div>
+        <div className="text-[12px] text-slate-500">Closest material (does not answer the question): {p.closest.map((c: any) => `${c.evidence_number}: “${c.text.slice(0, 80)}…”`).join(" · ")}</div>
       )}
-      {p.limitations?.map((l: string, i: number) => <p key={i} className="text-[11px] text-slate-500">{l}</p>)}
+      {p.limitations?.map((l: string, i: number) => <p key={i} className="text-[12px] text-slate-500">{l}</p>)}
     </div>
   );
 }

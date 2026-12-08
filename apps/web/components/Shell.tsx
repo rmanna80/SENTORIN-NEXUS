@@ -5,21 +5,46 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { can, useAuth, useUi } from "@/lib/store";
+import { usePrefs } from "@/lib/prefs";
+import Guide from "./Guide";
 import { Badge, Modal } from "./ui";
 
-const CASE_NAV: [string, string][] = [
-  ["", "Case Overview"], ["evidence", "Evidence Vault"], ["images", "Image Intelligence"], ["documents", "Document Intelligence"],
-  ["media?kind=video", "Video Intelligence"], ["media?kind=audio", "Audio Intelligence"], ["timeline", "Case Timeline"], ["graph", "Evidence Graph"],
-  ["map", "Evidence Map"], ["anomalies", "Anomalies"], ["hypotheses", "Hypothesis Review"], ["model", "Case Model & Replay"], ["assistant", "AI Case Assistant"],
-  ["findings", "Investigative Findings"], ["reports", "Reports"], ["custody", "Chain of Custody"],
+/* The case menu, grouped by what an investigator is doing rather than as one long list. */
+const CASE_NAV: [string, [string, string][]][] = [
+  ["Case", [["", "Case Overview"], ["findings", "Investigative Findings"]]],
+  ["Evidence", [["evidence", "Evidence Vault"], ["images", "Image Intelligence"], ["documents", "Document Intelligence"],
+                ["media?kind=video", "Video Intelligence"], ["media?kind=audio", "Audio Intelligence"]]],
+  ["Analysis", [["timeline", "Case Timeline"], ["graph", "Evidence Graph"], ["map", "Evidence Map"], ["anomalies", "Anomalies"]]],
+  ["Reasoning", [["hypotheses", "Hypothesis Review"], ["model", "Case Model & Replay"], ["assistant", "AI Case Assistant"]]],
+  ["Records", [["reports", "Reports"], ["custody", "Chain of Custody"]]],
 ];
 
 function NavLink({ href, label, active }: { href: string; label: string; active: boolean }) {
   return (
     <Link href={href} aria-current={active ? "page" : undefined}
-      className={`block rounded px-2.5 py-1.5 ${active ? "bg-ink-700 text-sky-200 border-l-2 border-accent" : "text-slate-400 hover:text-slate-200 hover:bg-ink-800 border-l-2 border-transparent"}`}>
+      className={`block rounded-md px-3 py-1.5 text-[13.5px] ${active ? "bg-sky-950 text-sky-200 font-semibold" : "text-slate-400 hover:text-slate-100 hover:bg-ink-800"}`}>
       {label}
     </Link>
+  );
+}
+
+function NavGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="pt-3 first:pt-1">
+      <div className="px-3 pb-1 text-[12px] font-semibold uppercase tracking-wide text-slate-600">{title}</div>
+      <div className="space-y-0.5">{children}</div>
+    </div>
+  );
+}
+
+function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint: string }) {
+  return (
+    <button role="switch" aria-checked={on} title={hint} onClick={() => onChange(!on)} className="flex items-center gap-2 text-[13px] text-slate-400 hover:text-slate-200">
+      <span className={`relative inline-block h-[18px] w-8 rounded-full transition-colors ${on ? "bg-accent" : "bg-ink-500"}`}>
+        <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white shadow transition-all ${on ? "left-4" : "left-0.5"}`} />
+      </span>
+      {label}
+    </button>
   );
 }
 
@@ -29,6 +54,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const params = useParams<{ caseId?: string }>();
   const [search, setSearch] = useState(false);
+  const prefs = usePrefs();
 
   useEffect(() => { if (ready && !token) router.replace("/login"); }, [ready, token, router]);
   useEffect(() => {
@@ -52,51 +78,67 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="h-screen flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-ink-700 focus:p-2">Skip to content</a>
-      <nav aria-label="Primary" className="w-56 shrink-0 border-r border-line bg-ink-900 flex flex-col overflow-y-auto">
-        <div className="px-4 py-3 border-b border-line">
-          <div className="text-[10px] tracking-[0.3em] text-accent">SENTORIN</div>
-          <div className="text-base font-semibold tracking-widest text-slate-100">NEXUS</div>
-        </div>
-        <div className="p-2 space-y-0.5">
-          <NavLink href="/" label="Command Center" active={path === "/"} />
-          <NavLink href="/cases" label="Cases" active={path === "/cases"} />
+      <nav aria-label="Primary" className="w-60 shrink-0 border-r border-line bg-ink-900 flex flex-col overflow-y-auto">
+        <Link href="/" className="flex items-center gap-2.5 px-4 h-14 border-b border-line shrink-0">
+          <span aria-hidden className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[13px] font-bold" style={{ background: "rgb(var(--accent-dim))", color: "rgb(var(--on-accent))" }}>SN</span>
+          <span>
+            <span className="block text-[11px] font-semibold tracking-[0.22em] text-slate-500 leading-none">SENTORIN</span>
+            <span className="block text-[15px] font-semibold tracking-wide text-slate-100 leading-tight">NEXUS</span>
+          </span>
+        </Link>
+        <div className="px-2 py-2">
+          <NavGroup title="Workspace">
+            <NavLink href="/" label="Command Center" active={path === "/"} />
+            <NavLink href="/cases" label="Cases" active={path === "/cases"} />
+          </NavGroup>
         </div>
         {params.caseId && (
-          <div className="p-2 border-t border-line">
-            <div className="px-2.5 pb-1.5">
-              <div className="text-[10px] uppercase tracking-wider text-slate-500">Open case</div>
-              <div className="text-slate-200 truncate" title={caseQ.data?.title}>{caseQ.data?.case_number || "…"}</div>
-              {caseQ.data?.is_synthetic && <Badge value="fictional" label="FICTIONAL DEMO DATA" t="amber" />}
+          <div className="px-2 pb-2 border-t border-line">
+            <div className="mx-1 mt-3 mb-1 rounded-md border border-line bg-ink-800 px-3 py-2">
+              <div className="text-[12px] font-medium text-slate-500">Open case</div>
+              <div className="font-semibold text-slate-100 truncate" title={caseQ.data?.title}>{caseQ.data?.case_number || "…"}</div>
+              <div className="text-[13px] text-slate-500 line-clamp-2">{caseQ.data?.title}</div>
+              {caseQ.data?.is_synthetic && <div className="mt-1"><Badge value="fictional" label="FICTIONAL DEMO DATA" t="amber" /></div>}
             </div>
-            <div className="space-y-0.5">
-              {CASE_NAV.map(([seg, label]) => {
-                const href = seg ? `${base}/${seg}` : base;
-                const clean = seg.split("?")[0];
-                const active = clean ? path.startsWith(`${base}/${clean}`) && (!seg.includes("?") || (typeof window !== "undefined" && window.location.search.includes(seg.split("?")[1]))) : path === base;
-                return <NavLink key={seg} href={href} label={label} active={active} />;
-              })}
-            </div>
+            {CASE_NAV.map(([group, items]) => (
+              <NavGroup key={group} title={group}>
+                {items.map(([seg, label]) => {
+                  const href = seg ? `${base}/${seg}` : base;
+                  const clean = seg.split("?")[0];
+                  const active = clean ? path.startsWith(`${base}/${clean}`) && (!seg.includes("?") || (typeof window !== "undefined" && window.location.search.includes(seg.split("?")[1]))) : path === base;
+                  return <NavLink key={seg} href={href} label={label} active={active} />;
+                })}
+              </NavGroup>
+            ))}
           </div>
         )}
-        <div className="p-2 border-t border-line mt-auto space-y-0.5">
-          {can(user, "user.manage") && <NavLink href="/team" label="Team Management" active={path === "/team"} />}
-          {can(user, "audit.read") && <NavLink href="/audit" label="Audit Logs" active={path === "/audit"} />}
-          {can(user, "system.admin") && <NavLink href="/admin" label="System Administration" active={path === "/admin"} />}
-          <NavLink href="/settings" label="Settings" active={path === "/settings"} />
+        <div className="px-2 py-2 border-t border-line mt-auto">
+          <NavGroup title="Administration">
+            {can(user, "user.manage") && <NavLink href="/team" label="Team Management" active={path === "/team"} />}
+            {can(user, "audit.read") && <NavLink href="/audit" label="Audit Logs" active={path === "/audit"} />}
+            {can(user, "system.admin") && <NavLink href="/admin" label="System Administration" active={path === "/admin"} />}
+            <NavLink href="/settings" label="Settings" active={path === "/settings"} />
+          </NavGroup>
         </div>
       </nav>
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-11 shrink-0 border-b border-line bg-ink-900 flex items-center gap-3 px-3">
-          <button className="input max-w-md text-left text-slate-500 flex justify-between" onClick={() => setSearch(true)} aria-label="Open search">
+        <header className="h-14 shrink-0 border-b border-line bg-ink-900 flex items-center gap-4 px-5">
+          <button className="input max-w-md text-left !text-slate-500 flex justify-between items-center" onClick={() => setSearch(true)} aria-label="Open search">
             <span>Search evidence, findings, cases…</span>
-            <kbd className="mono text-[10px] border border-line rounded px-1">Ctrl K</kbd>
+            <kbd className="mono text-[12px] border border-line rounded px-1.5">Ctrl K</kbd>
           </button>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="text-slate-400">{user.full_name}</span>
-            <Badge value={user.role} t="slate" />
+          <div className="ml-auto flex items-center gap-4">
+            <Switch on={prefs.technical} onChange={prefs.setTechnical} label="Technical detail" hint="Show file fingerprints, analysis methods and model versions" />
+            <Switch on={prefs.theme === "dark"} onChange={(v) => prefs.setTheme(v ? "dark" : "light")} label="Dark" hint="Switch between light and dark appearance" />
+            <span className="h-6 w-px bg-line" aria-hidden />
+            <span className="text-right leading-tight">
+              <span className="block text-[13px] font-medium text-slate-200">{user.full_name}</span>
+              <span className="block text-[12px] text-slate-500 capitalize">{user.role}</span>
+            </span>
             <button className="btn" onClick={logout}>Sign out</button>
           </div>
         </header>
+        <Guide />
         <main id="main" className="flex-1 min-h-0 overflow-auto">{children}</main>
       </div>
       {search && <SearchDialog caseId={params.caseId} onClose={() => setSearch(false)} />}
@@ -137,7 +179,7 @@ function SearchDialog({ caseId, onClose }: { caseId?: string; onClose: () => voi
       {res.isFetching && <div className="text-slate-500">Searching…</div>}
       {d && (
         <div className="space-y-4 max-h-[60vh] overflow-auto">
-          <div className="text-[11px] text-slate-500">Searched {d.searched_cases} case(s) you are a member of. Each case is searched separately.</div>
+          <div className="text-[12px] text-slate-500">Searched {d.searched_cases} case(s) you are a member of. Each case is searched separately.</div>
           {d.cases.length > 0 && <Group title="Cases">{d.cases.map((c: any) => (
             <button key={c.case_id} className="block w-full text-left hover:bg-ink-800 px-2 py-1 rounded" onClick={() => { router.push(`/cases/${c.case_id}`); onClose(); }}>{c.case_number} — {c.title}</button>))}</Group>}
           {d.evidence.length > 0 && <Group title="Evidence items">{d.evidence.map((e: any) => (

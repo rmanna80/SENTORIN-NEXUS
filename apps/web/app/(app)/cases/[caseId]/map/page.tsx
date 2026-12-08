@@ -30,16 +30,16 @@ export default function MapPage() {
     view = { x: (lon: number) => W / 2 + (lon - cLon) * k * scale, y: (lat: number) => H / 2 - (lat - cLat) * scale, bar, barPx: bar / metersPerPx, cLat, cLon, scale, k };
   }
   return (
-    <div className="p-4 space-y-3">
+    <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-slate-100">Evidence Map</h1>
+        <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Evidence Map</h1>
         <select className="input w-56" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Location source filter"><option value="">All documented locations</option><option value="exif-gps">Photo GPS metadata</option><option value="document-text">Coordinates written in documents</option></select>
       </div>
-      <p className="text-[11px] text-slate-500 max-w-3xl">Only locations already documented in this case’s evidence are shown. Addresses are listed as written and are not geocoded. No movement, route or private address is inferred. No basemap is shown because no map tiles are stored locally.</p>
+      <p className="text-[12px] text-slate-500 max-w-3xl">Only locations already documented in this case’s evidence are shown. Addresses are listed as written and are not geocoded. No movement, route or private address is inferred. No basemap is shown because no map tiles are stored locally.</p>
       <Panel title={`Documented positions (${pts.length})`}>
         {!pts.length ? <Empty>No coordinates are documented in this case’s evidence.</Empty> : (
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full bg-ink-950" role="img" aria-label="Plot of documented coordinates; see the table below for the same data">
-            {[0.25, 0.5, 0.75].map((f) => <g key={f}><line x1={W * f} y1={0} x2={W * f} y2={H} stroke="#152033" /><line x1={0} y1={H * f} x2={W} y2={H * f} stroke="#152033" />
+            {[0.25, 0.5, 0.75].map((f) => <g key={f}><line x1={W * f} y1={0} x2={W * f} y2={H} style={{ stroke: "rgb(var(--line))" }} /><line x1={0} y1={H * f} x2={W} y2={H * f} style={{ stroke: "rgb(var(--line))" }} />
               <text x={W * f + 3} y={H - 4} fontSize="9" fill="#475569">{(view.cLon + ((W * f - W / 2) / (view.k * view.scale))).toFixed(4)}°</text>
               <text x={3} y={H * f - 3} fontSize="9" fill="#475569">{(view.cLat - ((H * f - H / 2) / view.scale)).toFixed(4)}°</text></g>)}
             {pts.map((p: any, i: number) => (
@@ -59,7 +59,7 @@ export default function MapPage() {
       <Panel title={`Addresses as written in documents (${q.data.addresses.length})`}>
         {!q.data.addresses.length ? <Empty>No street addresses were found in document text.</Empty> : q.data.addresses.map((a: any, i: number) => (
           <button key={i} className="flex w-full justify-between gap-3 text-left px-3 py-1.5 border-b border-line/60 hover:bg-ink-800" onClick={() => open({ evidence_id: a.evidence_id, evidence_number: a.evidence_number, passage_id: a.passage_id, quote: a.text })}>
-            <span><span className="mono text-sky-300">{a.evidence_number}</span> <span className="text-slate-200">{a.text}</span></span><span className="text-[11px] text-slate-500">{a.uncertainty}</span></button>))}
+            <span><span className="mono text-sky-300">{a.evidence_number}</span> <span className="text-slate-200">{a.text}</span></span><span className="text-[12px] text-slate-500">{a.uncertainty}</span></button>))}
       </Panel>
     </div>
   );

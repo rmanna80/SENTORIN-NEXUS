@@ -2,7 +2,7 @@
 
 _Updated at each milestone. Test results are from actual runs; nothing here is estimated._
 
-## Current state (2026-12-07, version 0.3.0)
+## Current state (2026-12-08, version 0.4.0)
 
 All seven phases (0-6) are implemented, plus the two later milestones below. All 15 capabilities of the vision document now exist in some form; `docs/BENCHMARK.md` states how far each goes. The system is an **engineering prototype**: it runs end to end on the
 fictional demonstration case, it is not validated for operational use.
@@ -41,6 +41,19 @@ fictional demonstration case, it is not validated for operational use.
 3. Author a second fictional case independently of the detectors and evaluate blind.
 4. Sandboxed parser processes.
 5. Commission an independent security review.
+
+## Milestone: interface redesign (2026-12-08, version 0.4.0)
+
+### Completed
+Light default with dark switch (theme variables); grouped menu; help strip on every screen (`apps/web/lib/guides.ts`);
+case overview with stages, next step and needs-attention list; collapsed findings; side panel closed by default;
+technical-detail switch; larger type. No analysis behaviour changed; conflict findings use plainer wording.
+
+### Test results (run on 2026-12-08; 2 CPU cores, no GPU)
+* `pytest` SQLite: **117 passed**. Playwright: **2 passed**. Web `eslint`, `tsc`, `vitest` (8), `next build` clean. `ruff` clean.
+* Not re-run for this milestone: PostgreSQL suite (no backend logic changed, two message strings only), evaluation, benchmarks.
+* Not done: accessibility audit, colour-contrast measurement, testing in browsers other than Chrome, small-screen layout.
+* A setup defect reported by the first outside install was fixed: an unquoted value in `.env.example`.
 
 ## Milestone: case model, replay, what-if, competing hypotheses (2026-12-07, version 0.3.0)
 

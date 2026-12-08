@@ -135,7 +135,7 @@ def generate_findings(db: Session, case_id: str, cross_image: dict | None = None
             citations=[_pcit(pa, c.quote_a), _pcit(pb, c.quote_b)],
             alternatives=["the statements describe different moments or different objects", "one source estimated or rounded",
                           "a transcription, OCR or data-entry error in either source", "honest differences in perception or recall"],
-            uncertainty="Detected by lexical similarity plus differing values; the two sentences may not refer to the same thing.",
+            uncertainty="Flagged because the two sentences are worded alike but give different values. They may not be about the same thing.",
             verification_procedure="Read both passages in context. If they do describe the same matter, seek an independent record (logs, device data, a third account).")
     for a in db.execute(select(Anomaly).where(Anomaly.case_id == case_id)).scalars():
         cits = []

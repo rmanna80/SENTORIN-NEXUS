@@ -26,10 +26,10 @@ function DocumentViewer({ ev }: { ev: any }) {
         <button className="btn" disabled={pg.page_number <= 1} onClick={() => setPage(pg.page_number - 1)}>Previous</button>
         <span className="mono">page {pg.page_number} / {items.length}</span>
         <button className="btn" disabled={pg.page_number >= items.length} onClick={() => setPage(pg.page_number + 1)}>Next</button>
-        <span className="text-[11px] text-slate-500">extracted by {pg.extraction_method}</span>
+        <span className="tech text-[12px] text-slate-500">extracted by {pg.extraction_method}</span>
         {pages.data.renderable && <div className="ml-auto flex gap-1"><button className={mode === "text" ? "btn-primary" : "btn"} onClick={() => setMode("text")}>Extracted text</button><button className={mode === "image" ? "btn-primary" : "btn"} onClick={() => setMode("image")}>Page image</button></div>}
       </div>
-      {mode === "image" ? <div className="p-3 bg-ink-900"><AuthImage path={`/evidence/${ev.id}/pages/${pg.page_number}/image`} alt={`Page ${pg.page_number} rendered as an image`} className="max-w-full border border-line" /><p className="text-[11px] text-slate-500 mt-1">Rendered on the server; the original file is never opened by the browser.</p></div> : (
+      {mode === "image" ? <div className="p-3 bg-ink-900"><AuthImage path={`/evidence/${ev.id}/pages/${pg.page_number}/image`} alt={`Page ${pg.page_number} rendered as an image`} className="max-w-full border border-line" /><p className="text-[12px] text-slate-500 mt-1">Rendered on the server; the original file is never opened by the browser.</p></div> : (
         <div className="p-3 space-y-2">
           {pg.passages.map((p: any) => (
             <p key={p.id} id={p.id} className={`whitespace-pre-wrap ${src?.passage_id === p.id ? "bg-amber-500/10 outline outline-1 outline-amber-500/40 rounded px-1" : "text-slate-300"}`}>
@@ -89,7 +89,7 @@ function MediaViewer({ ev }: { ev: any }) {
             <button className="btn" onClick={() => step(1)}>Next sampled frame ▶</button>
             <button className="btn" onClick={() => media.current && setBookmarks([...new Set([...bookmarks, Math.round(media.current.currentTime * 10) / 10])].sort((a, b) => a - b))}>Bookmark current time</button>
             {bookmarks.map((b) => <button key={b} className="btn mono" onClick={() => seek(b)}>{fmtSeconds(b)}</button>)}
-            <span className="text-[11px] text-slate-500">Bookmarks are local to this view.</span>
+            <span className="text-[12px] text-slate-500">Bookmarks are local to this view.</span>
           </div>
           <div>
             <div className="label">Extracted keyframes (scene changes and periodic samples)</div>
@@ -97,7 +97,7 @@ function MediaViewer({ ev }: { ev: any }) {
               {all.filter((f: any) => f.is_keyframe).map((f: any) => (
                 <button key={f.id} className={`shrink-0 w-40 border ${frame?.id === f.id ? "border-accent" : "border-line"} rounded overflow-hidden`} onClick={() => { seek(f.timestamp_s); setFrame(f); }}>
                   <AuthImage path={`/evidence/${ev.id}/frames/${f.id}/image`} alt={`Frame at ${f.timestamp_s}s`} className="w-full" />
-                  <div className="mono text-[10.5px] px-1 py-0.5 text-slate-400">{fmtSeconds(f.timestamp_s)} · frame {f.frame_index} · scene {f.scene_index + 1}</div>
+                  <div className="mono text-[11.5px] px-1 py-0.5 text-slate-400">{fmtSeconds(f.timestamp_s)} · frame {f.frame_index} · scene {f.scene_index + 1}</div>
                 </button>))}
             </div>
           </div>
@@ -112,7 +112,7 @@ function MediaViewer({ ev }: { ev: any }) {
       <Panel title="Transcript" actions={<input className="input !py-1 w-48" placeholder="Search transcript" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search transcript" />}>
         {tr.data?.items.length ? (
           <>
-            <div className="px-3 py-1.5 text-[11px] text-amber-300/90 border-b border-line">{tr.data.note}</div>
+            <div className="px-3 py-1.5 text-[12px] text-amber-300/90 border-b border-line">{tr.data.note}</div>
             {segs.map((s: any) => (
               <div key={s.id} className="px-3 py-2 border-b border-line/60 flex gap-3">
                 <button className="mono text-sky-300 shrink-0" onClick={() => seek(s.t_start)} aria-label={`Play from ${fmtSeconds(s.t_start)}`}>{fmtSeconds(s.t_start)}–{fmtSeconds(s.t_end)}</button>
@@ -121,9 +121,9 @@ function MediaViewer({ ev }: { ev: any }) {
                     <div className="flex gap-2"><textarea className="input" rows={2} value={text} onChange={(e) => setText(e.target.value)} aria-label="Corrected transcript text" /><button className="btn-primary" onClick={() => save(s.id)}>Save</button><button className="btn" onClick={() => setEditing(null)}>Cancel</button></div>
                   ) : (
                     <>
-                      {s.corrected_text != null ? <><div className="text-slate-100">{s.corrected_text} <Badge value="verified" label="investigator-corrected" t="green" /></div><div className="text-[11px] text-slate-500 line-through">{s.machine_text}</div></>
+                      {s.corrected_text != null ? <><div className="text-slate-100">{s.corrected_text} <Badge value="verified" label="investigator-corrected" t="green" /></div><div className="text-[12px] text-slate-500 line-through">{s.machine_text}</div></>
                         : <div className="text-slate-300">{s.machine_text} <Badge value="unverified" label="machine transcript" t="amber" /></div>}
-                      <div className="text-[11px] text-slate-600">{s.method}{s.engine_confidence != null ? ` · engine score ${s.engine_confidence}` : ""}</div>
+                      <div className="tech text-[12px] text-slate-600">{s.method}{s.engine_confidence != null ? ` · engine score ${s.engine_confidence}` : ""}</div>
                     </>)}
                 </div>
                 {can(user, "evidence.annotate") && editing !== s.id && <button className="btn shrink-0" onClick={() => { setEditing(s.id); setText(s.corrected_text ?? s.machine_text); }}>Correct</button>}
@@ -152,12 +152,12 @@ export default function EvidenceDetail() {
     <div className="flex flex-col h-full">
       <div className="px-4 py-3 border-b border-line flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <Link href={`/cases/${caseId}/evidence`} className="text-[11px] text-slate-500 hover:text-slate-300">← Evidence Vault</Link>
+          <Link href={`/cases/${caseId}/evidence`} className="text-[12px] text-slate-500 hover:text-slate-300">← Evidence Vault</Link>
           <h1 className="text-base font-semibold text-slate-100"><span className="mono text-sky-300">{ev.evidence_number}</span> {ev.original_filename}</h1>
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
             <Badge value={ev.status} /><Badge value={ev.kind} t="slate" />{ev.is_synthetic && <Badge value="x" label="FICTIONAL" t="amber" />}
             <Badge value={ev.custody_chain.ok ? "intact" : "broken"} label={`custody chain ${ev.custody_chain.ok ? "intact" : "BROKEN"}`} />
-            <span className="mono text-[11px] text-slate-500" title="SHA-256 of the original file">{ev.sha256}</span>
+            <span className="tech mono text-[12px] text-slate-500" title="SHA-256 fingerprint of the original file">{ev.sha256}</span>
           </div>
           {ev.status_detail && <div className="text-amber-300/90 mt-1">{ev.status_detail}</div>}
           {ev.analysis_source && <div className="text-slate-400 mt-1">Analysis shown is that of the identical original, {ev.analysis_source.evidence_number}.</div>}
@@ -190,7 +190,7 @@ export default function EvidenceDetail() {
             <Panel title="Record"><KV rows={[["Evidence number", ev.evidence_number], ["Original filename", ev.original_filename], ["Detected type", ev.detected_type], ["Size", fmtBytes(ev.size_bytes)], ["Uploaded", fmtTime(ev.uploaded_at)], ["Processed", fmtTime(ev.processed_at)],
               ["Acquisition (as reported)", Object.keys(ev.acquisition).length ? JSON.stringify(ev.acquisition) : "not recorded"], ...ev.hashes.map((h: any) => [h.algorithm, <span key={h.algorithm} className="mono">{h.value}</span>] as [string, any])]} /></Panel>
             {ev.document && <Panel title="Document profile"><KV rows={[["Title", ev.document.title], ["Type (rule-based)", ev.document.doc_type], ["Pages", ev.document.page_count], [`Summary (${ev.document.summary_method})`, ev.document.summary || "-"]]} /></Panel>}
-            {ev.metadata.map((m: any) => <Panel key={m.source} title={`Extracted metadata: ${m.source}`}><pre className="mono text-[11px] p-3 overflow-auto max-h-96">{JSON.stringify(m.data, null, 1)}</pre></Panel>)}
+            {ev.metadata.map((m: any) => <Panel key={m.source} title={`Extracted metadata: ${m.source}`}><pre className="mono text-[12px] p-3 overflow-auto max-h-96">{JSON.stringify(m.data, null, 1)}</pre></Panel>)}
             {ev.entities.length > 0 && <Panel title={`Extracted entities (${ev.entities.length})`}><div className="p-3 flex flex-wrap gap-1">{ev.entities.slice(0, 200).map((e: any, i: number) => <span key={i} className="mono rounded border border-line px-1.5 py-px"><span className="text-slate-500">{e.type}</span> {e.value}</span>)}</div></Panel>}
           </div>)}
         {tab === "derived" && (ev.versions.length ? (
@@ -203,7 +203,7 @@ export default function EvidenceDetail() {
           <>
             <div className="px-3 py-2"><Badge value={custody.data.chain.ok ? "intact" : "broken"} label={`hash chain ${custody.data.chain.ok ? "verified" : "BROKEN"} · ${custody.data.chain.checked} events`} /></div>
             <table className="w-full"><thead><tr><th className="th">Time (UTC)</th><th className="th">Action</th><th className="th">Actor</th><th className="th">Context</th><th className="th">Event hash</th></tr></thead>
-              <tbody>{custody.data.items.map((c: any) => <tr key={c.id}><td className="td mono whitespace-nowrap">{fmtTime(c.at)}</td><td className="td"><Badge value={c.action} t="slate" /></td><td className="td">{c.actor_label}</td><td className="td mono text-[11px] text-slate-400 break-all">{JSON.stringify(c.context)}</td><td className="td mono text-slate-500">{c.hash.slice(0, 12)}…</td></tr>)}</tbody></table>
+              <tbody>{custody.data.items.map((c: any) => <tr key={c.id}><td className="td mono whitespace-nowrap">{fmtTime(c.at)}</td><td className="td"><Badge value={c.action} t="slate" /></td><td className="td">{c.actor_label}</td><td className="td mono text-[12px] text-slate-400 break-all">{JSON.stringify(c.context)}</td><td className="td mono text-slate-500">{c.hash.slice(0, 12)}…</td></tr>)}</tbody></table>
           </>))}
       </div>
     </div>

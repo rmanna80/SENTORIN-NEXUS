@@ -25,9 +25,9 @@ export default function Cases() {
     try { const c = await api("/cases", { body: form }); router.push(`/cases/${c.id}`); } catch (err) { setError(err); }
   }
   return (
-    <div className="p-4 space-y-3">
+    <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-slate-100">Cases</h1>
+        <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Cases</h1>
         {can(user, "case.create") && <button className="btn-primary" onClick={() => setCreating(true)}>New case</button>}
       </div>
       <div className="flex gap-2">

@@ -14,8 +14,8 @@ function Inner() {
   const obs = useQuery({ queryKey: ["observations", caseId, kind], queryFn: () => api("/observations", { params: { case_id: caseId, kind: kind === "video" ? "video_profile" : "audio_quality", limit: 500 } }) });
   const by: Record<string, any> = Object.fromEntries((obs.data?.items || []).map((o: any) => [o.evidence_id, o]));
   return (
-    <div className="p-4 space-y-3">
-      <h1 className="text-lg font-semibold text-slate-100">{kind === "video" ? "Video" : "Audio"} Intelligence</h1>
+    <div className="p-6 space-y-4">
+      <h1 className="text-[22px] leading-7 font-semibold text-slate-100">{kind === "video" ? "Video" : "Audio"} Intelligence</h1>
       <p className="text-slate-500 max-w-3xl">{kind === "video"
         ? "Video is sampled into frames locally; scene changes select keyframes, which are run through the same object detection and OCR as photographs. Frames are analysed independently: nothing is tracked from frame to frame and no one is identified."
         : "Recordings are transcribed locally. Machine transcripts are unverified until an investigator corrects them against the audio. Tone, emotion and hesitation are never analysed."}</p>

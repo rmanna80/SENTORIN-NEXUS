@@ -15,7 +15,7 @@ export default function CaseLayout({ children }: { children: React.ReactNode }) 
   const { caseId } = useParams<{ caseId: string }>();
   const source = useUi((s) => s.source);
   const [tab, setTab] = useState<Tab>("assistant");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);   // opens by itself when a source is cited or clicked
   const [width, setWidth] = useState(400);
   const dragging = useRef(false);
 
@@ -50,8 +50,9 @@ export default function CaseLayout({ children }: { children: React.ReactNode }) 
           </aside>
         </>
       ) : (
-        <button className="shrink-0 w-7 border-l border-line bg-ink-850 text-slate-500 hover:text-slate-200" onClick={() => setOpen(true)} aria-label="Expand context panel">
-          <span className="[writing-mode:vertical-rl] text-[11px] tracking-wider uppercase">Context panel</span>
+        <button className="shrink-0 w-9 border-l border-line bg-ink-900 text-slate-500 hover:text-slate-200 hover:bg-ink-800" onClick={() => setOpen(true)} aria-label="Expand context panel"
+          title="Open the side panel: source preview, assistant and findings">
+          <span className="[writing-mode:vertical-rl] text-[13px] font-medium">Sources &amp; assistant</span>
         </button>
       )}
     </div>

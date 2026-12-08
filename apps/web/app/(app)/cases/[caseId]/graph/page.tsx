@@ -54,36 +54,36 @@ export default function GraphPage() {
   return (
     <div className="h-full flex flex-col">
       <div className="px-4 py-2 border-b border-line flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-semibold text-slate-100 mr-2">Evidence Graph</h1>
+        <h1 className="text-[22px] leading-7 font-semibold text-slate-100 mr-2">Evidence Graph</h1>
         <input className="input w-48" placeholder="Search nodes" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search graph nodes" />
         <label className="flex items-center gap-1.5"><input type="checkbox" checked={weak} onChange={(e) => setWeak(e.target.checked)} /> Show object-label and date nodes</label>
-        <span className="text-[11px] text-slate-500">{nodes.length} nodes · {edges.length} relationships</span>
+        <span className="text-[12px] text-slate-500">{nodes.length} nodes · {edges.length} relationships</span>
         {can(user, "analysis.run") && <button className="btn ml-auto" onClick={rebuild}>Rebuild graph</button>}
       </div>
       <div className="px-4 py-1.5 border-b border-line flex flex-wrap gap-1.5 items-center">
         <span className="label !mb-0">Node types</span>
-        {allTypes.map((t) => <button key={t} aria-pressed={types.includes(t)} onClick={() => toggle(types, t, setTypes)} className={`rounded border px-1.5 text-[11px] ${types.includes(t) ? "border-accent text-sky-200" : "border-line text-slate-400"}`}><span className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: GRAPH_COLORS[t] || "#94a3b8" }} />{t.replace(/_/g, " ")}</button>)}
+        {allTypes.map((t) => <button key={t} aria-pressed={types.includes(t)} onClick={() => toggle(types, t, setTypes)} className={`rounded border px-1.5 text-[12px] ${types.includes(t) ? "border-accent text-sky-200" : "border-line text-slate-400"}`}><span className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: GRAPH_COLORS[t] || "#94a3b8" }} />{t.replace(/_/g, " ")}</button>)}
         <span className="label !mb-0 ml-3">Relationships</span>
-        {allRels.map((t) => <button key={t} aria-pressed={rels.includes(t)} onClick={() => toggle(rels, t, setRels)} className={`rounded border px-1.5 text-[11px] ${rels.includes(t) ? "border-accent text-sky-200" : "border-line text-slate-400"}`}>{t.replace(/_/g, " ")}</button>)}
+        {allRels.map((t) => <button key={t} aria-pressed={rels.includes(t)} onClick={() => toggle(rels, t, setRels)} className={`rounded border px-1.5 text-[12px] ${rels.includes(t) ? "border-accent text-sky-200" : "border-line text-slate-400"}`}>{t.replace(/_/g, " ")}</button>)}
       </div>
       <div className="flex-1 min-h-0 flex">
         <div className="flex-1 min-w-0 relative">
           {nodes.length ? <GraphView nodes={nodes} edges={edges} onSelect={onSelect} highlight={hl} /> : <Empty>The graph is empty. Run case analysis to build it.</Empty>}
-          <div className="absolute left-2 bottom-2 bg-ink-900/90 border border-line rounded px-2 py-1 text-[11px] text-slate-400">
+          <div className="absolute left-2 bottom-2 bg-ink-900/90 border border-line rounded px-2 py-1 text-[12px] text-slate-400">
             <span className="inline-block w-6 border-t border-slate-500 align-middle mr-1" /> observed in evidence
             <span className="inline-block w-6 border-t border-dashed border-amber-600 align-middle mx-1 ml-3" /> hypothetical / candidate
             <span className="inline-block w-6 border-t border-emerald-500 align-middle mx-1 ml-3" /> verified by an investigator
           </div>
         </div>
         <aside className="w-80 shrink-0 border-l border-line overflow-auto" aria-label="Graph details">
-          <div className="px-3 py-2 text-[11px] text-slate-500 border-b border-line">{g.data.note}</div>
+          <div className="px-3 py-2 text-[12px] text-slate-500 border-b border-line">{g.data.note}</div>
           <ErrorNote error={error} />
           <Panel title="Path between two nodes" className="m-2">
             <div className="p-2 space-y-1.5">
               <div className="text-slate-400">Click two nodes: {pathEnds.map((id) => byId[id]?.label).filter(Boolean).join(" → ") || "none selected"}</div>
               <div className="flex gap-1.5"><button className="btn-primary" disabled={pathEnds.length !== 2} onClick={findPath}>Find shortest path</button><button className="btn" onClick={() => { setPathEnds([]); setPath(null); }}>Clear</button></div>
-              {path && (path.path ? <ol className="space-y-0.5">{path.path.map((p: any, i: number) => <li key={i}>{p.via && <span className={`mono text-[11px] ${p.via.hypothetical ? "text-amber-300" : "text-slate-500"}`}>— {p.via.relation.replace(/_/g, " ")}{p.via.hypothetical ? " (hypothetical)" : ""} → </span>}<span className="text-slate-200">{p.label}</span></li>)}</ol> : <div className="text-slate-500">No path (weak label/date nodes are never used for paths).</div>)}
-              {path && <div className="text-[11px] text-slate-500">{path.note}</div>}
+              {path && (path.path ? <ol className="space-y-0.5">{path.path.map((p: any, i: number) => <li key={i}>{p.via && <span className={`mono text-[12px] ${p.via.hypothetical ? "text-amber-300" : "text-slate-500"}`}>— {p.via.relation.replace(/_/g, " ")}{p.via.hypothetical ? " (hypothetical)" : ""} → </span>}<span className="text-slate-200">{p.label}</span></li>)}</ol> : <div className="text-slate-500">No path (weak label/date nodes are never used for paths).</div>)}
+              {path && <div className="text-[12px] text-slate-500">{path.note}</div>}
             </div>
           </Panel>
           {node && (
@@ -93,7 +93,7 @@ export default function GraphPage() {
                 {node.ref_id && ["image", "document", "evidence"].includes(node.type) && <Link className="btn" href={`/cases/${caseId}/evidence/${node.ref_id}`}>Open evidence item</Link>}
                 <div className="label">Relationships ({nodeEdges.length})</div>
                 {nodeEdges.map((e: any) => <button key={e.id} className="block w-full text-left rounded hover:bg-ink-800 px-1 py-0.5" onClick={() => setSel({ kind: "edge", id: e.id })}>
-                  <span className={`mono text-[11px] ${e.hypothetical ? "text-amber-300" : "text-slate-500"}`}>{e.relation.replace(/_/g, " ")}</span> {byId[e.source_id === node.id ? e.target_id : e.source_id]?.label || "(filtered)"}</button>)}
+                  <span className={`mono text-[12px] ${e.hypothetical ? "text-amber-300" : "text-slate-500"}`}>{e.relation.replace(/_/g, " ")}</span> {byId[e.source_id === node.id ? e.target_id : e.source_id]?.label || "(filtered)"}</button>)}
               </div>
             </Panel>)}
           {edge && (
@@ -103,7 +103,7 @@ export default function GraphPage() {
                 <div className="flex gap-1"><Badge value={edge.hypothetical ? "possible_connection" : "ok"} label={edge.hypothetical ? "hypothetical" : "observed"} t={edge.hypothetical ? "amber" : "slate"} /><Badge value={edge.verification_status} /></div>
                 <div><span className="label">Explanation</span>{edge.explanation}</div>
                 {edge.uncertainty && <div><span className="label">Uncertainty</span><span className="text-amber-200/90">{edge.uncertainty}</span></div>}
-                <div className="text-[11px] text-slate-500">Method: {edge.method} · supporting evidence items: {edge.evidence_ids.length}</div>
+                <div className="tech text-[12px] text-slate-500">Method: {edge.method} · supporting evidence items: {edge.evidence_ids.length}</div>
                 <div className="flex flex-wrap gap-1">{edge.evidence_ids.map((id: string) => <Link key={id} className="btn mono" href={`/cases/${caseId}/evidence/${id}`}>open source</Link>)}</div>
                 {can(user, "finding.review") && <div className="flex gap-1.5"><button className="btn-primary" onClick={() => review("verified")}>Mark verified</button><button className="btn-danger" onClick={() => review("rejected")}>Reject</button><button className="btn" onClick={() => review("unverified")}>Reset</button></div>}
               </div>
@@ -113,7 +113,7 @@ export default function GraphPage() {
               <div className="p-2 space-y-2">
                 <div className="text-slate-400">{st.data.connected_components.length} connected component(s); {st.data.clusters.length} cluster(s).</div>
                 <div className="label">Possible missing links ({st.data.missing_links.length})</div>
-                {st.data.missing_links.length ? st.data.missing_links.map((m: any, i: number) => <div key={i} className="border-b border-line/50 pb-1"><span className="text-slate-200">{m.a.label}</span> and <span className="text-slate-200">{m.b.label}</span><div className="text-[11px] text-slate-500">both mention: {m.shared_entities.join(", ")}. {m.note}</div></div>) : <div className="text-slate-500">None suggested.</div>}
+                {st.data.missing_links.length ? st.data.missing_links.map((m: any, i: number) => <div key={i} className="border-b border-line/50 pb-1"><span className="text-slate-200">{m.a.label}</span> and <span className="text-slate-200">{m.b.label}</span><div className="text-[12px] text-slate-500">both mention: {m.shared_entities.join(", ")}. {m.note}</div></div>) : <div className="text-slate-500">None suggested.</div>}
               </div>
             </Panel>)}
         </aside>

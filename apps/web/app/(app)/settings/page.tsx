@@ -14,11 +14,11 @@ export default function Settings() {
   if (!user) return null;
   const run = async (fn: () => Promise<void>) => { setError(null); setMsg(""); try { await fn(); } catch (e) { setError(e); } };
   return (
-    <div className="p-4 space-y-3 max-w-3xl">
-      <h1 className="text-lg font-semibold text-slate-100">Settings</h1>
+    <div className="p-6 space-y-4 max-w-3xl">
+      <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Settings</h1>
       <ErrorNote error={error} />
       {msg && <div role="status" className="rounded border border-emerald-800 bg-emerald-950/40 px-3 py-2 text-emerald-200">{msg}</div>}
-      <Panel title="Account"><KV rows={[["Name", user.full_name], ["Email", user.email], ["Role", user.role], ["Permissions", <span key="p" className="mono text-[11px]">{user.permissions.join(" · ")}</span>]]} /></Panel>
+      <Panel title="Account"><KV rows={[["Name", user.full_name], ["Email", user.email], ["Role", user.role], ["Permissions", <span key="p" className="mono text-[12px]">{user.permissions.join(" · ")}</span>]]} /></Panel>
       <Panel title="Change password">
         <form className="p-3 grid md:grid-cols-3 gap-2 items-end" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await api("/auth/password", { body: pw }); set(r.access_token, r.user); setPw({ current_password: "", new_password: "" }); setMsg("Password changed. Other sessions were signed out."); }); }}>
           <Field label="Current password"><input className="input" type="password" autoComplete="current-password" required value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} /></Field>
@@ -34,7 +34,7 @@ export default function Settings() {
             <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); run(async () => { await api("/auth/mfa/enable", { body: { code } }); const me = await api("/auth/me"); set(useAuth.getState().token!, me); setSetup(null); setMsg("Multi-factor authentication enabled."); }); }}>
               <p className="text-slate-400">Add this secret to a TOTP authenticator app, then enter the current code.</p>
               <div className="mono bg-ink-900 border border-line rounded p-2 break-all select-all">{setup.secret}</div>
-              <div className="mono text-[11px] text-slate-500 break-all">{setup.otpauth_uri}</div>
+              <div className="mono text-[12px] text-slate-500 break-all">{setup.otpauth_uri}</div>
               <div className="flex gap-2"><input className="input mono w-40" inputMode="numeric" required minLength={6} maxLength={8} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} aria-label="Authenticator code" /><button className="btn-primary">Enable</button></div>
             </form>)}
         </div>

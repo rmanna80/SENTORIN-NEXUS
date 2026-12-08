@@ -32,12 +32,15 @@ export default function Login() {
 
   return (
     <main className="min-h-screen grid place-items-center p-6">
-      <form onSubmit={submit} className="panel w-full max-w-sm p-6 space-y-4" aria-label="Sign in">
-        <div>
-          <div className="text-[11px] tracking-[0.3em] text-accent">SENTORIN</div>
-          <h1 className="text-xl font-semibold text-slate-100 tracking-wide">NEXUS</h1>
-          <p className="text-slate-500 mt-1">Every detail matters. Every connection counts.</p>
+      <form onSubmit={submit} className="panel w-full max-w-sm p-7 space-y-4" aria-label="Sign in">
+        <div className="flex items-center gap-3">
+          <span aria-hidden className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[15px] font-bold" style={{ background: "rgb(var(--accent-dim))", color: "rgb(var(--on-accent))" }}>SN</span>
+          <div>
+            <div className="text-[12px] font-semibold tracking-[0.22em] text-slate-500">SENTORIN</div>
+            <h1 className="text-xl font-semibold text-slate-100 tracking-wide leading-tight">NEXUS</h1>
+          </div>
         </div>
+        <p className="text-slate-500 !mt-2">Investigative evidence analysis. Sign in to continue.</p>
         {!mfaToken ? (
           <>
             <Field label="Email"><input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
@@ -47,8 +50,8 @@ export default function Login() {
           <Field label="Authenticator code"><input className="input mono" inputMode="numeric" autoFocus required minLength={6} maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} /></Field>
         )}
         <ErrorNote error={error} />
-        <button className="btn-primary w-full" disabled={busy}>{busy ? "Signing in…" : mfaToken ? "Verify code" : "Sign in"}</button>
-        <p className="text-[11px] text-slate-600">Authorized use only. Activity is recorded in a tamper-evident audit log.</p>
+        <button className="btn-primary w-full !py-2" disabled={busy}>{busy ? "Signing in…" : mfaToken ? "Verify code" : "Sign in"}</button>
+        <p className="text-[12px] text-slate-600">Authorized use only. Activity is recorded in a tamper-evident audit log.</p>
       </form>
     </main>
   );

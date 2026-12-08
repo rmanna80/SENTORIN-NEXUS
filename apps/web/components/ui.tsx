@@ -13,7 +13,7 @@ const TONES = {
 };
 
 export function Badge({ value, label, t }: { value: string; label?: string; t?: keyof typeof TONES }) {
-  return <span className={`inline-block rounded border px-1.5 py-px text-[10.5px] font-medium whitespace-nowrap ${TONES[t || tone(value)]}`}>{label || titleize(value)}</span>;
+  return <span className={`inline-block rounded-full border px-2 py-px text-[11.5px] font-medium whitespace-nowrap ${TONES[t || tone(value)]}`}>{label || titleize(value)}</span>;
 }
 
 export function ClassBadge({ value }: { value: string }) {
@@ -26,7 +26,7 @@ export function Panel({ title, actions, children, className = "" }: { title?: Re
       {title !== undefined && (
         <header className="panel-h">
           <span>{title}</span>
-          <span className="flex items-center gap-1.5 normal-case tracking-normal">{actions}</span>
+          <span className="flex items-center gap-1.5 font-normal">{actions}</span>
         </header>
       )}
       {children}
@@ -37,10 +37,10 @@ export function Panel({ title, actions, children, className = "" }: { title?: Re
 export function Stat({ label, value, sub, t }: { label: string; value: ReactNode; sub?: ReactNode; t?: keyof typeof TONES }) {
   const color = t === "amber" ? "text-amber-300" : t === "green" ? "text-emerald-300" : t === "red" ? "text-red-300" : "text-slate-100";
   return (
-    <div className="panel px-3 py-2.5">
-      <div className="text-[10.5px] uppercase tracking-wider text-slate-500">{label}</div>
-      <div className={`text-2xl font-semibold tabular-nums ${color}`}>{value}</div>
-      {sub && <div className="text-[11px] text-slate-500">{sub}</div>}
+    <div className="panel px-4 py-3">
+      <div className="text-[12.5px] font-medium text-slate-500">{label}</div>
+      <div className={`text-[26px] leading-8 font-semibold tabular-nums ${color}`}>{value}</div>
+      {sub && <div className="text-[13px] text-slate-500 mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -123,7 +123,7 @@ export function Cite({ c }: { c: Citation }) {
   const loc = describeLocator(c);
   return (
     <button onClick={() => open(c)} title={c.quote || c.filename || "Open source"}
-      className="inline-flex items-center gap-1 rounded border border-accent-dim/60 bg-accent-dim/15 px-1.5 py-px text-[11px] text-sky-200 hover:bg-accent-dim/35 mono">
+      className="inline-flex items-center gap-1 rounded border border-accent-dim/60 bg-accent-dim/15 px-1.5 py-px text-[12px] text-sky-200 hover:bg-accent-dim/35 mono">
       {c.n != null && <span className="text-sky-400">[{c.n}]</span>}
       <span>{c.evidence_number || "source"}</span>
       {loc && <span className="text-sky-300/70">{loc}</span>}

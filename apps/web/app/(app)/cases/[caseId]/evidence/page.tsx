@@ -36,8 +36,8 @@ export default function EvidenceVault() {
     catch (e) { setError(e); } finally { setBusy(false); if (input.current) input.current.value = ""; }
   }
   return (
-    <div className="p-4 space-y-3">
-      <h1 className="text-lg font-semibold text-slate-100">Evidence Vault</h1>
+    <div className="p-6 space-y-4">
+      <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Evidence Vault</h1>
       {can(user, "evidence.upload") && (
         <Panel title="Upload evidence">
           <div className="p-3 space-y-3">
@@ -71,14 +71,14 @@ export default function EvidenceVault() {
       <Panel title={`Evidence inventory${list.data ? ` (${list.data.total})` : ""}`}>
         {list.isLoading ? <Loading /> : list.error ? <div className="p-3"><ErrorNote error={list.error} /></div> : !list.data.items.length ? <Empty>No evidence matches.</Empty> : (
           <table className="w-full">
-            <thead><tr><th className="th">Evidence</th><th className="th">File</th><th className="th">Kind</th><th className="th">Size</th><th className="th">SHA-256</th><th className="th">Status</th><th className="th">Uploaded</th></tr></thead>
+            <thead><tr><th className="th">Evidence</th><th className="th">File</th><th className="th">Kind</th><th className="th">Size</th><th className="th tech">Fingerprint (SHA-256)</th><th className="th">Status</th><th className="th">Uploaded</th></tr></thead>
             <tbody>{list.data.items.map((e: any) => (
               <tr key={e.id} className="hover:bg-ink-800">
                 <td className="td mono"><Link className="text-sky-300 hover:underline" href={`/cases/${caseId}/evidence/${e.id}`}>{e.evidence_number}</Link></td>
-                <td className="td text-slate-200">{e.original_filename}{e.status_detail && <div className="text-[11px] text-slate-500 max-w-md">{e.status_detail}</div>}</td>
+                <td className="td text-slate-200">{e.original_filename}{e.status_detail && <div className="text-[12px] text-slate-500 max-w-md">{e.status_detail}</div>}</td>
                 <td className="td">{e.kind} <span className="text-slate-600">{e.detected_type}</span></td>
                 <td className="td tabular-nums whitespace-nowrap">{fmtBytes(e.size_bytes)}</td>
-                <td className="td mono text-slate-500" title={e.sha256}>{e.sha256.slice(0, 16)}…</td>
+                <td className="td tech mono text-slate-500" title={e.sha256}>{e.sha256.slice(0, 16)}…</td>
                 <td className="td"><Badge value={e.status} />{e.duplicate_of_id && <span className="ml-1"><Badge value="dup" label="exact duplicate" t="slate" /></span>}</td>
                 <td className="td mono text-slate-500 whitespace-nowrap">{fmtTime(e.uploaded_at)}</td>
               </tr>))}</tbody>

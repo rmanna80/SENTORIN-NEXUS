@@ -4,6 +4,17 @@ NEXUS organises a case's evidence and points you at things worth checking. It ne
 happened, who is responsible, or whether someone is telling the truth. Everything it produces is
 either a quotation from your evidence, a measurement, or a clearly labelled candidate for you to verify.
 
+## Finding your way around
+
+* The menu on the left is grouped: **Case** (overview and findings), **Evidence**, **Analysis**, **Reasoning**, **Records**.
+* Under the top bar every screen says what it is for. **How to use this page** opens three short notes: what you should get from
+  the screen, how to use it, and what it cannot tell you.
+* The **Case Overview** shows four stages - add evidence, run the analysis, review findings, report - with the next one marked,
+  and a short list of what needs your attention.
+* **Technical detail** (top right) shows file fingerprints, analysis methods and model versions. Leave it off unless you need them.
+* **Dark** switches the appearance. Both switches are remembered on your computer only.
+* The side panel (**Sources & assistant**, right edge) opens by itself when you click a citation.
+
 ## Reading the labels
 
 | Label | Meaning |

@@ -2,25 +2,196 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
+/* Colours are variables so one switch changes the whole interface. Light is the default; "dark" on <html> selects the
+   dark set. The shade numbers keep their meaning in both themes: low numbers are strong text, high numbers are quiet
+   backgrounds. That is why component code never needs a theme-specific class. */
+:root {
+  color-scheme: light;
+  --slate-50: 2 6 23;
+  --slate-100: 15 23 42;
+  --slate-200: 30 41 59;
+  --slate-300: 51 65 85;
+  --slate-400: 71 85 105;
+  --slate-500: 100 116 139;
+  --slate-600: 148 163 184;
+  --slate-700: 203 213 225;
+  --slate-800: 226 232 240;
+  --slate-900: 241 245 249;
+  --slate-950: 248 250 252;
+  --sky-50: 23 37 84;
+  --sky-100: 30 58 138;
+  --sky-200: 30 64 175;
+  --sky-300: 29 78 216;
+  --sky-400: 37 99 235;
+  --sky-500: 59 130 246;
+  --sky-600: 96 165 250;
+  --sky-700: 147 197 253;
+  --sky-800: 191 219 254;
+  --sky-900: 219 234 254;
+  --sky-950: 239 246 255;
+  --emerald-50: 2 44 34;
+  --emerald-100: 6 78 59;
+  --emerald-200: 6 95 70;
+  --emerald-300: 4 120 87;
+  --emerald-400: 5 150 105;
+  --emerald-500: 16 185 129;
+  --emerald-600: 52 211 153;
+  --emerald-700: 110 231 183;
+  --emerald-800: 167 243 208;
+  --emerald-900: 209 250 229;
+  --emerald-950: 236 253 245;
+  --amber-50: 69 26 3;
+  --amber-100: 120 53 15;
+  --amber-200: 146 64 14;
+  --amber-300: 180 83 9;
+  --amber-400: 217 119 6;
+  --amber-500: 245 158 11;
+  --amber-600: 251 191 36;
+  --amber-700: 252 211 77;
+  --amber-800: 253 230 138;
+  --amber-900: 254 243 199;
+  --amber-950: 255 251 235;
+  --red-50: 69 10 10;
+  --red-100: 127 29 29;
+  --red-200: 153 27 27;
+  --red-300: 185 28 28;
+  --red-400: 220 38 38;
+  --red-500: 239 68 68;
+  --red-600: 248 113 113;
+  --red-700: 252 165 165;
+  --red-800: 254 202 202;
+  --red-900: 254 226 226;
+  --red-950: 254 242 242;
+  --cyan-50: 8 51 68;
+  --cyan-100: 22 78 99;
+  --cyan-200: 21 94 117;
+  --cyan-300: 14 116 144;
+  --cyan-400: 8 145 178;
+  --cyan-500: 6 182 212;
+  --cyan-600: 34 211 238;
+  --cyan-700: 103 232 249;
+  --cyan-800: 165 243 252;
+  --cyan-900: 207 250 254;
+  --cyan-950: 236 254 255;
+  --ink-950: 244 246 249;
+  --ink-900: 255 255 255;
+  --ink-850: 255 255 255;
+  --ink-800: 243 245 248;
+  --ink-700: 255 255 255;
+  --ink-600: 237 240 244;
+  --ink-500: 221 226 233;
+  --line: 222 226 232;
+  --accent: 37 99 235;
+  --accent-dim: 29 78 216;
+  --on-accent: 255 255 255;
+  --shadow: 15 23 42;
+}
+html.dark {
+  color-scheme: dark;
+  --slate-50: 248 250 252;
+  --slate-100: 241 245 249;
+  --slate-200: 226 232 240;
+  --slate-300: 203 213 225;
+  --slate-400: 148 163 184;
+  --slate-500: 100 116 139;
+  --slate-600: 71 85 105;
+  --slate-700: 51 65 85;
+  --slate-800: 30 41 59;
+  --slate-900: 15 23 42;
+  --slate-950: 2 6 23;
+  --sky-50: 240 249 255;
+  --sky-100: 224 242 254;
+  --sky-200: 186 230 253;
+  --sky-300: 125 211 252;
+  --sky-400: 56 189 248;
+  --sky-500: 14 165 233;
+  --sky-600: 2 132 199;
+  --sky-700: 3 105 161;
+  --sky-800: 7 89 133;
+  --sky-900: 12 74 110;
+  --sky-950: 8 47 73;
+  --emerald-50: 236 253 245;
+  --emerald-100: 209 250 229;
+  --emerald-200: 167 243 208;
+  --emerald-300: 110 231 183;
+  --emerald-400: 52 211 153;
+  --emerald-500: 16 185 129;
+  --emerald-600: 5 150 105;
+  --emerald-700: 4 120 87;
+  --emerald-800: 6 95 70;
+  --emerald-900: 6 78 59;
+  --emerald-950: 2 44 34;
+  --amber-50: 255 251 235;
+  --amber-100: 254 243 199;
+  --amber-200: 253 230 138;
+  --amber-300: 252 211 77;
+  --amber-400: 251 191 36;
+  --amber-500: 245 158 11;
+  --amber-600: 217 119 6;
+  --amber-700: 180 83 9;
+  --amber-800: 146 64 14;
+  --amber-900: 120 53 15;
+  --amber-950: 69 26 3;
+  --red-50: 254 242 242;
+  --red-100: 254 226 226;
+  --red-200: 254 202 202;
+  --red-300: 252 165 165;
+  --red-400: 248 113 113;
+  --red-500: 239 68 68;
+  --red-600: 220 38 38;
+  --red-700: 185 28 28;
+  --red-800: 153 27 27;
+  --red-900: 127 29 29;
+  --red-950: 69 10 10;
+  --cyan-50: 236 254 255;
+  --cyan-100: 207 250 254;
+  --cyan-200: 165 243 252;
+  --cyan-300: 103 232 249;
+  --cyan-400: 34 211 238;
+  --cyan-500: 6 182 212;
+  --cyan-600: 8 145 178;
+  --cyan-700: 14 116 144;
+  --cyan-800: 21 94 117;
+  --cyan-900: 22 78 99;
+  --cyan-950: 8 51 68;
+  --ink-950: 11 15 23;
+  --ink-900: 15 20 30;
+  --ink-850: 18 24 36;
+  --ink-800: 24 32 47;
+  --ink-700: 30 41 59;
+  --ink-600: 40 53 75;
+  --ink-500: 55 70 96;
+  --line: 38 49 68;
+  --accent: 56 189 248;
+  --accent-dim: 3 105 161;
+  --on-accent: 255 255 255;
+  --shadow: 0 0 0;
+}
+
 html, body { height: 100%; }
-body { @apply bg-ink-950 text-slate-300 antialiased text-[13px] leading-5; }
-*:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+body { @apply bg-ink-950 text-slate-300 antialiased text-[14px] leading-[1.5]; }
+*:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #1d2b44; border-radius: 6px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--ink-500)); border-radius: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::selection { background: #0e7490; color: white; }
-mark { background: rgba(245, 158, 11, 0.28); color: inherit; border-radius: 2px; padding: 0 1px; }
+::selection { background: rgb(var(--accent) / 0.25); }
+mark { background: rgb(245 158 11 / 0.3); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+/* Technical detail (hashes, method names, model versions) is hidden unless the user turns it on in the top bar. */
+html:not(.tech) .tech { display: none !important; }
 
 @layer components {
-  .panel { @apply bg-ink-850 border border-line rounded-md; }
-  .panel-h { @apply flex items-center justify-between gap-2 px-3 py-2 border-b border-line text-[11px] uppercase tracking-wider text-slate-400; }
-  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium border border-line bg-ink-700 text-slate-200 hover:bg-ink-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors; }
-  .btn-primary { @apply btn border-accent-dim bg-accent-dim/30 text-sky-100 hover:bg-accent-dim/50; }
-  .btn-danger { @apply btn border-red-900 bg-red-950/40 text-red-200 hover:bg-red-900/40; }
-  .input { @apply w-full rounded border border-line bg-ink-900 px-2.5 py-1.5 text-[13px] text-slate-200 placeholder:text-slate-600; }
-  .label { @apply block text-[11px] uppercase tracking-wider text-slate-500 mb-1; }
-  .th { @apply text-left text-[11px] uppercase tracking-wider text-slate-500 font-medium px-3 py-2 border-b border-line whitespace-nowrap; }
-  .td { @apply px-3 py-2 border-b border-line/60 align-top; }
+  .panel { @apply bg-ink-850 border border-line rounded-lg; box-shadow: 0 1px 2px rgb(var(--shadow) / 0.05); }
+  .panel-h { @apply flex items-center justify-between gap-2 px-4 py-2.5 border-b border-line text-[13px] font-semibold text-slate-200; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium border border-line bg-ink-700 text-slate-200 hover:bg-ink-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-semibold border border-transparent disabled:opacity-40 disabled:cursor-not-allowed transition-colors; background: rgb(var(--accent-dim)); color: rgb(var(--on-accent)); }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-danger { @apply btn border-red-800 bg-red-950/40 text-red-300 hover:bg-red-900/40; }
+  .input { @apply w-full rounded-md border border-line bg-ink-900 px-3 py-1.5 text-[14px] text-slate-200 placeholder:text-slate-600; }
+  .label { @apply block text-[12px] font-medium text-slate-400 mb-1; }
+  .th { @apply text-left text-[12px] font-semibold text-slate-400 px-3 py-2 border-b border-line whitespace-nowrap bg-ink-800; }
+  .td { @apply px-3 py-2 border-b border-line/70 align-top; }
   .mono { @apply font-mono text-[12px]; }
+  .link { color: rgb(var(--sky-300)); }
+  .link:hover { text-decoration: underline; }
 }

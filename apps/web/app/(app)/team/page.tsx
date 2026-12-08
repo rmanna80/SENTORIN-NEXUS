@@ -14,8 +14,8 @@ export default function Team() {
   const run = async (fn: () => Promise<unknown>) => { setError(null); try { await fn(); qc.invalidateQueries({ queryKey: ["users"] }); } catch (e) { setError(e); } };
   const roles = org.data?.roles || [];
   return (
-    <div className="p-4 space-y-3">
-      <h1 className="text-lg font-semibold text-slate-100">Team Management</h1>
+    <div className="p-6 space-y-4">
+      <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Team Management</h1>
       <ErrorNote error={error} />
       <Panel title="Add user">
         <form className="p-3 grid md:grid-cols-5 gap-2 items-end" onSubmit={(e) => { e.preventDefault(); run(() => api("/users", { body: { ...form, department: form.department || null } }).then(() => setForm({ ...form, email: "", full_name: "", password: "" }))); }}>
@@ -30,7 +30,7 @@ export default function Team() {
         {users.isLoading ? <Loading /> : (
           <table className="w-full"><thead><tr><th className="th">User</th><th className="th">Role</th><th className="th">State</th><th className="th">MFA</th><th className="th">Last sign-in</th><th className="th">Actions</th></tr></thead>
             <tbody>{users.data?.items.map((u: any) => (
-              <tr key={u.id}><td className="td text-slate-200">{u.full_name}<div className="text-[11px] text-slate-500">{u.email}</div></td>
+              <tr key={u.id}><td className="td text-slate-200">{u.full_name}<div className="text-[12px] text-slate-500">{u.email}</div></td>
                 <td className="td"><select className="input !py-1 w-36" value={u.role} aria-label={`Role for ${u.email}`} onChange={(e) => run(() => api(`/users/${u.id}`, { method: "PATCH", body: { role: e.target.value } }))}>{roles.map((r: any) => <option key={r.name}>{r.name}</option>)}</select></td>
                 <td className="td"><Badge value={u.is_active ? "ok" : "failed"} label={u.is_active ? "active" : "deactivated"} />{u.locked && <span className="ml-1"><Badge value="failed" label="locked" /></span>}</td>
                 <td className="td"><Badge value={u.mfa_enabled ? "ok" : "x"} label={u.mfa_enabled ? "enabled" : "not enabled"} t={u.mfa_enabled ? "green" : "amber"} /></td>
@@ -42,8 +42,8 @@ export default function Team() {
                 </div></td></tr>))}</tbody></table>)}
       </Panel>
       <Panel title="Roles and permissions">
-        <table className="w-full"><tbody>{roles.map((r: any) => <tr key={r.name}><td className="td w-32"><Badge value={r.name} t="slate" /></td><td className="td mono text-[11px] text-slate-400">{r.permissions.join(" · ")}</td></tr>)}</tbody></table>
-        <div className="px-3 py-2 text-[11px] text-slate-500">Case data additionally requires case membership. Administrators manage accounts but have no implicit access to case evidence.</div>
+        <table className="w-full"><tbody>{roles.map((r: any) => <tr key={r.name}><td className="td w-32"><Badge value={r.name} t="slate" /></td><td className="td mono text-[12px] text-slate-400">{r.permissions.join(" · ")}</td></tr>)}</tbody></table>
+        <div className="px-3 py-2 text-[12px] text-slate-500">Case data additionally requires case membership. Administrators manage accounts but have no implicit access to case evidence.</div>
       </Panel>
     </div>
   );

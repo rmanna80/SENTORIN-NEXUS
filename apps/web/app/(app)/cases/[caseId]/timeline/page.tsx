@@ -29,15 +29,15 @@ export default function TimelinePage() {
   if (q.isLoading) return <Loading />;
   const span = placed.length > 1 ? [new Date(placed[0].start_utc).getTime(), new Date(placed[placed.length - 1].start_utc).getTime()] : null;
   return (
-    <div className="p-4 space-y-3">
+    <div className="p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold text-slate-100">Case Timeline</h1>
+        <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Case Timeline</h1>
         {can(user, "analysis.run") && <div className="flex items-center gap-2"><input className="input w-52" placeholder={`Time zone (${q.data?.params?.timezone_assumed || "UTC"})`} value={tz} onChange={(e) => setTz(e.target.value)} aria-label="IANA time zone for unzoned times" /><button className="btn" onClick={rebuild}>Rebuild timeline</button></div>}
       </div>
       <ErrorNote error={error} />
       {!q.data?.built ? <Empty>The timeline has not been built yet. Run case analysis or rebuild the timeline.</Empty> : (
         <>
-          <p className="text-[11px] text-slate-500">{q.data.note} Times without a stated zone are interpreted in <span className="mono">{q.data.params.timezone_assumed}</span>; all values below are UTC and each event keeps its original text.</p>
+          <p className="text-[12px] text-slate-500">{q.data.note} Times without a stated zone are interpreted in <span className="mono">{q.data.params.timezone_assumed}</span>; all values below are UTC and each event keeps its original text.</p>
           <div className="flex flex-wrap gap-3">{KINDS.map(([k, label]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={kinds.includes(k)} onChange={(e) => setKinds(e.target.checked ? [...kinds, k] : kinds.filter((x) => x !== k))} />{label}</label>)}</div>
           {span && span[1] > span[0] && (
             <Panel title="Distribution over time">
@@ -46,20 +46,20 @@ export default function TimelinePage() {
                 {placed.filter((e: any) => e.end_utc).map((e: any) => <div key={`iv-${e.id}`} title={`Between ${fmtTime(e.start_utc)} and ${fmtTime(e.end_utc)} (source gives the ${e.precision} only): ${e.title}`} className="absolute bottom-0 h-1.5 bg-sky-400/25 border-x border-sky-500/50" style={{ left: `${Math.max(0, ((new Date(e.start_utc).getTime() - span[0]) / (span[1] - span[0])) * 100)}%`, width: `${Math.max(0.3, Math.min(100, ((new Date(e.end_utc).getTime() - new Date(e.start_utc).getTime()) / (span[1] - span[0])) * 100))}%` }} />)}
                 {placed.map((e: any) => <div key={e.id} title={`${fmtTime(e.start_utc)} ${e.title}`} className={`absolute bottom-0 w-px ${conflictIds.has(e.id) ? "bg-amber-400 h-full" : e.kind === "reported_event" ? "bg-sky-400 h-3/4" : "bg-slate-500 h-1/2"}`} style={{ left: `${((new Date(e.start_utc).getTime() - span[0]) / (span[1] - span[0])) * 100}%` }} />)}
               </div>
-              <div className="flex justify-between px-3 pb-2 mono text-[10.5px] text-slate-500"><span>{fmtTime(placed[0].start_utc)}</span><span>amber band = interval with no documented event · blue bar = uncertain period (day or hour known, not the time)</span><span>{fmtTime(placed[placed.length - 1].start_utc)}</span></div>
+              <div className="flex justify-between px-3 pb-2 mono text-[11.5px] text-slate-500"><span>{fmtTime(placed[0].start_utc)}</span><span>amber band = interval with no documented event · blue bar = uncertain period (day or hour known, not the time)</span><span>{fmtTime(placed[placed.length - 1].start_utc)}</span></div>
             </Panel>)}
           {q.data.conflicts.length > 0 && <Panel title={`Contradictory time records (${q.data.conflicts.length})`}>{q.data.conflicts.map((c: any, i: number) => (
             <div key={i} className="px-3 py-2 border-b border-line/60"><Badge value="contradicted_claim" label={c.type.replace(/_/g, " ")} /> <span className="text-slate-200">{c.description}</span>
-              <div className="text-[11px] text-slate-500">Possible benign explanations: {(c.benign_explanations || []).join("; ")}</div></div>))}</Panel>}
+              <div className="text-[12px] text-slate-500">Possible benign explanations: {(c.benign_explanations || []).join("; ")}</div></div>))}</Panel>}
           <Panel title={`Events (${events.length})`}>
             {!events.length ? <Empty>No events of the selected kinds.</Empty> : (
               <table className="w-full"><thead><tr><th className="th">UTC</th><th className="th">Precision</th><th className="th">Classification</th><th className="th">Source</th><th className="th">Original value</th><th className="th">Text / uncertainty</th></tr></thead>
                 <tbody>{events.map((e: any) => (
                   <>
                     <tr key={e.id} className={`hover:bg-ink-800 cursor-pointer ${conflictIds.has(e.id) ? "bg-amber-950/20" : ""}`} onClick={() => open({ evidence_id: e.evidence_id, evidence_number: e.evidence_number, filename: e.filename, passage_id: e.locator?.passage_id, locator: e.locator, quote: e.locator?.passage_id ? e.title : undefined })}>
-                      <td className="td mono whitespace-nowrap">{!e.start_utc ? "unplaced" : e.end_utc ? <span title="The source gives no exact time: the event lies somewhere in this interval">{fmtTime(e.start_utc)}<span className="text-slate-500"> → {fmtTime(e.end_utc)}</span></span> : fmtTime(e.start_utc)}</td><td className="td">{e.precision}</td><td className="td"><ClassBadge value={e.classification} /><div className="text-[11px] text-slate-500">{e.kind.replace(/_/g, " ")}</div></td>
+                      <td className="td mono whitespace-nowrap">{!e.start_utc ? "unplaced" : e.end_utc ? <span title="The source gives no exact time: the event lies somewhere in this interval">{fmtTime(e.start_utc)}<span className="text-slate-500"> → {fmtTime(e.end_utc)}</span></span> : fmtTime(e.start_utc)}</td><td className="td">{e.precision}</td><td className="td"><ClassBadge value={e.classification} /><div className="text-[12px] text-slate-500">{e.kind.replace(/_/g, " ")}</div></td>
                       <td className="td mono text-sky-300 whitespace-nowrap">{e.evidence_number}</td><td className="td mono">{e.original_value}</td>
-                      <td className="td"><div className="text-slate-200">{e.title}</div>{e.uncertainty && <div className="text-[11px] text-amber-300/80">{e.uncertainty}</div>}</td>
+                      <td className="td"><div className="text-slate-200">{e.title}</div>{e.uncertainty && <div className="text-[12px] text-amber-300/80">{e.uncertainty}</div>}</td>
                     </tr>
                     {gapAfter[e.id] && <tr key={e.id + "gap"}><td colSpan={6} className="td bg-amber-950/20 text-amber-200/90 text-center">Unaccounted interval: {gapAfter[e.id].minutes} minutes with no documented event. Nothing is inferred to fill it.</td></tr>}
                   </>))}</tbody></table>)}

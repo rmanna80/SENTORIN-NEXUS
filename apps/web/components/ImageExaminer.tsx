@@ -10,7 +10,7 @@ type ServerOp = "none" | "channel:r" | "channel:g" | "channel:b" | "edges" | "eq
 
 function Histogram({ evidenceId }: { evidenceId: string }) {
   const h = useQuery({ queryKey: ["hist", evidenceId], queryFn: () => api(`/evidence/${evidenceId}/histogram`) });
-  if (!h.data) return <div className="text-slate-600 text-[11px] px-3 py-2">Computing histogram…</div>;
+  if (!h.data) return <div className="text-slate-600 text-[12px] px-3 py-2">Computing histogram…</div>;
   const max = Math.max(...h.data.r.slice(1, 255), ...h.data.g.slice(1, 255), ...h.data.b.slice(1, 255), 1);
   const path = (v: number[]) => v.map((n, i) => `${i === 0 ? "M" : "L"}${i},${60 - Math.min(60, (n / max) * 60)}`).join(" ");
   return (
@@ -122,7 +122,7 @@ export default function ImageExaminer({ ev, compareWith }: { ev: any; compareWit
 
   const layer = (src: string | undefined, filtered: boolean, label: string) => (
     <div key={label + String(filtered)} className="relative flex-1 min-w-0 overflow-hidden bg-black border border-line rounded">
-      <div className="absolute left-1 top-1 z-10 text-[10px] bg-black/70 px-1.5 py-0.5 rounded text-slate-300">{label}</div>
+      <div className="absolute left-1 top-1 z-10 text-[11px] bg-black/70 px-1.5 py-0.5 rounded text-slate-300">{label}</div>
       <div style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, transformOrigin: "0 0", width: nat.w, height: nat.h, position: "absolute" }}>
         {src && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -149,7 +149,7 @@ export default function ImageExaminer({ ev, compareWith }: { ev: any; compareWit
           <span className="mono text-slate-500 w-14">{(view.s * 100).toFixed(0)}%</span>
           <button className={selecting ? "btn-primary" : "btn"} aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setSel(null); }}>Select region</button>
           <button className={split ? "btn-primary" : "btn"} aria-pressed={split} onClick={() => setSplit(!split)}>Original vs derived</button>
-          <span className="ml-auto text-[11px] text-slate-500">{nat.w}×{nat.h}px · coordinates are original pixels</span>
+          <span className="ml-auto text-[12px] text-slate-500">{nat.w}×{nat.h}px · coordinates are original pixels</span>
         </div>
         <div ref={wrap} className={`flex-1 flex gap-1 p-1 touch-none ${selecting ? "cursor-crosshair" : "cursor-grab"}`}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => (drag.current = null)} onPointerLeave={() => (drag.current = null)}
@@ -193,14 +193,14 @@ export default function ImageExaminer({ ev, compareWith }: { ev: any; compareWit
               </button>
             )}
           </div>
-          <p className="text-[11px] text-slate-500">Adjustments change the view only. Saved results are separate derived artifacts with recorded parameters. No generative enhancement is available.</p>
+          <p className="text-[12px] text-slate-500">Adjustments change the view only. Saved results are separate derived artifacts with recorded parameters. No generative enhancement is available.</p>
         </div>
         <div className="panel-h">Overlays</div>
         <div className="p-3 space-y-1">
           <label className="flex items-center gap-2"><input type="checkbox" checked={show.objects} onChange={(e) => setShow({ ...show, objects: e.target.checked })} /><span className="text-cyan-300">Detected objects</span> ({ev.objects.filter((o: any) => !o.frame_id).length})</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={show.ocr} onChange={(e) => setShow({ ...show, ocr: e.target.checked })} /><span className="text-emerald-300">Text read (OCR)</span> ({ev.regions.filter((r: any) => r.kind === "ocr").length})</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={show.manual} onChange={(e) => setShow({ ...show, manual: e.target.checked })} /><span className="text-amber-300">Annotations</span> ({ev.regions.filter((r: any) => r.kind === "manual").length})</label>
-          <p className="text-[11px] text-slate-500">Scores are raw engine scores, not probabilities.</p>
+          <p className="text-[12px] text-slate-500">Scores are raw engine scores, not probabilities.</p>
         </div>
         <div className="panel-h">Histogram (original)</div>
         <Histogram evidenceId={ev.id} />

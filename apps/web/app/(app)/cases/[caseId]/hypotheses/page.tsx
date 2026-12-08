@@ -27,9 +27,9 @@ export default function Hypotheses() {
   const q = useQuery({ queryKey: ["hypotheses", caseId], queryFn: () => api("/hypotheses", { params: { case_id: caseId } }) });
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); setError(null); try { await fn(); qc.invalidateQueries({ queryKey: ["hypotheses", caseId] }); } catch (e) { setError(e); } finally { setBusy(false); } };
   return (
-    <div className="p-4 space-y-3">
-      <h1 className="text-lg font-semibold text-slate-100">Hypothesis Review</h1>
-      <p className="text-[11px] text-slate-500 max-w-3xl">Record a theory about the documented events. Each claim is checked against the case evidence, then challenged by the Skeptic Analyst. Theories are about events and evidence: the system does not assess anyone’s guilt, character or truthfulness and gives no overall score.</p>
+    <div className="p-6 space-y-4">
+      <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Hypothesis Review</h1>
+      <p className="text-[12px] text-slate-500 max-w-3xl">Record a theory about the documented events. Each claim is checked against the case evidence, then challenged by the Skeptic Analyst. Theories are about events and evidence: the system does not assess anyone’s guilt, character or truthfulness and gives no overall score.</p>
       {can(user, "hypothesis.write") && (
         <Panel title="Add an investigative theory">
           <form className="p-3 space-y-2" onSubmit={(e) => { e.preventDefault(); run(() => api("/hypotheses", { body: { case_id: caseId, statement: text } }).then(() => setText(""))); }}>
@@ -51,7 +51,7 @@ export default function Hypotheses() {
               {a.claims?.map((c: any, i: number) => (
                 <div key={i} className="rounded border border-line bg-ink-900 p-2">
                   <div className="flex items-start justify-between gap-2"><span className="text-slate-200">{c.claim}</span><Badge value={c.status} /></div>
-                  <div className="text-[11px] text-slate-500">{c.note}</div>
+                  <div className="text-[12px] text-slate-500">{c.note}</div>
                   {c.support.length > 0 && <><div className="label mt-1.5">Passages using the same terms</div>{c.support.map((s: any, j: number) => <Passage key={j} c={s} />)}</>}
                   {c.conflict.length > 0 && <><div className="label mt-1.5 !text-amber-400">Passages with different values</div>{c.conflict.map((s: any, j: number) => <Passage key={j} c={s} differing={s.differing} />)}</>}
                 </div>))}
@@ -59,9 +59,9 @@ export default function Hypotheses() {
               {a.skeptic && <div className="rounded border border-amber-900/60 bg-amber-950/20 p-2">
                 <div className="label !text-amber-400">Skeptic Analyst</div>
                 {a.skeptic.challenges.length ? <ul className="space-y-1">{a.skeptic.challenges.map((c: any, i: number) => <li key={i}><Badge value="x" label={c.kind.replace(/_/g, " ")} t="amber" /> <span className="text-slate-200">{c.text}</span></li>)}</ul> : <div className="text-slate-400">No specific challenge was raised.</div>}
-                <div className="text-[11px] text-slate-500 mt-1">{a.skeptic.note}</div></div>}
-              {a.limitations?.map((l: string, i: number) => <p key={i} className="text-[11px] text-slate-500">{l}</p>)}
-              {h.analysis_history?.length > 0 && <details className="text-[11px] text-slate-500"><summary className="cursor-pointer">Earlier reviews ({h.analysis_history.length})</summary>{h.analysis_history.map((x: any, i: number) => <div key={i} className="mono">{fmtTime(x.analyzed_at)} · {JSON.stringify(x.summary)} · {x.skeptic_points} skeptic point(s)</div>)}</details>}
+                <div className="text-[12px] text-slate-500 mt-1">{a.skeptic.note}</div></div>}
+              {a.limitations?.map((l: string, i: number) => <p key={i} className="text-[12px] text-slate-500">{l}</p>)}
+              {h.analysis_history?.length > 0 && <details className="text-[12px] text-slate-500"><summary className="cursor-pointer">Earlier reviews ({h.analysis_history.length})</summary>{h.analysis_history.map((x: any, i: number) => <div key={i} className="mono">{fmtTime(x.analyzed_at)} · {JSON.stringify(x.summary)} · {x.skeptic_points} skeptic point(s)</div>)}</details>}
             </div>
           </Panel>);
       })}
@@ -82,15 +82,15 @@ function Matrix({ caseId, version }: { caseId: string; version: number }) {
   return (
     <Panel title="Competing explanations — the same evidence against every theory">
       <div className="p-3 space-y-2" data-testid="hypothesis-matrix">
-        {d.hypotheses.length < 2 && <div className="text-[12px] text-amber-300">Only one theory is recorded. Add at least one alternative explanation: evidence can only help choose between theories when there is more than one.</div>}
+        {d.hypotheses.length < 2 && <div className="text-[13px] text-amber-300">Only one theory is recorded. Add at least one alternative explanation: evidence can only help choose between theories when there is more than one.</div>}
         {!d.rows.length ? <Empty>No evidence in the case relates to the recorded theories yet.</Empty> : (
           <div className="overflow-auto">
-            <table className="w-full text-[12px]">
+            <table className="w-full text-[13px]">
               <thead><tr><th className="th">Evidence</th>{d.hypotheses.map((h: any, i: number) => <th key={h.hypothesis_id} className="th !whitespace-normal min-w-40" title={h.statement}>Theory {i + 1}<div className="normal-case tracking-normal text-slate-400 font-normal line-clamp-2">{h.statement}</div></th>)}<th className="th">Helps choose?</th></tr></thead>
               <tbody>
                 {d.rows.map((r: any) => (
                   <tr key={r.evidence_id}>
-                    <td className="td"><span className="mono text-sky-300">{r.evidence_number}</span><div className="text-slate-500 text-[11px]">{r.filename}</div></td>
+                    <td className="td"><span className="mono text-sky-300">{r.evidence_number}</span><div className="text-slate-500 text-[12px]">{r.filename}</div></td>
                     {d.hypotheses.map((h: any) => { const c = r.cells[h.hypothesis_id]; const q = (c.support?.[0] || c.conflict?.[0])?.quote; return (
                       <td key={h.hypothesis_id} className="td"><span className={`inline-block border rounded px-1.5 py-0.5 ${REL[c.relation][1]}`} title={q || ""}>{REL[c.relation][0]}</span></td>); })}
                     <td className="td">{r.distinguishes ? <span className="text-emerald-300">Yes — relates differently</span> : <span className="text-slate-500">No — same for every theory</span>}</td>
@@ -101,8 +101,8 @@ function Matrix({ caseId, version }: { caseId: string; version: number }) {
             </table>
           </div>
         )}
-        {d.what_would_help.length > 0 && <div className="text-[12px] text-slate-300"><span className="label">Evidence that would help distinguish between these theories</span>Anything that confirms or rules out: {d.what_would_help.flatMap((w: any) => w.seek_evidence_for).map((c: string) => `“${c}”`).join(" · ")}</div>}
-        <div className="text-[11px] text-slate-500">{d.reading_guide}</div>
+        {d.what_would_help.length > 0 && <div className="text-[13px] text-slate-300"><span className="label">Evidence that would help distinguish between these theories</span>Anything that confirms or rules out: {d.what_would_help.flatMap((w: any) => w.seek_evidence_for).map((c: string) => `“${c}”`).join(" · ")}</div>}
+        <div className="text-[12px] text-slate-500">{d.reading_guide}</div>
       </div>
     </Panel>
   );

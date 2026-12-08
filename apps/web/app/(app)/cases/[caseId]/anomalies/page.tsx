@@ -13,9 +13,9 @@ export default function Anomalies() {
   const cats = [...new Set((q.data?.items || []).map((a: any) => a.category))].sort() as string[];
   const items = (q.data?.items || []).filter((a: any) => !cat || a.category === cat);
   return (
-    <div className="p-4 space-y-3">
-      <h1 className="text-lg font-semibold text-slate-100">Anomalies</h1>
-      <p className="text-[11px] text-slate-500 max-w-3xl">Anomalies are irregularities in the records: discrepancies, gaps and unusual values. Severity rates the data-quality issue only. An anomaly is not an indication of wrongdoing, and nothing here rates a person.</p>
+    <div className="p-6 space-y-4">
+      <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Anomalies</h1>
+      <p className="text-[12px] text-slate-500 max-w-3xl">Anomalies are irregularities in the records: discrepancies, gaps and unusual values. Severity rates the data-quality issue only. An anomaly is not an indication of wrongdoing, and nothing here rates a person.</p>
       <div className="flex flex-wrap gap-1.5">
         <button className={!cat ? "btn-primary" : "btn"} onClick={() => setCat("")}>All ({q.data?.items.length || 0})</button>
         {cats.map((c) => <button key={c} className={cat === c ? "btn-primary" : "btn"} onClick={() => setCat(c)}>{c.replace(/_/g, " ")} ({q.data.items.filter((a: any) => a.category === c).length})</button>)}
@@ -31,7 +31,7 @@ export default function Anomalies() {
               <div><span className="label">Uncertainty</span>{a.uncertainty || "-"}</div>
               <div><span className="label">How to verify</span>{a.verification_procedure || "-"}</div>
             </div>
-            <div className="flex flex-wrap gap-1 items-center"><span className="text-[11px] text-slate-500">{a.method}</span>
+            <div className="flex flex-wrap gap-1 items-center"><span className="tech text-[12px] text-slate-500">{a.method}</span>
               {(a.locators.length ? a.locators : a.evidence.map((e: any) => ({ evidence_id: e.id }))).map((l: any, i: number) => {
                 const e = a.evidence.find((x: any) => x.id === l.evidence_id) || {};
                 return <Cite key={i} c={{ evidence_id: l.evidence_id, evidence_number: e.evidence_number, filename: e.filename, passage_id: l.passage_id, quote: l.passage_id ? undefined : undefined, locator: { page: l.page, row: l.row, metadata: l.metadata } }} />;

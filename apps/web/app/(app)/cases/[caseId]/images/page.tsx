@@ -23,9 +23,9 @@ export default function Images() {
   if (list.isLoading) return <Loading />;
   const items = (list.data?.items || []).filter((e: any) => e.status !== "quarantined");
   return (
-    <div className="p-4 space-y-3">
+    <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-slate-100">Image Intelligence</h1>
+        <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Image Intelligence</h1>
         <div className="flex items-center gap-2"><span className="text-slate-500">Select two photographs to compare</span><button className="btn-primary" disabled={pick.length !== 2 || busy} onClick={compare}>{busy ? "Comparing…" : "Compare side by side"}</button></div>
       </div>
       <ErrorNote error={error} />
@@ -36,8 +36,8 @@ export default function Images() {
             <div><div className="label">{cmp.b}</div><AuthImage path={`/evidence/${pick[1]}/view`} alt={cmp.b} className="max-w-full" /></div>
           </div>
           <div className="px-3 pb-3 text-slate-400">Perceptual-hash distance {cmp.phash_distance} · descriptor cosine {cmp.descriptor_cosine} · {cmp.orb_inliers} geometrically consistent feature matches · {cmp.changed_regions.length} differing region(s).
-            {cmp.notes.map((n: string, i: number) => <div key={i} className="text-[11px] text-slate-500">{n}</div>)}
-            <div className="text-[11px] text-slate-500">Visual similarity is a candidate relationship, not proof that the same object or place is shown.</div></div>
+            {cmp.notes.map((n: string, i: number) => <div key={i} className="text-[12px] text-slate-500">{n}</div>)}
+            <div className="text-[12px] text-slate-500">Visual similarity is a candidate relationship, not proof that the same object or place is shown.</div></div>
         </Panel>)}
       {items.length ? (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
@@ -50,7 +50,7 @@ export default function Images() {
                 <Link href={`/cases/${caseId}/evidence/${e.id}`} className="mono text-sky-300 hover:underline">{e.evidence_number}</Link>
                 <Badge value={e.status} />
               </div>
-              <div className="px-2 pb-1.5 text-[11px] text-slate-500 truncate" title={e.original_filename}>{e.original_filename}</div>
+              <div className="px-2 pb-1.5 text-[12px] text-slate-500 truncate" title={e.original_filename}>{e.original_filename}</div>
             </div>))}
         </div>) : <Empty>No photographs in this case.</Empty>}
       <Panel title="Cross-image candidate relationships (from the last case analysis)"><FindingsList caseId={caseId} category="cross_image" compact /></Panel>

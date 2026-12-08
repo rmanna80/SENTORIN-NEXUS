@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,19 +30,20 @@ function Analysis({ caseId }: { caseId: string }) {
   const steps = p?.result?.steps || {};
   return (
     <Panel title="Automated case analysis" actions={p?.status && p.status !== "never_run" ? <Badge value={p.status} /> : undefined}>
-      <div className="p-3 space-y-3">
+      <div id="analysis" className="p-6 space-y-4 scroll-mt-4">
+        <p className="text-[13px] text-slate-500 max-w-3xl">One button examines everything in the case: it builds the timeline, compares statements and photographs, looks for missing items and record problems, and lists what it found for you to review. It can be repeated whenever evidence is added.</p>
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn-primary !px-4 !py-2 !text-sm tracking-wide" disabled={!can(user, "analysis.run") || active} onClick={run}>RUN COMPREHENSIVE CASE ANALYSIS</button>
+          <button className="btn-primary !px-5 !py-2.5 !text-[14px]" disabled={!can(user, "analysis.run") || active} onClick={run}>Run comprehensive case analysis</button>
           {p?.status === "running" && <button className="btn" onClick={() => ctl("pause")}>Pause</button>}
           {p?.status === "paused" && <button className="btn" onClick={() => ctl("resume")}>Resume</button>}
           {active && <button className="btn-danger" onClick={() => ctl("cancel")}>Cancel</button>}
-          {p?.finished_at && <span className="text-[11px] text-slate-500">Last run finished {fmtTime(p.finished_at)}</span>}
+          {p?.finished_at && <span className="text-[12px] text-slate-500">Last run finished {fmtTime(p.finished_at)}</span>}
         </div>
         <ErrorNote error={error} />
         {p?.error && <div className="rounded border border-red-900 bg-red-950/40 px-3 py-2 text-red-200">{p.error}</div>}
         {p && p.status !== "never_run" && (
           <div>
-            <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+            <div className="flex justify-between text-[12px] text-slate-500 mb-1">
               <span>{p.steps_completed} of {p.steps_total} analysis steps completed{p.evidence_jobs_outstanding ? ` · waiting for ${p.evidence_jobs_outstanding} evidence processing job(s)` : ""}</span>
               <span>progress is counted from finished jobs</span>
             </div>
@@ -83,7 +85,7 @@ function Analysis({ caseId }: { caseId: string }) {
                 {fin.processing_limitations.length ? <ul className="list-disc pl-5 text-slate-400">{fin.processing_limitations.slice(0, 8).map((l: string, i: number) => <li key={i}>{l}</li>)}</ul> : <div className="text-slate-500">None recorded.</div>}
               </div>
             </div>
-            <p className="text-[11px] text-slate-500">{fin.note}</p>
+            <p className="text-[12px] text-slate-500">{fin.note}</p>
           </>
         )}
       </div>
@@ -112,11 +114,11 @@ export default function CaseOverview() {
     try { await fn(); keys.forEach((k) => qc.invalidateQueries({ queryKey: [k, caseId] })); } catch (e) { setError(e); }
   }
   return (
-    <div className="p-4 space-y-3">
+    <div className="p-6 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="mono text-sky-300">{d.case_number}</div>
-          <h1 className="text-lg font-semibold text-slate-100">{d.title}</h1>
+          <h1 className="text-[22px] leading-7 font-semibold text-slate-100">{d.title}</h1>
           <div className="flex gap-1.5 mt-1"><Badge value={d.status} t="slate" /><Badge value={d.category} t="slate" />{d.is_synthetic && <Badge value="x" label="FICTIONAL DEMONSTRATION CASE" t="amber" />}<Badge value="a" label={`your access: ${d.my_access}`} t="slate" /></div>
         </div>
         {can(user, "case.update") && <button className="btn" onClick={() => setEdit({ title: d.title, description: d.description, context: d.context, status: d.status, category: d.category })}>Edit case</button>}
@@ -137,8 +139,8 @@ export default function CaseOverview() {
         </Panel>
       )}
       {(d.description || d.context) && <Panel title="Description and context"><div className="p-3 space-y-1"><p className="text-slate-300 whitespace-pre-wrap">{d.description}</p>{d.context && <p className="text-slate-400 whitespace-pre-wrap">{d.context}</p>}</div></Panel>}
+      <NextSteps caseId={caseId} />
       <Analysis caseId={caseId} />
-      <Quality caseId={caseId} />
       <div className="grid lg:grid-cols-2 gap-3">
         <Panel title="Investigator notes and case questions">
           <form className="p-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => api(`/cases/${caseId}/notes`, { body: { text: note, kind } }).then(() => setNote("")), ["notes"]); }}>
@@ -147,11 +149,11 @@ export default function CaseOverview() {
             <button className="btn-primary" disabled={!note.trim() || !can(user, "evidence.annotate")}>Add</button>
           </form>
           {notes.data?.items.length ? notes.data.items.map((n: any) => (
-            <div key={n.id} className="px-3 py-2 border-t border-line/60"><Badge value={n.kind} t={n.kind === "question" ? "amber" : "slate"} /> <span className="text-slate-200">{n.text}</span><div className="text-[11px] text-slate-500">{n.author} · {fmtTime(n.created_at)}</div></div>)) : <Empty>No notes yet.</Empty>}
+            <div key={n.id} className="px-3 py-2 border-t border-line/60"><Badge value={n.kind} t={n.kind === "question" ? "amber" : "slate"} /> <span className="text-slate-200">{n.text}</span><div className="text-[12px] text-slate-500">{n.author} · {fmtTime(n.created_at)}</div></div>)) : <Empty>No notes yet.</Empty>}
         </Panel>
         <Panel title="Assigned investigators and collaborators">
           <table className="w-full"><tbody>{d.members.map((m: any) => (
-            <tr key={m.user_id}><td className="td text-slate-200">{m.full_name}<div className="text-[11px] text-slate-500">{m.email}</div></td><td className="td">{m.role}</td><td className="td"><Badge value={m.access} t="slate" /></td>
+            <tr key={m.user_id}><td className="td text-slate-200">{m.full_name}<div className="text-[12px] text-slate-500">{m.email}</div></td><td className="td">{m.role}</td><td className="td"><Badge value={m.access} t="slate" /></td>
               <td className="td text-right">{lead && m.user_id !== user?.id && <button className="btn" onClick={() => run(() => api(`/cases/${caseId}/members/${m.user_id}`, { method: "DELETE" }), ["case"])}>Remove</button>}</td></tr>))}</tbody></table>
           {lead && (
             <form className="p-3 flex gap-2 border-t border-line" onSubmit={(e) => { e.preventDefault(); run(() => api(`/cases/${caseId}/members`, { body: member }), ["case"]); }}>
@@ -162,9 +164,10 @@ export default function CaseOverview() {
               <button className="btn-primary">Add</button>
             </form>
           )}
-          <div className="px-3 py-2 text-[11px] text-slate-500">Only members can see anything in this case. Organization administrators have no implicit access.</div>
+          <div className="px-3 py-2 text-[12px] text-slate-500">Only members can see anything in this case. Organization administrators have no implicit access.</div>
         </Panel>
       </div>
+      <Quality caseId={caseId} />
     </div>
   );
 }
@@ -190,11 +193,68 @@ function Quality({ caseId }: { caseId: string }) {
         <Stat label="Connection precision (reviewed)" value={pct(m.connection_precision_reviewed.value)} sub={`${m.connection_precision_reviewed.accepted} of ${m.connection_precision_reviewed.reviewed} reviewed links accepted`} />
         <Stat label="False association rate (reviewed)" value={pct(m.false_association_rate_reviewed.value)} sub={`${m.false_association_rate_reviewed.rejected} of ${m.false_association_rate_reviewed.reviewed} reviewed links rejected`} t={m.false_association_rate_reviewed.value ? "red" : undefined} />
       </div>
-      <div className="px-3 pb-3 text-[11px] text-slate-500">
+      <div className="px-3 pb-3 text-[12px] text-slate-500">
         “—” means not yet measured: the four review-based figures need findings that a person has reviewed. Recall of links and contradictions
         and source-dependency accuracy need a case with known answers and are reported by the benchmark, not here.
         No figure on this page concerns a person, and arrests, charges or convictions are never measured.
       </div>
     </Panel>
+  );
+}
+
+/** Where the case stands and what to do next, from real counts. The same four stages for every case. */
+function NextSteps({ caseId }: { caseId: string }) {
+  const m = useQuery({ queryKey: ["metrics", caseId], queryFn: () => api(`/metrics?case_id=${caseId}`) });
+  const a = useQuery({ queryKey: ["comprehensive", caseId], queryFn: () => api("/analysis/comprehensive", { params: { case_id: caseId } }) });
+  const r = useQuery({ queryKey: ["reports", caseId], queryFn: () => api("/reports", { params: { case_id: caseId } }) });
+  if (!m.data) return null;
+  const cov = m.data.evidence_review_coverage, acc = m.data.investigator_acceptance_rate;
+  const items = cov.items, findings = m.data.unsupported_claim_rate.findings, waiting = acc.awaiting_review;
+  const analysed = a.data?.status === "succeeded", reports = r.data?.items?.length || 0;
+  const problems = (cov.by_status.failed || 0) + (cov.by_status.quarantined || 0), notes = cov.by_status.requires_review || 0;
+  const base = `/cases/${caseId}`;
+  const steps = [
+    { n: 1, title: "Add evidence", done: items > 0, text: items ? `${items} items in the vault` : "Nothing uploaded yet", href: `${base}/evidence`, cta: "Open the Evidence Vault" },
+    { n: 2, title: "Run the analysis", done: analysed, text: analysed ? "Every analysed item has been examined" : items ? "Not run yet, or evidence was added since" : "Needs evidence first", href: "#analysis", cta: "Go to the analysis" },
+    { n: 3, title: "Review findings", done: findings > 0 && waiting === 0, text: findings ? `${acc.reviewed} of ${findings} reviewed` : "No findings yet", href: `${base}/findings`, cta: "Review findings" },
+    { n: 4, title: "Report", done: reports > 0, text: reports ? `${reports} report(s) generated` : "No report yet", href: `${base}/reports`, cta: "Create a report" },
+  ];
+  const next = steps.find((s) => !s.done);
+  const attention = [
+    waiting > 0 && { href: `${base}/findings`, text: `${waiting} finding${waiting === 1 ? "" : "s"} waiting for your review`, why: "Each one is a lead to check, with its evidence attached." },
+    problems > 0 && { href: `${base}/evidence`, text: `${problems} item${problems === 1 ? "" : "s"} could not be analysed`, why: "Failed or quarantined items are not covered by any finding." },
+    notes > 0 && { href: `${base}/evidence`, text: `${notes} item${notes === 1 ? "" : "s"} analysed with a note to read`, why: "For example a machine transcript or text read from a scan." },
+    m.data.source_independence.dependency_groups > 0 && { href: `${base}/anomalies`, text: `${m.data.source_independence.items_in_groups} documents repeat one another`, why: "Agreement between them is repetition, not independent confirmation." },
+  ].filter(Boolean) as { href: string; text: string; why: string }[];
+  return (
+    <section className="panel" data-testid="next-steps" aria-label="Case progress">
+      <ol className="grid md:grid-cols-4">
+        {steps.map((s) => {
+          const current = next?.n === s.n;
+          return (
+            <li key={s.n} className={`flex gap-3 px-4 py-3 border-b md:border-b-0 md:border-r last:border-0 border-line ${current ? "bg-sky-950/60" : ""}`}>
+              <span aria-hidden className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${s.done ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : current ? "text-white" : "bg-ink-800 text-slate-500 border border-line"}`}
+                style={current && !s.done ? { background: "rgb(var(--accent-dim))" } : undefined}>{s.done ? "✓" : s.n}</span>
+              <span className="min-w-0">
+                <span className="block font-semibold text-slate-100">{s.title}{current && <span className="ml-2 text-[12px] font-semibold text-sky-300 uppercase tracking-wide">Next</span>}</span>
+                <span className="block text-[13px] text-slate-500">{s.text}</span>
+                {current && (s.href.startsWith("#") ? <a href={s.href} className="link text-[13px] font-medium">{s.cta} →</a> : <Link href={s.href} className="link text-[13px] font-medium">{s.cta} →</Link>)}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="border-t border-line px-4 py-3">
+        <div className="font-semibold text-slate-200 mb-1.5">Needs your attention</div>
+        {!attention.length ? <div className="text-[13px] text-slate-500">{next ? "Nothing is waiting on you beyond the next step above." : "Nothing outstanding. All four stages are complete."}</div> : (
+          <ul className="grid md:grid-cols-2 gap-x-6 gap-y-1.5">
+            {attention.map((x) => (
+              <li key={x.text} className="flex gap-2 text-[13px]"><span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                <span><Link href={x.href} className="link font-medium">{x.text}</Link><span className="text-slate-500"> — {x.why}</span></span></li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

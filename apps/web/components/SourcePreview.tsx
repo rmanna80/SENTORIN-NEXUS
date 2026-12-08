@@ -52,8 +52,8 @@ function Inner({ c, caseId, onClose }: { c: Citation; caseId: string; onClose: (
       <div className="px-3 py-2 border-b border-line flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="mono text-sky-300">{e.evidence_number} <span className="text-slate-400">{e.original_filename}</span></div>
-          <div className="text-[11px] text-slate-500">{describeLocator(c) || "whole item"}{c.extraction_method ? ` · ${c.extraction_method}` : ""}</div>
-          <div className="mono text-[10.5px] text-slate-600 truncate" title={e.sha256}>SHA-256 {e.sha256}</div>
+          <div className="text-[12px] text-slate-500">{describeLocator(c) || "whole item"}{c.extraction_method ? ` · ${c.extraction_method}` : ""}</div>
+          <div className="tech mono text-[11.5px] text-slate-600 truncate" title={e.sha256}>SHA-256 {e.sha256}</div>
         </div>
         <div className="flex gap-1 shrink-0">
           <Link className="btn" href={`/cases/${caseId}/evidence/${e.id}`}>Open item</Link>
@@ -67,7 +67,7 @@ function Inner({ c, caseId, onClose }: { c: Citation; caseId: string; onClose: (
         {(e.kind === "document" || e.kind === "data") && <DocSource evidenceId={e.id} c={c} />}
         {e.kind === "video" && loc.frame_id && <RegionImage path={`/evidence/${e.id}/frames/${loc.frame_id}/image`} boxes={boxes} label="cited video frame" />}
         {(e.kind === "audio" || e.kind === "video") && loc.t_start != null && <MediaAt evidenceId={e.id} kind={e.kind} t={Number(loc.t_start)} />}
-        {loc.metadata && <pre className="mono text-[11px] bg-ink-900 border border-line rounded p-2 overflow-auto">{JSON.stringify(e.metadata, null, 1)}</pre>}
+        {loc.metadata && <pre className="mono text-[12px] bg-ink-900 border border-line rounded p-2 overflow-auto">{JSON.stringify(e.metadata, null, 1)}</pre>}
       </div>
     </div>
   );
@@ -83,7 +83,7 @@ function DocSource({ evidenceId, c }: { evidenceId: string; c: Citation }) {
   if (!pg) return <div className="text-slate-500">No extracted text for this item.</div>;
   return (
     <div ref={ref}>
-      <div className="text-[11px] text-slate-500 mb-1">Page {pg.page_number} · {pg.extraction_method}</div>
+      <div className="text-[12px] text-slate-500 mb-1">Page {pg.page_number} · {pg.extraction_method}</div>
       <div className="bg-ink-900 border border-line rounded p-2 space-y-2">
         {pg.passages.map((p: any) => {
           const cited = p.id === c.passage_id || (!c.passage_id && c.quote && p.text.includes(c.quote));
@@ -106,7 +106,7 @@ function MediaAt({ evidenceId, kind, t }: { evidenceId: string; kind: string; t:
   if (!src) return <div className="text-slate-500">Loading media…</div>;
   return (
     <div>
-      <div className="text-[11px] text-slate-500 mb-1">Positioned at {fmtSeconds(t)}</div>
+      <div className="text-[12px] text-slate-500 mb-1">Positioned at {fmtSeconds(t)}</div>
       {kind === "video" ? <video ref={ref as any} src={src} controls className="max-w-full" /> : <audio ref={ref as any} src={src} controls className="w-full" />}
     </div>
   );

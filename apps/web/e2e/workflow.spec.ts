@@ -32,7 +32,7 @@ test("investigator workflow: sign in, create case, upload, analyse, review, ask,
 
   // create a case
   const caseNo = `E2E-${Date.now()}`;
-  await page.getByRole("link", { name: "Cases", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Cases", exact: true }).click();
   await page.getByRole("button", { name: "New case" }).click();
   await page.getByLabel("Case number").fill(caseNo);
   await page.getByLabel("Title").fill("Harbor Road warehouse (fictional)");
@@ -40,7 +40,7 @@ test("investigator workflow: sign in, create case, upload, analyse, review, ask,
   await expect(page.getByRole("heading", { name: "Harbor Road warehouse (fictional)" })).toBeVisible();
 
   // upload evidence; wait for local processing to finish
-  await page.getByRole("link", { name: "Evidence Vault" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Evidence Vault" }).click();
   await page.getByLabel("Acquired by").fill("Ofc. E2E");
   await page.locator("input[type=file]").setInputFiles(files);
   await expect(page.getByRole("status")).toContainText("5 accepted, 0 rejected");
@@ -57,30 +57,42 @@ test("investigator workflow: sign in, create case, upload, analyse, review, ask,
   await expect(page.getByText("Stored original matches its recorded SHA-256.")).toBeVisible();
 
   // run comprehensive analysis and watch real progress
-  await page.getByRole("link", { name: "Case Overview" }).click();
-  await page.getByRole("button", { name: "RUN COMPREHENSIVE CASE ANALYSIS" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Case Overview" }).click();
+  // every screen explains itself; the case overview shows the next step from real counts
+  await expect(page.getByTestId("page-guide")).toContainText("The home page of this case");
+  await page.getByRole("button", { name: "How to use this page" }).click();
+  await expect(page.getByTestId("page-guide")).toContainText("What you should get from it");
+  await page.getByRole("button", { name: "Hide help" }).click();
+  await expect(page.getByTestId("next-steps")).toContainText("Run the analysis");
+  // appearance and technical detail are per-user switches; light is the default
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await page.getByRole("switch", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByRole("switch", { name: "Dark" }).click();
+  await page.getByRole("button", { name: "Run comprehensive case analysis" }).click();
   await expect(page.getByText("10 of 10 analysis steps completed")).toBeVisible({ timeout: 180_000 });
   await expect(page.getByText(/findings passed citation verification/)).toBeVisible();
 
   // findings: the planted colour conflict (white van / blue van) is found; reject requires notes; review is recorded.
   // The 21:12 / 21:55 door times are worded differently in the two sources and are deliberately NOT asserted:
   // the detector requires near-identical wording (docs/KNOWN_LIMITATIONS.md).
-  await page.getByRole("link", { name: "Investigative Findings" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Investigative Findings" }).click();
   const conflict = page.getByRole("article").filter({ hasText: /Conflicting statements \(color\)/ }).first();
   await expect(conflict).toBeVisible();
+  await conflict.getByRole("button", { name: /Conflicting statements \(color\)/ }).click();   // findings are collapsed until opened
   await expect(conflict.getByRole("button", { name: "Reject" })).toBeDisabled();
   await conflict.getByLabel("Reviewer notes").fill("Checked both passages against the originals.");
   await conflict.getByRole("button", { name: "Verify", exact: true }).click();
   await expect(conflict.getByText("Investigator-verified")).toBeVisible();
 
   // document comparison shows both passages side by side
-  await page.getByRole("link", { name: "Document Intelligence" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Document Intelligence" }).click();
   await expect(page.getByText(/white van was parked beside the loading dock gate/).first()).toBeVisible();
   await expect(page.getByText(/blue van was parked beside the loading dock gate/).first()).toBeVisible();
   await expect(page.getByText(/blue ≠ white|white ≠ blue/)).toBeVisible();
 
   // assistant: cited answer, and an honest refusal when evidence is insufficient
-  await page.getByRole("link", { name: "AI Case Assistant" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "AI Case Assistant" }).click();
   // wait for the page itself: the context panel has an identical input that is present before navigation finishes
   await expect(page.getByRole("heading", { name: "AI Case Assistant", level: 1 })).toBeVisible();
   const box = page.getByRole("main").getByLabel("Ask about this case").first();
@@ -158,10 +170,10 @@ test("administrator has no implicit access to case evidence", async ({ page }) =
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
   await expect(page.getByText("You are not a member of any active case.")).toBeVisible();
-  await page.getByRole("link", { name: "System Administration" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "System Administration" }).click();
   await expect(page.getByText("Model management")).toBeVisible();
   await expect(page.getByText("yolox-tiny-coco")).toBeVisible();
-  await page.getByRole("link", { name: "Audit Logs" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Audit Logs" }).click();
   await page.getByRole("button", { name: "Verify hash chain" }).click();
   await expect(page.getByRole("status")).toContainText(/Audit chain intact/);
 });
