@@ -150,7 +150,9 @@ def generate_findings(db: Session, case_id: str, cross_image: dict | None = None
             cits = [{"evidence_id": eid, "quote": "", "locator": {"record": "evidence"}, "method": a.method} for eid in a.evidence_ids if eid in evs]
         cat = {"missing_referenced_file": "missing_evidence", "missing_attachment": "missing_evidence",
                "inventory_item_not_uploaded": "missing_evidence",
-               "shared_source_dependency": "source_dependency"}.get(a.category, "data_quality_anomaly")
+               "shared_source_dependency": "source_dependency",
+               **{k: "record_pattern" for k in ("amounts_just_below_limit", "duplicate_record_identifier", "shared_account", "shared_phone",
+                                                "creator_also_approver", "calls_before_entries", "document_record_mismatch")}}.get(a.category, "data_quality_anomaly")
         put(fp=fingerprint("anomaly", a.fingerprint), source_type="anomaly", source_id=a.id,
             title=("Shared source dependency: " if cat == "source_dependency" else "") + a.description[:200],
             description=f"{a.description} Reason flagged: {a.reason}. Data-quality severity: {a.data_quality_severity}.",

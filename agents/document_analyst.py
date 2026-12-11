@@ -4,6 +4,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from agents.common import add_passage, observe
+from engines.documents import email as em
 from engines.documents import extract as dx
 from engines.documents import parse as dp
 from engines.metadata.extract import docx_metadata, pdf_metadata
@@ -40,12 +41,22 @@ def process_document(db: Session, vault: Vault, ev: Evidence, job_id: str | None
                             page_number=page.number, text=page.text, extraction_method=page.method, tables=page.tables))
         ocr_pages += page.method.startswith("ocr")
         structured = ev.detected_type in ("csv", "xlsx")
+        mail = em.parse(page.text) if page.number == 1 and ev.detected_type in ("txt", "md", "eml") else None
+        if mail is not None:
+            db.add(EvidenceMetadata(org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, source="email", data={
+                "from": list(mail.sender), "to": [list(x) for x in mail.recipients], "cc": [list(x) for x in mail.cc],
+                "subject": mail.subject, "date_raw": mail.date_raw, "date_iso": mail.date_iso}))
+            observe(db, ev, kind="email_message", classification="extracted_metadata", method="email-header-parser-v1",
+                    text=f"E-mail from {mail.sender[0] or mail.sender[1]} to {', '.join(n or a for n, a in mail.recipients) or 'unknown'}"
+                         f"{': ' + mail.subject if mail.subject else ''} ({mail.date_raw or 'no date header'}).",
+                    data={"quoted_blocks": len(mail.quoted_spans)})
         units = ([(None, None, ln) for ln in page.text.split("\n") if ln.strip()] if structured
                  else dp.split_passages(page.text))
         for start, end, text in units:
             add_passage(db, ev, text, source_kind="document", method=page.method, ordinal=ordinal, page_number=page.number,
                         char_start=start, char_end=end,
-                        locator={"page": page.number, **({"row_record": True} if structured else {})})
+                        locator={"page": page.number, **({"row_record": True} if structured else {}),
+                                 **({"email_part": em.part_of(mail, start, end)} if mail is not None else {})})
             ordinal += 1
             n_passages += 1
     observe(db, ev, kind="document_profile", method="rule-classifier-v1+pymupdf/python-docx",

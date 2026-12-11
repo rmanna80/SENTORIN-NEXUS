@@ -33,7 +33,8 @@ from nexus_core.models import (
 
 METHOD = "graph-build-v1"
 ENTITY_NODE_TYPES = {"location": "location", "organization": "organization", "identifier": "identifier",
-                     "coordinate": "location", "date": "date"}
+                     "coordinate": "location", "date": "date",
+                     "person": "person", "phone": "phone", "email_address": "email_address", "account": "account"}
 WEAK_TYPES = {"object_label", "date", "case"}
 
 

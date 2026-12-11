@@ -17,3 +17,4 @@ node_modules/
 .DS_Store
 *.tsbuildinfo
 evaluations/results/benchmark_partial.json
+/datasets/synthetic/generated_fraud/

@@ -1,6 +1,6 @@
 {
  "suite": "lantern_quay",
- "run_at": "20261207T050553Z",
+ "run_at": "20261211T162753Z",
  "model_versions": {
   "object_detection": "YOLOX 0.1.1rc0 tiny / sha256:427cc366d34e",
   "scene_text_ocr": "PP-OCRv3 det+rec (rapidocr-onnxruntime 1.2.3)",
@@ -143,7 +143,7 @@
    "hit_at_1": 1.0,
    "hit_at_5": 1.0,
    "mrr": 1.0,
-   "median_latency_ms": 1.6
+   "median_latency_ms": 1.2
   },
   "assistant": {
    "answerable_questions": 4,
@@ -157,14 +157,14 @@
    "mode": "extractive (no language model enabled)"
   },
   "findings": {
-   "total": 26,
-   "citations": 50,
-   "citations_valid_on_recheck": 50,
+   "total": 28,
+   "citations": 52,
+   "citations_valid_on_recheck": 52,
    "findings_without_citation": 0,
    "by_category": {
     "contradiction": 5,
     "cross_image": 7,
-    "data_quality_anomaly": 7,
+    "data_quality_anomaly": 9,
     "missing_evidence": 3,
     "source_dependency": 2,
     "timeline_discrepancy": 2
@@ -281,24 +281,24 @@
    },
    "citation_accuracy": {
     "value": 1.0,
-    "n": 50,
+    "n": 52,
     "note": "automatic re-check that each cited source exists and contains the quote; not a human judgement of support"
    },
    "unsupported_claim_rate": {
     "value": 0.0,
-    "n": 35,
+    "n": 37,
     "note": "findings plus assistant statements with no evidence reference; extractive mode, no language model"
    },
    "time_to_verified_finding": {
     "value": null,
-    "note": "not measurable without investigators: no person reviewed findings in this automated run. Recorded per case from real review actions (GET /api/v1/metrics?case_id=). Machine time from upload to reviewable findings in this run: 251.8 s"
+    "note": "not measurable without investigators: no person reviewed findings in this automated run. Recorded per case from real review actions (GET /api/v1/metrics?case_id=). Machine time from upload to reviewable findings in this run: 214.8 s"
    },
    "evidence_review_coverage": {
     "value": 1.0,
     "n": 88,
     "by_status": {
-     "requires_review": 8,
-     "completed": 80
+     "completed": 80,
+     "requires_review": 8
     }
    },
    "source_dependency_accuracy": {
@@ -320,54 +320,54 @@
    "model_latency_ms": {
     "object_detection:yolox-tiny-coco": {
      "n": 59,
-     "median": 326,
-     "p95": 400
+     "median": 300,
+     "p95": 385
     },
     "ocr:pp-ocrv3": {
      "n": 59,
-     "median": 4842,
-     "p95": 5321
+     "median": 3997,
+     "p95": 4777
     },
     "speech_to_text:whisper-onnx": {
      "n": 7,
-     "median": 362,
-     "p95": 561
+     "median": 336,
+     "p95": 402
     }
    },
    "evidence_processing_seconds": {
     "audio": {
      "n": 5,
-     "median": 0.53,
-     "max": 1.38
+     "median": 0.49,
+     "max": 1.66
     },
     "data": {
      "n": 4,
-     "median": 0.04,
-     "max": 0.11
+     "median": 0.03,
+     "max": 0.09
     },
     "document": {
      "n": 25,
-     "median": 0.02,
-     "max": 0.48
+     "median": 0.01,
+     "max": 0.41
     },
     "image": {
      "n": 49,
-     "median": 5.42,
-     "max": 6.16
+     "median": 4.53,
+     "max": 5.95
     },
     "video": {
      "n": 5,
-     "median": 1.16,
-     "max": 2.58
+     "median": 0.96,
+     "max": 1.78
     }
    },
-   "ingest_and_process_seconds": 241.2,
-   "comprehensive_analysis_seconds": 10.6,
-   "peak_rss_mb": 979.0,
+   "ingest_and_process_seconds": 208.1,
+   "comprehensive_analysis_seconds": 6.7,
+   "peak_rss_mb": 989.0,
    "gpu_utilization": "no GPU present",
    "hardware": {
     "cpu_count": 2,
-    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
     "python": "3.13.18"
    }
   }

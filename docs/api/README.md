@@ -45,6 +45,8 @@ and every case route returns 404 to non-members.
 | POST | `/api/v1/chat` | Chat |
 | GET | `/api/v1/command-center` | Command Center |
 | GET | `/api/v1/contradictions` | Contradictions |
+| GET | `/api/v1/entities` | Entities  |
+| GET | `/api/v1/entities/detail` | Entity Detail  |
 | GET | `/api/v1/evidence` | List Evidence |
 | POST | `/api/v1/evidence/compare` | Compare |
 | POST | `/api/v1/evidence/upload` | Upload |
@@ -85,6 +87,7 @@ and every case route returns 404 to non-members.
 | GET | `/api/v1/models` | Models |
 | GET | `/api/v1/observations` | Observations |
 | GET | `/api/v1/organizations` | Organizations |
+| GET | `/api/v1/records` | Records  |
 | GET | `/api/v1/reports` | List Reports |
 | POST | `/api/v1/reports` | Create |
 | GET | `/api/v1/reports/types` | Types |

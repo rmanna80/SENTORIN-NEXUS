@@ -213,11 +213,15 @@ def cross_image_analysis(db: Session, vault: Vault, case_id: str, *, max_pairs: 
             cache[e.id] = va.load_rgb(vault.get(e.storage_key))
         return cache[e.id]
 
+    text_boxes: dict[str, list] = {}
+    for rg in db.execute(select(ImageRegion).where(ImageRegion.case_id == case_id, ImageRegion.kind == "ocr", ImageRegion.frame_id.is_(None))).scalars():
+        text_boxes.setdefault(rg.evidence_id, []).append((rg.x, rg.y, rg.w, rg.h))
     results = []
     for _, a, b in scored[:max_pairs]:
         if heartbeat:
             heartbeat()
-        cmp = va.compare_pair(img(a), img(b), ph[a.id], ph[b.id], desc[a.id], desc[b.id])
+        cmp = va.compare_pair(img(a), img(b), ph[a.id], ph[b.id], desc[a.id], desc[b.id],
+                              text_a=text_boxes.get(a.id), text_b=text_boxes.get(b.id))
         if cmp.relation != "none":
             results.append({"a": a.id, "b": b.id, "a_number": a.evidence_number, "b_number": b.evidence_number,
                             "relation": cmp.relation, "phash_distance": cmp.phash_distance,
@@ -228,7 +232,7 @@ def cross_image_analysis(db: Session, vault: Vault, case_id: str, *, max_pairs: 
     text_links = shared_text(db, case_id)
     return {"images": len(evs), "candidate_pairs": len(scored), "pairs_compared": min(len(scored), max_pairs),
             "pairs_not_compared": max(0, len(scored) - max_pairs), "relations": results, "shared_text": text_links,
-            "method": "phash+descriptor prefilter -> ORB/RANSAC homography -> aligned difference"}
+            "method": "phash+descriptor prefilter -> ORB/RANSAC homography outside text areas -> aligned difference"}
 
 
 def shared_text(db: Session, case_id: str) -> list[dict]:

@@ -7,19 +7,23 @@ import { fmtTime } from "@/lib/format";
 import { can, useAuth, useUi } from "@/lib/store";
 import { Badge, ClassBadge, Empty, ErrorNote, Loading, Panel } from "@/components/ui";
 
-const KINDS: [string, string][] = [["reported_event", "Reported events"], ["document_date", "Document dates"], ["capture_time", "Camera capture times"], ["file_time", "File/container times"], ["evidence_acquisition", "Acquisition and upload"]];
+const KINDS: [string, string][] = [["reported_event", "Reported events"], ["message_sent", "E-mails sent"], ["record_entry", "Record entries (payments, calls, messages)"], ["document_date", "Document dates"], ["capture_time", "Camera capture times"], ["file_time", "File/container times"], ["evidence_acquisition", "Acquisition and upload"]];
 
 export default function TimelinePage() {
   const { caseId } = useParams<{ caseId: string }>();
   const user = useAuth((s) => s.user);
   const open = useUi((s) => s.openSource);
   const qc = useQueryClient();
-  const [kinds, setKinds] = useState<string[]>(["reported_event", "capture_time", "file_time"]);
+  const [kinds, setKinds] = useState<string[]>(["reported_event", "message_sent", "capture_time", "file_time"]);
   const [tz, setTz] = useState("");
   const [error, setError] = useState<unknown>(null);
   const q = useQuery({ queryKey: ["timeline", caseId], queryFn: () => api("/timelines", { params: { case_id: caseId } }) });
-  const events = useMemo(() => (q.data?.events || []).filter((e: any) => kinds.includes(e.kind)), [q.data, kinds]);
-  const placed = events.filter((e: any) => e.start_utc);
+  const [term, setTerm] = useState("");
+  const [limit, setLimit] = useState(300);
+  const all = useMemo(() => (q.data?.events || []).filter((e: any) => kinds.includes(e.kind) && (!term || `${e.title} ${e.evidence_number}`.toLowerCase().includes(term.toLowerCase()))), [q.data, kinds, term]);
+  const counts = useMemo(() => { const c: Record<string, number> = {}; for (const e of q.data?.events || []) c[e.kind] = (c[e.kind] || 0) + 1; return c; }, [q.data]);
+  const events = useMemo(() => all.slice(0, limit), [all, limit]);
+  const placed = all.filter((e: any) => e.start_utc);
   const gapAfter: Record<string, any> = Object.fromEntries((q.data?.gaps || []).map((g: any) => [g.before_event_id, g]));
   const conflictIds = new Set((q.data?.conflicts || []).flatMap((c: any) => c.event_ids));
   async function rebuild() {
@@ -38,7 +42,7 @@ export default function TimelinePage() {
       {!q.data?.built ? <Empty>The timeline has not been built yet. Run case analysis or rebuild the timeline.</Empty> : (
         <>
           <p className="text-[12px] text-slate-500">{q.data.note} Times without a stated zone are interpreted in <span className="mono">{q.data.params.timezone_assumed}</span>; all values below are UTC and each event keeps its original text.</p>
-          <div className="flex flex-wrap gap-3">{KINDS.map(([k, label]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={kinds.includes(k)} onChange={(e) => setKinds(e.target.checked ? [...kinds, k] : kinds.filter((x) => x !== k))} />{label}</label>)}</div>
+          <div className="flex flex-wrap gap-3">{KINDS.map(([k, label]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={kinds.includes(k)} onChange={(e) => setKinds(e.target.checked ? [...kinds, k] : kinds.filter((x) => x !== k))} />{label}{counts[k] ? <span className="text-slate-500 mono text-[12px]">{counts[k]}</span> : null}</label>)}</div>
           {span && span[1] > span[0] && (
             <Panel title="Distribution over time">
               <div className="relative h-10 mx-3 my-3 border-b border-line" role="img" aria-label="Event positions between the first and last placed event">
@@ -51,7 +55,7 @@ export default function TimelinePage() {
           {q.data.conflicts.length > 0 && <Panel title={`Contradictory time records (${q.data.conflicts.length})`}>{q.data.conflicts.map((c: any, i: number) => (
             <div key={i} className="px-3 py-2 border-b border-line/60"><Badge value="contradicted_claim" label={c.type.replace(/_/g, " ")} /> <span className="text-slate-200">{c.description}</span>
               <div className="text-[12px] text-slate-500">Possible benign explanations: {(c.benign_explanations || []).join("; ")}</div></div>))}</Panel>}
-          <Panel title={`Events (${events.length})`}>
+          <Panel title={`Events (${all.length})`} actions={<input className="input w-56" placeholder="Filter events" aria-label="Filter events" value={term} onChange={(e) => setTerm(e.target.value)} />}>
             {!events.length ? <Empty>No events of the selected kinds.</Empty> : (
               <table className="w-full"><thead><tr><th className="th">UTC</th><th className="th">Precision</th><th className="th">Classification</th><th className="th">Source</th><th className="th">Original value</th><th className="th">Text / uncertainty</th></tr></thead>
                 <tbody>{events.map((e: any) => (
@@ -63,6 +67,7 @@ export default function TimelinePage() {
                     </tr>
                     {gapAfter[e.id] && <tr key={e.id + "gap"}><td colSpan={6} className="td bg-amber-950/20 text-amber-200/90 text-center">Unaccounted interval: {gapAfter[e.id].minutes} minutes with no documented event. Nothing is inferred to fill it.</td></tr>}
                   </>))}</tbody></table>)}
+            {all.length > events.length && <div className="p-3 text-center"><button className="btn" onClick={() => setLimit(limit + 500)}>Show more ({all.length - events.length} not shown)</button></div>}
           </Panel>
           {q.data.unplaced.length > 0 && <Panel title={`Time expressions not placed on the timeline (${q.data.unplaced.length})`}>
             <table className="w-full"><tbody>{q.data.unplaced.slice(0, 200).map((u: any, i: number) => (

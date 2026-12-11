@@ -13,6 +13,7 @@ import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from agents import records_analyst
 from engines.anomalies import stats
 from engines.reasoning import contradictions as cx
 from engines.reasoning import dependencies
@@ -43,7 +44,10 @@ def detect_contradictions(db: Session, case_id: str) -> dict:
     evs = {e.id: e for e in db.execute(select(Evidence).where(Evidence.case_id == case_id, Evidence.status.in_(ACTIVE))).scalars()}
     rows = db.execute(select(DocumentPassage).where(
         DocumentPassage.case_id == case_id, DocumentPassage.source_kind.in_(("document", "transcript")))).scalars().all()
-    rows = [p for p in rows if p.evidence_id in evs and not (p.locator or {}).get("row_record")]
+    # Table rows are compared by the record checks; e-mail headers and quoted earlier messages are not statements
+    # by the author of the message, so comparing them produces false conflicts.
+    rows = [p for p in rows if p.evidence_id in evs and not (p.locator or {}).get("row_record")
+            and (p.locator or {}).get("email_part") not in ("header", "quoted")]
     sents = cx.sentences_from_passages([(p.id, p.evidence_id, p.text) for p in rows])
     skipped = max(0, len(sents) - MAX_SENTENCES)
     sents = sents[:MAX_SENTENCES]
@@ -101,7 +105,9 @@ def source_groups(db: Session, case_id: str, all_evs=None, passages=None) -> lis
     # Written records only. Text read from photographs, video frames and transcripts repeats labels, signage and
     # captions for reasons that have nothing to do with who relied on whom.
     written = {e.id for e in by_id.values() if e.kind in ("document", "data")}
-    res = dependencies.analyse([(p.id, p.evidence_id, p.text) for p in passages.values() if p.evidence_id in written],
+    # A reply that quotes an earlier message is visibly a quotation, not a hidden copy; headers are form, not content.
+    res = dependencies.analyse([(p.id, p.evidence_id, p.text) for p in passages.values() if p.evidence_id in written
+                                and (p.locator or {}).get("email_part") not in ("header", "quoted") and not (p.locator or {}).get("row_record")],
                                {i: (by_id[i].evidence_number, by_id[i].original_filename) for i in written})
     parent: dict[str, str] = {}
 
@@ -278,6 +284,7 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
                  uncertainty="matching is by exact file name", verify="Confirm with the evidence custodian whether the inventory should include these items.")
 
     # --- tabular statistics --------------------------------------------------------
+    row_passage = records_analyst._row_passages(passages.values())
     for eid, tables in tables_by_ev.items():
         if eid not in evs:
             continue
@@ -290,7 +297,8 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
                          severity="medium" if o["far_out"] else "low", method="modified-z(MAD)>3.5 AND Tukey-IQR(1.5)",
                          description=f"{evs[eid].evidence_number}: value {o['value']:g} in column '{col}' (row {o['row'] + 1}) is unusual relative to the column (median {o['median']:g}).",
                          reason=f"modified z-score {o['modified_z']} and outside IQR fence {o['iqr_fence']}", evidence_ids=[eid],
-                         locators=[{"evidence_id": eid, "page": t["page"], "row": o["row"] + 1, "column": col, "quote": "; ".join(row)}],
+                         locators=[{"evidence_id": eid, "passage_id": rp.id, "quote": rp.text[:500]} if (rp := row_passage.get((f"{eid}#{t['page']}", o["row"] + 1)))
+                                   else {"evidence_id": eid, "page": t["page"], "row": o["row"] + 1, "column": col, "quote": "; ".join(row)}],
                          benign=["a legitimate but unusual value", "data-entry or unit error", "a different kind of record mixed into the column"],
                          uncertainty=f"based on {len(vals)} values; small samples make outlier tests unreliable",
                          verify="Check the value against the source record; confirm units and whether the row belongs in this table.")
@@ -391,6 +399,12 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
                  reason="original-capture and last-modified EXIF fields differ", locators=[{"evidence_id": e.id, "metadata": "exif"}],
                  benign=["file saved, rotated or exported after capture", "time-zone conversion by software"],
                  uncertainty="both values come from device or software clocks", verify="Establish how the file was exported from the device.")
+
+    # --- structured records: ledgers, call logs, message exports ------------------
+    for rc in records_analyst.record_checks(db, case_id, evs, list(passages.values())):
+        _add(found, case=case, category=rc["category"], key=rc["key"], severity=rc["severity"], method=rc["method"],
+             evidence_ids=rc["evidence_ids"], locators=rc["locators"], description=rc["description"], reason=rc["reason"],
+             benign=rc["benign"], uncertainty=rc["uncertainty"], verify=rc["verify"])
 
     # --- source dependency: repetition is not corroboration ----------------------
     for g in source_groups(db, case_id, all_evs, passages):

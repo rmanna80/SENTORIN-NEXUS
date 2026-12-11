@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from engines.documents.extract import extract_entities, injection_markers
 from engines.retrieval.search import index_passage
+from nexus_core.config import get_settings
 from nexus_core.models import (
     DocumentPassage,
     Evidence,
@@ -66,7 +67,7 @@ def add_passage(db: Session, ev: Evidence, text: str, *, source_kind: str, metho
     db.add(p)
     db.flush()
     index_passage(db, p)
-    for e in extract_entities(text, month_first):
+    for e in extract_entities(text, month_first, persons=get_settings().person_index):
         db.add(ExtractedEntity(org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, passage_id=p.id, type=e.type,
                                value=e.value[:500], normalized=e.normalized[:500], char_start=e.start, char_end=e.end,
                                method="pattern-rules-v1"))

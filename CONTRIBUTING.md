@@ -4,7 +4,7 @@
 
 1. **Evidence first.** Any factual output must carry a citation that `agents/verification_analyst.py` accepts. If it cannot, it is not shown.
 2. **Facts and inferences stay separate.** Use the classification vocabulary in `nexus_core/models.py::CLASSIFICATIONS`.
-3. **No analysis of people.** No person entities, biometric features, tracking, propensity or deception scoring, or arrest recommendations.
+3. **No analysis of people.** No biometric features, tracking, propensity or deception scoring, or arrest recommendations. Names of people are indexed only behind `NEXUS_PERSON_INDEX` (off by default) and never scored, ranked or profiled. Results describe records, never a person's conduct.
 4. **Originals are immutable.** Only `nexus_core.storage.Vault` touches evidence bytes; every transformation is a derived artifact with a custody entry.
 5. **Local by default.** No new outbound network call without an explicit, documented, disabled-by-default control.
 6. **No fake functionality.** No hard-coded results, placeholder numbers or UI controls that do nothing. If something is not reliable, disable it and document why.

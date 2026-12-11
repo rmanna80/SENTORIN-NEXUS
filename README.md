@@ -21,6 +21,11 @@ It does not replace it, and it does not decide anything about people.
   speech-to-text, video keyframes; all on the machine, CPU-only, no outbound connections.
 * **Cross-evidence intelligence** - contradictions between statements, timeline conflicts and gaps, missing attachments and
   inventory mismatches, statistical outliers, photographs of the same scene, shared markings, an evidence graph and map.
+* **Records and ledgers** - spreadsheets of payments, calls and messages are read as tables. Cited findings for amounts
+  bunched just under a limit, an identifier recorded twice, one account or telephone number under two names, a record's
+  creator approving its entries, calls that repeatedly precede entries, and a document that disagrees with the record.
+* **Identifier index** - every telephone number, e-mail address, account, organisation and reference number in the
+  evidence, with each passage that mentions it and what is mentioned alongside. Names of people only if switched on.
 * **Source dependency** - documents that share sentences word for word, are copies, or say they rely on one another are
   grouped, so repetition is not mistaken for corroboration.
 * **Quality metrics** - coverage, citation accuracy, unsupported claims, reviewer acceptance and time to verification per case;
@@ -64,21 +69,24 @@ Full instructions, Docker Compose, air-gapped installation, backup and restore: 
 
 ## Verified state
 
-Run in the development environment (2 CPU cores, no GPU); backend suites on 2026-12-07/08, browser tests on 2026-12-08:
+Run in the development environment (2 CPU cores, no GPU) on 2026-12-11:
 
 | Check | Result |
 |---|---|
-| `pytest` (SQLite) | 117 passed |
-| `pytest` (PostgreSQL 16) | 113 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
-| Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 2 passed |
+| `pytest` (SQLite) | 125 passed |
+| `pytest` (PostgreSQL 16) | 121 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
+| Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 3 passed |
 | Web: `eslint`, `tsc`, `vitest` (8), `next build` | clean |
 | `ruff`, `mypy` (`nexus_core`, `security` only), `bandit` (medium and above) | clean |
-| `npm audit`; `pip-audit` on declared dependencies | 0 known vulnerabilities (one package could not be audited - see status) |
+| `npm audit`; `pip-audit` on declared dependencies | 0 known vulnerabilities on 2026-12-08 (one package could not be audited - see status); not re-run for 0.5.0, which changed no dependencies |
 | Docker build / Compose | **not run** |
 
 Evaluation on the fictional case (small samples; baselines, not field accuracy - [`docs/architecture/models.md`](docs/architecture/models.md)):
 contradictions precision 1.0 / recall 0.83, cross-image links 1.0 / 1.0, missing evidence 4 of 4 with no false positives,
-44 of 44 text labels read, all 50 finding citations valid, source dependency 11 of 11 document pairs, 4 of 4 correct abstentions, speech word error rate 0.185 on synthetic speech.
+44 of 44 text labels read, all 52 finding citations valid, source dependency 11 of 11 document pairs, 4 of 4 correct abstentions, speech word error rate 0.185 on synthetic speech.
+
+Second fictional case, records-heavy (98 files, about 2,000 passages; `python -m evaluations.run_records`): 11 of 13 planted items reported, 6 findings that were not planted (listed in
+[`docs/PRODUCT_REVIEW_2026-12.md`](docs/PRODUCT_REVIEW_2026-12.md)), no false same-scene photo links. The checks were written after this case exposed their absence, so this is a regression baseline only.
 
 ## Documentation
 

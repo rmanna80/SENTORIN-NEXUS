@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0 - 2026-12-11
+
+From a second, larger fictional case, a walk through the product as different investigators, and a review of
+comparable products (`docs/PRODUCT_REVIEW_2026-12.md`).
+
+* **Structured records** (`engines/records/tables.py`, `agents/records_analyst.py`): ledgers, call logs and message
+  exports are read as tables. Cited findings in a new `record_pattern` category: amounts bunched just below a limit
+  (round, or stated in a case document), an identifier recorded twice, one account or telephone number under two
+  names, a record's creator approving its entries, calls repeatedly preceding entries, and a document whose total or
+  date disagrees with the record. New *Records & Ledgers* screen and `GET /api/v1/records`.
+* **Identifier Index** (`agents/entity_index.py`, `GET /api/v1/entities`): telephone numbers, e-mail addresses,
+  accounts, organisations and reference numbers, each with every passage that mentions it and what is mentioned
+  alongside. Names of people only with `NEXUS_PERSON_INDEX=true` (**off by default**; ADR-13 amended).
+* **E-mail** (`engines/documents/email.py`): headers become metadata and one timeline entry; quoted replies are no
+  longer compared as statements or counted as a second source.
+* **Timeline**: table rows (`record_entry`) and e-mails (`message_sent`) are separate kinds with readable titles and
+  create no "unaccounted gaps"; the screen has per-kind counts, a filter and paging.
+* **Photographs**: areas where text was read are excluded from scene matching (identical captions or camera
+  overlays no longer link unrelated photos).
+* Fixed: a statistical outlier in a table was detected but then rejected by citation verification.
+* Second evaluation: `python -m evaluations.run_records` (case generator `datasets/synthetic/case_fraud.py`).
+
 ## 0.4.0 - 2026-12-08
 
 Interface redesign. No analysis behaviour changed.

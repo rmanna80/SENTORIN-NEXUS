@@ -19,6 +19,18 @@ security assessment, and makes no compliance claim (including CJIS). Read this b
 
 ## Analysis engines
 
+### Records, e-mail and the identifier index (added in 0.5.0)
+
+* **Column meanings are guessed from column names.** A column called `x7` is ignored; a column called `date` holding something else is dropped only if most values fail to parse. The *Records & Ledgers* screen shows how each column was read: check it.
+* **The record checks use fixed thresholds** chosen on two fictional cases written by the same author as the checks. They will miss patterns that fall outside them (three payments under a limit instead of four; calls two hours before a payment) and can report ordinary business (a fixed monthly fee just under a round number).
+* **Only CSV and XLSX tables** are analysed as records. Tables inside PDFs, scanned statements and database exports are not.
+* **A person's statement is not compared with records.** "I never called her" next to a call log showing the calls is not reported. Statements are compared only with other statements.
+* **E-mail** is recognised only as plain text beginning with From/To/Date/Subject lines. `.eml` attachments, `.mbox`, `.pst`, HTML mail and threading across files are not handled. Quoted text is recognised by `>` prefixes and "On ... wrote:" lines only.
+* **Telephone numbers** are matched in North American and simple local formats; numbers written with spaces only, or international formats, may be missed. Two different people can share a number: the index lists text, it does not resolve identity.
+* **Names of people (when switched on)** are found by pattern, not by a trained model: people introduced without a title, a speech verb, an e-mail header or a person-type column are missed; different spellings of one name are separate entries; two people with the same name are one entry.
+* **The identifier index is computed on each request** from stored passages. It was measured on a 2,000-passage case only.
+* **Excluding text areas from photo matching** depends on OCR having found the text. Text the OCR missed can still cause a false same-scene candidate.
+
 * **Object detection** - YOLOX-tiny, 80 COCO categories, chosen because it runs on a CPU. It does not know weapons other than
   knife/scissors, documents, tools, drugs, licence plates or anything forensic. On the synthetic set only 2 images contain real
   objects, so its recall figure is from n=2 and it produced one false label on a blurred image. Treat labels as hints.

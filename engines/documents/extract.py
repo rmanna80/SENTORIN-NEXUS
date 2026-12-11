@@ -1,6 +1,7 @@
 """Structured information extraction from text (deterministic patterns).
 
-Deliberately absent: person-name recognition and any person-centric profiling.
+Deliberately absent: any person-centric profiling. Names of people are recognised only when the deployment
+switches the person index on (NEXUS_PERSON_INDEX); telephone numbers, e-mail addresses and accounts always are.
 The platform organises *evidence*; people appear only inside quoted source text."""
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
+from engines.documents import people
 from engines.documents.parse import split_sentences
 from engines.timeline.temporal import extract_mentions
 
@@ -33,7 +35,7 @@ RE_SERIAL = re.compile(r"\b(?:S/?N|Serial(?:\s+(?:No\.?|Number))?|VIN|IMEI|Plate
 RE_CODE = re.compile(r"\b(?=[A-Z0-9\-]*\d)(?=[A-Z0-9\-]*[A-Z])[A-Z0-9]{2,}(?:-[A-Z0-9]+)+\b")
 
 
-def extract_entities(text: str, month_first: bool = True) -> list[Entity]:
+def extract_entities(text: str, month_first: bool = True, persons: bool = False) -> list[Entity]:
     ents: list[Entity] = []
     for m in extract_mentions(text, month_first):
         ents.append(Entity(m.kind if m.kind != "relative" else "relative_time", m.text, m.normalized, m.start, m.end))
@@ -67,6 +69,12 @@ def extract_entities(text: str, month_first: bool = True) -> list[Entity]:
     for m in RE_CODE.finditer(text):
         if not any(m.start() < b and a < m.end() for a, b in seen_ids) and not re.fullmatch(r"EV-\d+", m[0]) and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", m[0]):
             ents.append(Entity("identifier", m[0], m[0].upper(), m.start(), m.end()))
+    for h in people.find(text):
+        if h.kind == "person" and not persons:
+            continue      # names of people are not extracted unless the deployment has switched the index on
+        if h.kind == "account":     # the same characters are also picked up as a generic identifier; keep the specific reading
+            ents = [e for e in ents if not (e.type == "identifier" and e.start < h.end and h.start < e.end)]
+        ents.append(Entity(h.kind, h.text, h.key, h.start, h.end))
     ents.sort(key=lambda e: (e.start, e.type))
     return ents
 

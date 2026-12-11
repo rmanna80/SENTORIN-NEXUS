@@ -208,9 +208,20 @@ class PairComparison:
     notes: list[str]
 
 
-def _orb(gray: np.ndarray):
+def _orb(gray: np.ndarray, text_boxes: list[tuple[int, int, int, int]] | None = None, scale: float = 1.0):
+    """Keypoints and descriptors. Areas where text was read are excluded: printed characters match each other
+    wherever they appear (a caption, a camera's burned-in date, a label format), which says nothing about the scene.
+    Shared text is reported separately, as shared text."""
+    mask = None
+    if text_boxes:
+        mask = np.full(gray.shape, 255, np.uint8)
+        for x, y, w, h in text_boxes:
+            pad = int(0.35 * h) + 6
+            cv2.rectangle(mask, (int((x - pad) * scale), int((y - pad) * scale)), (int((x + w + pad) * scale), int((y + h + pad) * scale)), 0, -1)
+        if cv2.countNonZero(mask) < 0.4 * mask.size:
+            mask = None      # mostly text (a photographed page): masking would leave nothing to compare
     orb = cv2.ORB_create(nfeatures=1500)
-    return orb.detectAndCompute(gray, None)
+    return orb.detectAndCompute(gray, mask)
 
 
 def _gray(im: Image.Image, side: int = 900) -> tuple[np.ndarray, float]:
@@ -222,7 +233,7 @@ def _gray(im: Image.Image, side: int = 900) -> tuple[np.ndarray, float]:
 
 
 def compare_pair(a: Image.Image, b: Image.Image, ha: str, hb: str, da: np.ndarray, db: np.ndarray,
-                 want_diff: bool = True) -> PairComparison:
+                 want_diff: bool = True, text_a: list | None = None, text_b: list | None = None) -> PairComparison:
     dist = hamming(ha, hb)
     cos = float(np.dot(da, db))
     notes: list[str] = []
@@ -230,8 +241,8 @@ def compare_pair(a: Image.Image, b: Image.Image, ha: str, hb: str, da: np.ndarra
     inliers_spread_ok = True
     ga, sa = _gray(a)
     gb, sb = _gray(b)
-    ka, fa = _orb(ga)
-    kb, fb = _orb(gb)
+    ka, fa = _orb(ga, text_a, sa)
+    kb, fb = _orb(gb, text_b, sb)
     if fa is not None and fb is not None and len(ka) >= 12 and len(kb) >= 12:
         matches = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(fa, fb, k=2)
         good = [m for m, n in (p for p in matches if len(p) == 2) if m.distance < 0.75 * n.distance]

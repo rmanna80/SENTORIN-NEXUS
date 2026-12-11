@@ -316,6 +316,38 @@ def case_what_if(body: WhatIfIn, user: User = Depends(current_user), db: Session
     return case_model.what_if(db, case.id, body.exclude_evidence_ids, body.distrust_time_evidence_ids)
 
 
+# ----------------------------------------------------------------------------- people, identifiers, records
+
+@router.get("/entities")
+def entities_(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Index of names, numbers, addresses and accounts found in the case's evidence. Alphabetical; no scoring of anyone."""
+    from agents import entity_index
+
+    case = case_for(db, user, case_id, "evidence.read")
+    return entity_index.index(db, case.id)
+
+
+@router.get("/entities/detail")
+def entity_detail_(case_id: str, kind: str, key: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from agents import entity_index
+
+    case = case_for(db, user, case_id, "evidence.read")
+    out = entity_index.detail(db, case.id, kind, key)
+    if out is None:
+        raise HTTPException(404, "Not found in this case")
+    return out
+
+
+@router.get("/records")
+def records_(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Plain summaries of the tables in the case (ledgers, call logs, message exports): how each column was read, totals, busiest pairs."""
+    from agents import records_analyst
+
+    case = case_for(db, user, case_id, "evidence.read")
+    return {"tables": records_analyst.summaries(db, case.id),
+            "note": "Column meanings are inferred from column names. Check how each column was read before relying on a total."}
+
+
 # ----------------------------------------------------------------------------- timeline
 
 @router.get("/timelines")

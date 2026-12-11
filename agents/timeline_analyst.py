@@ -24,6 +24,9 @@ METHOD = "timeline-rules-v1"
 _HEADER = re.compile(r"^\s*(date|dated|report date|date of report|date/time of report|prepared on|printed|generated|filed)\b", re.I)
 
 
+_ROW_PREFIX = re.compile(r"^row (\d+): ")
+
+
 def interval_end(start: datetime | None, precision: str) -> datetime | None:
     """A source that gives only a day (or hour, or month) establishes an interval, not a moment.
 
@@ -64,6 +67,10 @@ def build_timeline(db: Session, case_id: str, tz_name: str | None = None) -> Tim
     events: list[Event] = []
 
     # --- reported events from text ------------------------------------------------
+    from agents import records_analyst
+    from engines.records import tables as rt
+
+    row_titles = {(t.ref, n): rt.row_title(t, r) for t in records_analyst.load_tables(db, case_id, evs) for n, r in enumerate(t.rows, start=1)}
     passages = db.execute(select(DocumentPassage).where(
         DocumentPassage.case_id == case_id, DocumentPassage.source_kind.in_(("document", "transcript")))
         .order_by(DocumentPassage.evidence_id, DocumentPassage.page_number, DocumentPassage.ordinal)).scalars().all()
@@ -72,9 +79,22 @@ def build_timeline(db: Session, case_id: str, tz_name: str | None = None) -> Tim
         ev = evs.get(p.evidence_id)
         if ev is None:
             continue
-        for off, sent in split_sentences_with_offsets(p.text):
+        part = (p.locator or {}).get("email_part")
+        if part in ("header", "quoted"):
+            continue      # the message itself is placed once, from its Date header (below); quoted text is not a new event
+        is_row = bool((p.locator or {}).get("row_record"))
+        for off, sent in ([(0, p.text)] if is_row else split_sentences_with_offsets(p.text)):
             ms = tp.extract_mentions(sent)
             if not ms:
+                continue
+            if is_row:
+                dt = next((m for m in ms if m.kind == "datetime"), None) or next((m for m in ms if m.kind == "date" and not m.partial), None)
+                if dt is not None:
+                    events.append(_event(db, ev, build_id, kind="record_entry", classification="reported_statement",
+                                         title=(row_titles.get((f"{p.evidence_id}#{p.page_number}", int(_ROW_PREFIX.match(sent)[1])) if _ROW_PREFIX.match(sent) else None)
+                                                or _ROW_PREFIX.sub("", sent).replace("=", ": "))[:300], original=dt.text,
+                                         locator={"passage_id": p.id, "page": p.page_number},
+                                         res=tp.resolve(dt.date, dt.time, tz_name, dt.tz_offset, dt.text, dt.approximate)))
                 continue
             loc = {"passage_id": p.id, "page": p.page_number, "sentence_offset": off, **{k: v for k, v in (p.locator or {}).items() if k in ("t_start", "t_end")}}
             dates = [m for m in ms if m.date is not None and m.kind in ("date", "datetime")]
@@ -123,6 +143,20 @@ def build_timeline(db: Session, case_id: str, tz_name: str | None = None) -> Tim
                     events.append(_event(db, ev, build_id, kind=kind, classification="reported_statement", title=sent,
                                          original=d_m.text, locator=loc, res=tp.resolve(d_m.date, None, tz_name, None, d_m.text),
                                          extra_notes=[d_m.ambiguous] if d_m.ambiguous else None))
+
+    # --- e-mail messages: one entry each, from the Date header (which carries its own UTC offset) ----
+    for md in db.execute(select(EvidenceMetadata).where(EvidenceMetadata.case_id == case_id, EvidenceMetadata.source == "email")).scalars():
+        ev = evs.get(md.evidence_id)
+        iso = (md.data or {}).get("date_iso")
+        if ev is None or not iso:
+            continue
+        d = datetime.fromisoformat(iso)
+        frm = (md.data.get("from") or ["", ""])
+        to = ", ".join((x[0] or x[1]) for x in md.data.get("to") or []) or "unknown recipient"
+        events.append(_event(db, ev, build_id, kind="message_sent", classification="extracted_metadata",
+                             title=f"E-mail from {frm[0] or frm[1]} to {to}: {md.data.get('subject') or '(no subject)'}"[:300],
+                             original=md.data.get("date_raw", ""), locator={"metadata": "email.date"},
+                             res=tp.resolve(d.date(), d.time(), tz_name, d.utcoffset(), md.data.get("date_raw", ""), False)))
 
     # --- metadata times -----------------------------------------------------------
     metas = db.execute(select(EvidenceMetadata).where(EvidenceMetadata.case_id == case_id)).scalars().all()

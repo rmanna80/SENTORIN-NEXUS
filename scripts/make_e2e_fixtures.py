@@ -19,3 +19,11 @@ base = H.scene(21, texts=[((90, 80), "WAREHOUSE 14 DOCK B", 54), ((900, 760), "S
     b"WITNESS STATEMENT (FICTIONAL)\n\nI saw the rear door opened at 21:55 on March 14, 2026. A blue van was parked beside the loading dock gate.\n")
 (out / "guard_log.pdf").write_bytes(H.pdf(["GUARD LOG (FICTIONAL)\n\nOn 2026-03-14 a white van was parked beside the loading dock gate.\n\nPosition logged as 35.227300, -80.843500."]))
 print(out)
+
+# a small records set for the records / identifier-index browser test
+from datasets.synthetic import small_records  # noqa: E402
+
+rec = out / "records"
+rec.mkdir(exist_ok=True)
+for name, data in small_records.files().items():
+    (rec / name).write_bytes(data)

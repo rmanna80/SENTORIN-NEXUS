@@ -59,6 +59,24 @@ dependent groups were planted; the other two I had labelled *independent* until 
 share a sentence word for word, and I corrected the labels. A score that reflects labels revised after seeing the
 detector's output is weaker evidence than a blind one.
 
+## Second case: "Northgate Supply" (records-heavy, 2026-12-11)
+
+`python -m evaluations.run_records` -> `evaluations/results/northgate_latest.json`. 98 files, about 2,000 passages.
+
+| | 0.4.0 | 0.5.0 |
+|---|---|---|
+| Planted items reported (of 13) | 2 | 11 |
+| Findings not planted | not counted | 6 (each listed in the results file) |
+| Unrelated photographs linked as the same scene | 12 | 0 |
+| Timeline "unaccounted gaps" produced by table rows | 167 | 0 |
+| Conflict findings / source-dependency groups | 5 / 5 | 2 / 1 (e-mail headers, quoted replies and table rows are no longer compared as prose) |
+| Citations on findings, all re-verified | - | 71 |
+
+The 0.4.0 column was run without the staff directory file, which was added to the case afterwards; 0.4.0 had no
+check that could have used it. The two items not reported are not attempted by design of the current checks (a denial
+against a call log; a contract nothing names). **The checks were written after this case failed, by the author of the
+case.** The table shows that known failures are fixed and stay fixed. It does not estimate accuracy on real records.
+
 ## What would make the claim credible
 
 1. **A second and third synthetic case written by someone who has not seen the detectors**, scored blind.

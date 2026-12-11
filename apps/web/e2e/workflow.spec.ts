@@ -177,3 +177,57 @@ test("administrator has no implicit access to case evidence", async ({ page }) =
   await page.getByRole("button", { name: "Verify hash chain" }).click();
   await expect(page.getByRole("status")).toContainText(/Audit chain intact/);
 });
+
+test("records: ledger patterns, identifier index and a filterable timeline", async ({ page }) => {
+  const errors = watchErrors(page);
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  const rec = ["ledger.csv", "vendors.csv", "staff_directory.csv", "calls.csv", "policy.txt", "invoice_elm.txt", "mail_1.txt", "mail_2.txt"].map((f) => path.join(FIX, "records", f));
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+  await nav.getByRole("link", { name: "Cases", exact: true }).click();
+  await page.getByRole("button", { name: "New case" }).click();
+  await page.getByLabel("Case number").fill(`REC-${Date.now()}`);
+  await page.getByLabel("Title").fill("Elm Services payments (fictional)");
+  await page.getByRole("button", { name: "Create case" }).click();
+  await expect(page.getByRole("heading", { name: "Elm Services payments (fictional)" })).toBeVisible();
+  await nav.getByRole("link", { name: "Evidence Vault" }).click();
+  await page.getByLabel("Acquired by").fill("Ofc. E2E");
+  await page.locator("input[type=file]").setInputFiles(rec);
+  await expect(page.getByRole("status")).toContainText("8 accepted, 0 rejected");
+  await expect.poll(async () => page.locator("tbody tr").filter({ hasText: /Completed|Requires Review/ }).count(), { timeout: 180_000, intervals: [1500] }).toBe(8);
+  await nav.getByRole("link", { name: "Case Overview" }).click();
+  await page.getByRole("button", { name: "Run comprehensive case analysis" }).click();
+  await expect(page.getByText("10 of 10 analysis steps completed")).toBeVisible({ timeout: 180_000 });
+
+  // Records & Ledgers: how columns were read, totals, and the patterns found in the rows
+  await nav.getByRole("link", { name: "Records & Ledgers" }).click();
+  await expect(page.getByRole("heading", { name: "Records & Ledgers" })).toBeVisible();
+  await expect(page.getByText("read as approved by").first()).toBeVisible();
+  const patterns = page.getByTestId("record-patterns");
+  await expect(patterns).toContainText("6 of 6 amounts for 'Elm Services'");
+  await expect(patterns).toContainText("'555-0002' is recorded for 2 different parties: Elm Services, Sam Roe");
+  await expect(patterns).toContainText("calls between 555-0002 and 555-0777");
+
+  // Identifier Index: a number, every passage that mentions it, and what appears alongside it. No names of people by default.
+  await nav.getByRole("link", { name: "Identifier Index" }).click();
+  await expect(page.getByRole("heading", { name: "Identifier Index" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /People/ })).toHaveCount(0);
+  await page.getByRole("tab", { name: /Telephone numbers/ }).click();
+  await page.getByLabel("Filter this list").fill("555-0002");
+  await page.getByRole("button", { name: "Show mentions of 555-0002" }).click();
+  await expect(page.getByTestId("entity-mentions")).toContainText("Elm Services");
+  await expect(page.getByTitle("Telephone numbers: appears in 6 of the same passage(s)")).toContainText("555-0777");
+
+  // Timeline: e-mails appear once each by default; record rows are one tick away and can be filtered
+  await nav.getByRole("link", { name: "Case Timeline" }).click();
+  await expect(page.getByText("E-mail from Kim Yu to Ann Lee: Elm contract")).toBeVisible();
+  await expect(page.getByText(/^Payment P9000/)).toHaveCount(0);
+  await page.getByLabel(/Record entries/).check();
+  await page.getByLabel("Filter events").fill("Elm Services");
+  await expect(page.getByText("Payment P9000: Elm Services, 4900.00 (approved by Sam Roe)")).toBeVisible();
+  await expect(page.getByText(/Unaccounted interval/)).toHaveCount(0);
+  expect(errors, errors.join("\n")).toEqual([]);
+});

@@ -68,7 +68,7 @@ def load(db: Session, directory: Path = DEFAULT_DIR, *, email: str = DEMO_EMAIL,
                                 description="Fictional demonstration evidence", acquisition=acq, synthetic=True)
         db.commit()
         ids[name] = ev.id
-    h = Hypothesis(org_id=case.org_id, case_id=case.id, origin="investigator", statement=THEORY, author_id=user.id)
+    h = Hypothesis(org_id=case.org_id, case_id=case.id, origin="investigator", statement=gt.get("theory", THEORY), author_id=user.id)
     db.add(h)
     db.commit()
     log(f"demo case {case.case_number}: {len(ids)} fictional evidence files queued for local processing")

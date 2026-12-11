@@ -13,8 +13,12 @@ Nothing here is implemented. Order reflects what most limits trustworthy use tod
 8. Independent security assessment and remediation.
 
 ## Later (capability)
+* Leads and tasks raised from findings (owner, due date, outcome), so nothing found is left unassigned.
+* Tables inside PDFs (bank statements) read as records; running balances; flows across several accounts.
+* A statement compared with records about the same matter (for example a denial of contact against a call log), as a separate low-trust class.
+* A suggested reading order for someone joining a case.
 * Evidence retention/deletion workflow with supervisor approval and custody records.
-* Email and mailbox formats, spreadsheets, archives with safe extraction.
+* Mailbox formats (.eml with attachments, .mbox, .pst) and archives with safe extraction. Plain-text e-mail is handled.
 * Redaction and disclosure packages.
 * Second and third synthetic cases authored by someone other than the detector author; blind evaluation; inter-reviewer agreement on findings.
 * Paraphrase-level contradiction candidates using a local NLI model, shown as a separate, lower-trust class.

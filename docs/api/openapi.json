@@ -2476,6 +2476,105 @@
     ]
    }
   },
+  "/api/v1/entities": {
+   "get": {
+    "description": "Index of names, numbers, addresses and accounts found in the case's evidence. Alphabetical; no scoring of anyone.",
+    "operationId": "entities__api_v1_entities_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Entities ",
+    "tags": [
+     "intelligence"
+    ]
+   }
+  },
+  "/api/v1/entities/detail": {
+   "get": {
+    "operationId": "entity_detail__api_v1_entities_detail_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Entity Detail ",
+    "tags": [
+     "intelligence"
+    ]
+   }
+  },
   "/api/v1/evidence": {
    "get": {
     "operationId": "list_evidence_api_v1_evidence_get",
@@ -4341,6 +4440,47 @@
     "summary": "Organizations",
     "tags": [
      "auth & users"
+    ]
+   }
+  },
+  "/api/v1/records": {
+   "get": {
+    "description": "Plain summaries of the tables in the case (ledgers, call logs, message exports): how each column was read, totals, busiest pairs.",
+    "operationId": "records__api_v1_records_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Records ",
+    "tags": [
+     "intelligence"
     ]
    }
   },

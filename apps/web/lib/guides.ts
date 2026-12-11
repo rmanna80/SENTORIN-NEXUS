@@ -55,6 +55,18 @@ export const GUIDES: Record<string, GuideText> = {
     steps: ["Read the list from top to bottom. Click any row to open its source.", "Amber marks are conflicts or unexplained gaps.", "A blue bar means the source gives only a day or hour, so the event falls somewhere in that span."],
     limits: "Camera and file times come from device clocks, which can be wrong. Phrases like “the next morning” are listed but not placed.",
   },
+  people: {
+    title: "Identifier Index", purpose: "An index of every telephone number, e-mail address, account, organisation and reference number the evidence mentions.",
+    get: "For any number or name: every passage that mentions it, and what else is mentioned in the same passages.",
+    steps: ["Pick a kind, then an entry.", "Click a passage to open it in its source.", "Click anything under “mentioned together” to follow it."],
+    limits: "The list is alphabetical and carries no assessment of anyone. Being mentioned together is not a connection. Names of people appear only if your administrator has switched that on.",
+  },
+  records: {
+    title: "Records & Ledgers", purpose: "Spreadsheets in the case: payments, call logs, message exports.",
+    get: "How each column was understood, totals by party, the busiest pairs, and any patterns found in the rows.",
+    steps: ["Check that each column was read correctly.", "Read the patterns, then review each one in Investigative Findings.", "Rows also appear on the Case Timeline under “Record entries”."],
+    limits: "A pattern in records has ordinary explanations and is never a conclusion about a person. Columns are understood from their names; an oddly named column may be ignored.",
+  },
   graph: {
     title: "Evidence Graph", purpose: "A map of how items, places, names and events in the evidence connect.",
     get: "Links you may not have noticed, and how two things are connected.",

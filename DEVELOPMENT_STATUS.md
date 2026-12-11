@@ -2,7 +2,7 @@
 
 _Updated at each milestone. Test results are from actual runs; nothing here is estimated._
 
-## Current state (2026-12-08, version 0.4.0)
+## Current state (2026-12-11, version 0.5.0)
 
 All seven phases (0-6) are implemented, plus the two later milestones below. All 15 capabilities of the vision document now exist in some form; `docs/BENCHMARK.md` states how far each goes. The system is an **engineering prototype**: it runs end to end on the
 fictional demonstration case, it is not validated for operational use.
@@ -13,7 +13,7 @@ fictional demonstration case, it is not validated for operational use.
 | **Features in progress** | None |
 | **Remaining features** | See "Remaining" below and `docs/ROADMAP.md` |
 | **Architecture decisions** | `docs/architecture/overview.md` (ADR-1 to ADR-13), model choices in `docs/architecture/models.md` |
-| **Test results** | Latest: "Milestone: Phase 6" below |
+| **Test results** | Latest: "Milestone: records, identifiers, e-mail" below |
 | **Security issues** | "Open security issues" below; controls in `docs/security/controls.md` |
 | **Known limitations** | `docs/KNOWN_LIMITATIONS.md` |
 | **Next implementation tasks** | "Next tasks" below |
@@ -23,7 +23,8 @@ fictional demonstration case, it is not validated for operational use.
 * Real local language model validation (only an HTTP stub was used); semantic embeddings; larger / multilingual speech model
 * Per-file sandboxed parsing; vault key rotation and re-encryption; shared rate-limit store; PostgreSQL row-level security
 * Evidence deletion / retention workflow; redaction; email and archive formats; SSO / WebAuthn; observability exporters
-* A second, independently authored evaluation case; multi-worker and PostgreSQL load benchmarks; a 10,000-item run that includes photographs; GPU execution
+* Leads/tasks from findings; disclosure package; tables inside PDFs; statements compared with records; mailbox formats
+* An independently authored evaluation case (the second case, added in 0.5.0, has the same author as the detectors); multi-worker and PostgreSQL load benchmarks; a 10,000-item run that includes photographs; GPU execution
 
 ### Open security issues
 * No independent security assessment or penetration test has been performed.
@@ -41,6 +42,33 @@ fictional demonstration case, it is not validated for operational use.
 3. Author a second fictional case independently of the detectors and evaluate blind.
 4. Sandboxed parser processes.
 5. Commission an independent security review.
+
+## Milestone: records, identifiers, e-mail (2026-12-11, version 0.5.0)
+
+Prompted by running a second, larger fictional case through 0.4.0, walking the screens as different investigators, and
+reviewing comparable products. Full account: `docs/PRODUCT_REVIEW_2026-12.md`.
+
+**Added:** structured-record checks and *Records & Ledgers* screen; *Identifier Index*; e-mail header/body/quote separation;
+`record_entry` and `message_sent` timeline kinds with filter and paging; text areas excluded from photo matching;
+second case generator and evaluation. **Changed decision:** ADR-13 amended: names of people can be indexed, only when
+`NEXUS_PERSON_INDEX=true` (default false).
+
+**Executed on 2026-12-11 (2 CPU cores, no GPU):**
+
+| Check | Result |
+|---|---|
+| `pytest` SQLite | 125 passed |
+| `pytest` PostgreSQL 16 | 121 passed, 4 skipped |
+| Playwright (Chrome) | 3 passed, including a new records / index / timeline test |
+| `ruff`; `mypy` (`nexus_core`, `security`); `bandit` medium+ | clean |
+| Web `tsc`, `eslint`, `vitest` (8), `next build` | clean |
+| Lantern Quay evaluation | scores unchanged from 0.3.0; findings 26 -> 28 (two table outliers that verification used to reject), 52 of 52 citations valid |
+| Northgate evaluation (`evaluations/run_records.py`) | 11 of 13 planted items reported; 17 findings, 6 not planted; 0 false same-scene links (12 before); 0 timeline gaps (167 before); 90 s for 98 files |
+
+**Not done / not verified:** `npm audit` and `pip-audit` not re-run (no dependency changes); Docker still never built; the
+record checks' thresholds were set on two fictional cases by the same author and have never seen a real ledger; the
+identifier index was measured at 2,000 passages only; the person-name rules were measured on one fictional case (18 of 18)
+and will do worse on real text; a statement is still not compared with records; accessibility of the two new screens not audited.
 
 ## Milestone: interface redesign (2026-12-08, version 0.4.0)
 

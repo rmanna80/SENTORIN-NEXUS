@@ -124,3 +124,26 @@ contact any outside service · act on its own.
 * **Search is lexical.** It matches words and close spellings, not meanings. Try the words the document would use.
 
 See `docs/KNOWN_LIMITATIONS.md`.
+
+## Records & Ledgers, and the Identifier Index (added in 0.5.0)
+
+**Records & Ledgers** lists each spreadsheet in the case. Start by checking the grey labels beside each column name:
+they say how the system understood the column ("read as amount", "read as approved by"). If a column was read wrongly
+or not at all, the totals and patterns for that table cannot be relied on.
+
+Patterns found in the rows appear at the top and as findings in the *Record pattern* category. Each one names the rows
+it rests on, gives ordinary explanations (a fixed monthly fee, a correction entered as a second row, a shared office
+line) and says what to check. A pattern is a reason to pull the invoice or ask the question. It is not a conclusion
+about anyone, and the system never says it is.
+
+**Identifier Index** answers "where does this appear?" for a telephone number, e-mail address, account, organisation or
+reference number. Pick an entry to read every passage that mentions it; click a passage to open the source. *Mentioned
+together* counts passages containing both things, which is often just one row of a table. The list is alphabetical.
+Names of people are listed only if your administrator has switched that on, and are found by pattern, so the list
+will be incomplete.
+
+**Timeline.** Table rows and e-mails are separate kinds. E-mails are shown by default; tick *Record entries* to add
+payments, calls and messages, and use *Filter events* to narrow thousands of rows to one payee or number.
+
+What these screens do not do: compare what a person said with what the records show; read tables inside PDFs;
+follow money through several accounts; tell you which number belongs to whom.

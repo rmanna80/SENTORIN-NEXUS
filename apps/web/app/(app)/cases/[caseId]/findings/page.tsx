@@ -5,7 +5,7 @@ import FindingsList from "@/components/Findings";
 import { Panel } from "@/components/ui";
 
 const STATUSES = ["", "new", "under_review", "verified", "partially_verified", "rejected", "inconclusive", "superseded"];
-const CATS = ["", "contradiction", "missing_evidence", "data_quality_anomaly", "source_dependency", "timeline_discrepancy", "cross_image", "investigator_finding"];
+const CATS = ["", "contradiction", "missing_evidence", "data_quality_anomaly", "source_dependency", "record_pattern", "timeline_discrepancy", "cross_image", "investigator_finding"];
 
 export default function Findings() {
   const { caseId } = useParams<{ caseId: string }>();

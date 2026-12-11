@@ -1,0 +1,172 @@
+{
+ "case": "Northgate Supply - payment irregularities (fictional)",
+ "run_at": "20261211T164817Z",
+ "analysis_status": "succeeded",
+ "evidence_items": 98,
+ "passages": 2074,
+ "planted_patterns": {
+  "amounts_just_under_approval_limit": {
+   "found": true,
+   "finding": "F-7",
+   "category": "record_pattern",
+   "statement": "9 of 9 amounts for 'Voss Industrial Services' in EV-0078 ledger_payments_2026Q1.csv are between 4,750 and 5,000 within 18 days; across the whole table 1.6% of amounts fall in that band. A limit of 5,000 is stated in the case documents. Reason flagged: amounts ",
+   "citations": 9
+  },
+  "same_invoice_paid_twice": {
+   "found": true,
+   "finding": "F-6",
+   "category": "record_pattern",
+   "statement": "'INV-27731' appears on 2 rows for 'Harrow Pallet Co' in EV-0078 ledger_payments_2026Q1.csv with the same amount (1840.0) (rows 342, 380). Reason flagged: one identifier is recorded more than once for the same party. Data-quality severity: high.",
+   "citations": 2
+  },
+  "one_bank_account_two_payees": {
+   "found": true,
+   "finding": "F-8",
+   "category": "record_pattern",
+   "statement": "The account 'ACCT 7730-4418-02' is recorded for 2 different parties: Dana Whitlock (expense claim), Kestrel Logistics. Reason flagged: one account is attached to more than one named party. Data-quality severity: medium.",
+   "citations": 2
+  },
+  "vendor_phone_is_a_staff_desk_phone": {
+   "found": true,
+   "finding": "F-9",
+   "category": "record_pattern",
+   "statement": "The telephone number '555-0127' is recorded for 2 different parties: Marcus Ilves, Voss Industrial Services. Reason flagged: one telephone number is attached to more than one named party. Data-quality severity: medium.",
+   "citations": 2
+  },
+  "vendor_created_and_approved_by_same_person": {
+   "found": true,
+   "finding": "F-10",
+   "category": "record_pattern",
+   "statement": "'Dana Whitlock' created the record for 'Voss Industrial Services' and is also recorded as approver on 9 of 9 rows for that party in EV-0078 ledger_payments_2026Q1.csv. Reason flagged: the same name appears as creator of a party record and as approver of amount",
+   "citations": 10
+  },
+  "calls_shortly_before_each_payment": {
+   "found": true,
+   "finding": "F-11",
+   "category": "record_pattern",
+   "statement": "9 of 9 calls between 555-0127 and 555-0199 (EV-0025 call_log_desk_phones.csv) began within 60 minutes before an entry for 'Voss Industrial Services' in EV-0078 ledger_payments_2026Q1.csv. Fewer than one would be expected if the calls were unrelated to those en",
+   "citations": 16
+  },
+  "invoice_total_differs_from_ledger": {
+   "found": true,
+   "finding": "F-13",
+   "category": "record_pattern",
+   "statement": "EV-0019 states a total of 4,080.32 for INV-40004; the entry for INV-40004 in EV-0078 ledger_payments_2026Q1.csv (row 235) records 4,980.32. Reason flagged: a document and the record for the same identifier give different amounts. Data-quality severity: high.",
+   "citations": 2
+  },
+  "invoice_dated_after_payment": {
+   "found": true,
+   "finding": "F-14",
+   "category": "record_pattern",
+   "statement": "EV-0021 is dated 2026-02-13, after the entry for INV-40006 in EV-0078 ledger_payments_2026Q1.csv (row 273) dated 2026-02-10. Reason flagged: a document is dated later than the record of the transaction it relates to. Data-quality severity: medium.",
+   "citations": 2
+  },
+  "unusually_large_payment": {
+   "found": true,
+   "finding": "F-4",
+   "category": "data_quality_anomaly",
+   "statement": "EV-0078: value 48500 in column 'amount' (row 426) is unusual relative to the column (median 2078.41). Reason flagged: modified z-score 18.78 and outside IQR fence [-7961.4, 15101.08]. Data-quality severity: medium.",
+   "citations": 1
+  },
+  "missing_attachment": {
+   "found": true,
+   "finding": "F-3",
+   "category": "missing_evidence",
+   "statement": "'Attachment B' is referenced in EV-0024 but no uploaded item is identified as that attachment. Reason flagged: attachment label not found in any evidence file name, description or document title. Data-quality severity: medium.",
+   "citations": 1
+  },
+  "statements_disagree_on_number_of_payments": {
+   "found": true,
+   "finding": "F-2",
+   "category": "contradiction",
+   "statement": "Two statements in different items describe a similar matter but differ on count of 'payment': \"8\" vs \"9\". Which statement, if either, is accurate has not been determined.",
+   "citations": 2
+  },
+  "statement_denies_calls_that_the_call_log_shows": {
+   "found": false,
+   "why": "not attempted: the system does not compare a person's account with records about them (it has no way to tie a telephone number to the person speaking without assuming it)"
+  },
+  "missing_contract_or_purchase_order": {
+   "found": false,
+   "why": "not attempted: nothing in the evidence refers to the contract by a label or file name"
+  }
+ },
+ "planted_found": 11,
+ "planted_total": 13,
+ "reported_but_not_planted": [
+  {
+   "finding": "F-1",
+   "category": "contradiction",
+   "statement": "Two statements in different items describe a similar matter but differ on negation: \"negated\" vs \"affirmed\". Which statement, if either, is accurate has not been determined."
+  },
+  {
+   "finding": "F-5",
+   "category": "record_pattern",
+   "statement": "'INV-23420' appears on 2 rows for 'Tallow & Finch Safety' in EV-0078 ledger_payments_2026Q1.csv with different amounts (rows 484, 496). Reason flagged: one identifier is recorded more than once for the same party. Data-q"
+  },
+  {
+   "finding": "F-12",
+   "category": "record_pattern",
+   "statement": "EV-0008 states a total of 1,847.86 for INV-26007; the entry for INV-26007 in EV-0078 ledger_payments_2026Q1.csv (row 371) records 3,064.76. Reason flagged: a document and the record for the same identifier give different"
+  },
+  {
+   "finding": "F-15",
+   "category": "source_dependency",
+   "statement": "7 items are linked by shared wording or stated reliance (EV-0071, EV-0058, EV-0040, EV-0066, EV-0051, EV-0035, EV-0039): 21 identical sentence(s). Linked items are not independent of each other: agreement between them is"
+  },
+  {
+   "finding": "F-16",
+   "category": "cross_image",
+   "statement": "OCR read the text 'HP-2291' in EV-0085, EV-0093. This is a candidate link between the photographs; OCR can misread characters."
+  },
+  {
+   "finding": "F-17",
+   "category": "cross_image",
+   "statement": "OCR read the text 'INV-40004' in EV-0081, EV-0089. This is a candidate link between the photographs; OCR can misread characters."
+  }
+ ],
+ "findings_total": 17,
+ "findings_by_category": {
+  "contradiction": 2,
+  "missing_evidence": 1,
+  "data_quality_anomaly": 1,
+  "record_pattern": 10,
+  "source_dependency": 1,
+  "cross_image": 2
+ },
+ "citations": 71,
+ "photo_pairs_reported_as_same_scene": 0,
+ "photo_pairs_that_are_the_same_scene": 0,
+ "person_names": {
+  "setting": "NEXUS_PERSON_INDEX=true for this run (default is false)",
+  "expected": 18,
+  "found": 18,
+  "missed": [],
+  "not_people_or_unexpected": []
+ },
+ "timeline": {
+  "events_by_kind": {
+   "capture_time": 14,
+   "document_date": 1,
+   "evidence_acquisition": 196,
+   "message_sent": 46,
+   "record_entry": 1727,
+   "reported_event": 33
+  },
+  "unaccounted_gaps": 0,
+  "time_conflicts": 0
+ },
+ "performance": {
+  "load_process_analyse_seconds": 89.9,
+  "peak_rss_mb": 721.6
+ },
+ "before_this_version": {
+  "note": "the same files (without the staff directory, added afterwards) run through version 0.4.0",
+  "planted_found": 2,
+  "same_scene_false_links": 12,
+  "timeline_gaps": 167,
+  "contradiction_findings": 5,
+  "source_dependency_findings": 5
+ },
+ "caveat": "one fictional case; detectors and case written by the same author, and the detectors were built after seeing this case fail: a regression baseline, not field accuracy"
+}

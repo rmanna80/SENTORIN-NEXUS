@@ -123,3 +123,15 @@ Reading is half of it. These make the code concrete:
 
 Where things are decided, when you want to change behaviour: thresholds are constants at the top of each engine file;
 permissions are in `ROLE_MATRIX`; settings are in `nexus_core/config.py` and `.env.example`.
+
+## Added in 0.5.0: records, identifiers, e-mail
+
+Read in this order:
+
+1. `engines/records/tables.py` - `profile()` decides what each column is from its name; `run_checks()` runs the six row-level checks. Pure functions, no database.
+2. `agents/records_analyst.py` - loads the tables stored on `DocumentPage.tables`, runs the checks, attaches the row passages as citations, and compares single-invoice documents with ledger rows.
+3. `agents/anomaly_analyst.py` (search for "structured records") - where those results become `Anomaly` rows; `agents/findings.py` turns them into `record_pattern` findings through the usual verification gate.
+4. `engines/documents/email.py` and its use in `agents/document_analyst.py` - each passage of an e-mail is labelled header, body or quoted.
+5. `engines/documents/people.py` and `agents/entity_index.py` - pattern rules, then the index built on request.
+6. `agents/timeline_analyst.py` (search for `record_entry` and `message_sent`).
+7. Tests that show the behaviour end to end: `tests/integration/test_records_pipeline.py`.

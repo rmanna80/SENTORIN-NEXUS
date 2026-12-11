@@ -87,7 +87,7 @@ flowchart LR
 | ADR-10 | Server-side page rasterisation instead of shipping PDFs to PDF.js | The browser never parses untrusted evidence files; active content cannot reach it | No in-browser text selection on the page image (extracted text view provides it) |
 | ADR-11 | Offline coordinate plot instead of MapLibre | No tile server ships with the product and the UI must not call the internet | Add MapLibre when a locally hosted tile set is part of the deployment |
 | ADR-12 | Hash-chained audit/custody logs + DB triggers; no blockchain | Tamper evidence with one SQL table; verifiable offline | Head hash should be exported to external WORM storage |
-| ADR-13 | No person entities, no biometric features, no tracking, no scoring of people | Product principle: analyse evidence, not people | — |
+| ADR-13 | No biometric features, no tracking, no scoring of people. Person names are not extracted unless a deployment sets `NEXUS_PERSON_INDEX=true`; then they are listed alphabetically with citations and nothing else (amended in 0.5.0, see `docs/PRODUCT_REVIEW_2026-12.md`) | Product principle: analyse evidence, not people | An index of names is a step towards organising by person; kept optional and off by default |
 
 Frameworks from the suggested stack that were **not** added, and why: Redis/Celery (ADR-2),
 pgvector (ADR-6), Neo4j (NetworkX is sufficient at case scale), Keycloak/OIDC (local accounts
