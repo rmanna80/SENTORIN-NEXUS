@@ -11,6 +11,7 @@ export type UploadJob = {
 };
 type Store = {
   jobs: UploadJob[];
+  remote: Record<string, UploadJob[]>;          // uploads running in other browser tabs of this app, shown read-only
   start: (caseId: string, label: string, files: File[], fields: Record<string, string>) => void;
   dismiss: (id: number) => void;
 };
@@ -42,6 +43,7 @@ export const useUploads = create<Store>((set, get) => {
   }
   return {
     jobs: [],
+    remote: {},
     start: (caseId, label, files, fields) => {
       if (!files.length) return;
       const id = ++seq;
@@ -53,3 +55,24 @@ export const useUploads = create<Store>((set, get) => {
 });
 
 export const uploading = (jobs: UploadJob[]) => jobs.some((j) => j.state === "uploading");
+
+
+/* Other browser tabs of the app are told about this tab's uploads, so the indicator shows there too. The files
+   themselves are still sent by the tab where they were chosen: closing THAT tab stops them. */
+const TAB = Math.random().toString(36).slice(2);
+if (typeof window !== "undefined" && "BroadcastChannel" in window) {
+  const ch = new BroadcastChannel("nexus-uploads");
+  const tell = () => ch.postMessage({ tab: TAB, jobs: useUploads.getState().jobs });
+  let last = useUploads.getState().jobs;
+  useUploads.subscribe((s) => { if (s.jobs !== last) { last = s.jobs; tell(); } });
+  ch.onmessage = (e) => {
+    const m = e.data || {};
+    if (m.hello) { if (useUploads.getState().jobs.length) tell(); return; }
+    if (!m.tab || m.tab === TAB) return;
+    const remote = { ...useUploads.getState().remote };
+    if (m.jobs?.length) remote[m.tab] = m.jobs; else delete remote[m.tab];
+    useUploads.setState({ remote });
+  };
+  window.addEventListener("pagehide", () => ch.postMessage({ tab: TAB, jobs: [] }));
+  ch.postMessage({ hello: true });
+}

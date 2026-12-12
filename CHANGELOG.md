@@ -7,6 +7,10 @@
   every screen (`components/UploadTray.tsx`) and on the Evidence Vault. Files go five per request, so progress is real, a
   failed request loses only what was not yet sent, and the 200-files-per-request ceiling no longer limits one selection.
   Closing or reloading the browser tab still stops an upload; the browser asks first.
+* Upload progress also shows in other browser tabs of the app (the tab that started the upload still does the sending).
+* Fixed: on SQLite, an upload made while the worker was processing could fail with "database is locked" (HTTP 500). The
+  file is now retried from its first byte.
+* The API terminal now prints the reason for a 4xx answer (for example why an upload was refused).
 
 ## 0.6.0 - 2026-12-12
 

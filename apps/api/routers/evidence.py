@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import io
+import time
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from agents import coordinator, vision_analyst
@@ -69,14 +71,26 @@ def upload(request: Request, case_id: str = Form(...), files: list[UploadFile] =
                              "method": acquisition_method}.items() if v.strip()}
     vault, out = Vault(), []
     for f in files:
-        try:
-            ev = coordinator.ingest(db, vault, case=case, user=user, stream=f.file, filename=f.filename or "unnamed",
-                                    declared_mime=f.content_type or "", description=description, acquisition=acq, ip=client_ip(request))
-            db.commit()
-            out.append({**_ev_out(ev), "accepted": ev.status != "quarantined"})
-        except coordinator.IngestRejected as e:
-            db.rollback()
-            out.append({"original_filename": f.filename, "accepted": False, "status": "rejected", "status_detail": str(e)})
+        for attempt in range(6):
+            try:
+                ev = coordinator.ingest(db, vault, case=case, user=user, stream=f.file, filename=f.filename or "unnamed",
+                                        declared_mime=f.content_type or "", description=description, acquisition=acq, ip=client_ip(request))
+                db.commit()
+                out.append({**_ev_out(ev), "accepted": ev.status != "quarantined"})
+            except coordinator.IngestRejected as e:
+                db.rollback()
+                out.append({"original_filename": f.filename, "accepted": False, "status": "rejected", "status_detail": str(e)})
+            except OperationalError as e:
+                # SQLite only: the worker committed while this request held an older view of the database, so the
+                # write is refused at once ("database is locked"); the busy timeout does not cover that case.
+                # Nothing of this file was kept: start it again from its first byte.
+                db.rollback()
+                if "locked" not in str(e).lower() or attempt == 5:
+                    raise
+                time.sleep(0.15 * (attempt + 1))
+                f.file.seek(0)
+                continue
+            break
     return {"items": out, "accepted": sum(1 for o in out if o["accepted"]), "rejected": sum(1 for o in out if not o["accepted"])}
 
 

@@ -96,6 +96,8 @@ def create_app() -> FastAPI:
                                    detail={"path": request.url.path, "method": request.method, "reason": str(exc.detail)})
             except Exception:  # pragma: no cover
                 log.exception("failed to record security event")
+        if exc.status_code >= 400 and exc.status_code not in (401, 403, 404):
+            log.warning("%s %s -> %s: %s", request.method, request.url.path, exc.status_code, exc.detail)   # so the terminal says why
         return JSONResponse({"error": {"code": f"http_{exc.status_code}", "message": exc.detail}}, status_code=exc.status_code,
                             headers=getattr(exc, "headers", None))
 
