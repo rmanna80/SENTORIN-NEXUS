@@ -80,7 +80,7 @@ Run in the development environment (2 CPU cores, no GPU) on 2026-12-12:
 |---|---|
 | `pytest` (SQLite) | 132 passed |
 | `pytest` (PostgreSQL 16) | 128 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
-| Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 3 passed |
+| Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 4 passed |
 | Web: `eslint`, `tsc`, `vitest` (8), `next build` | clean |
 | `ruff`, `mypy` (`nexus_core`, `security` only), `bandit` (medium and above) | clean |
 | `npm audit`; `pip-audit` on declared dependencies | 0 known vulnerabilities on 2026-12-08 (one package could not be audited - see status); not re-run for 0.5.0 or 0.6.0, which changed no dependencies |

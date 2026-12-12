@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { can, useAuth, useUi } from "@/lib/store";
+import UploadTray from "@/components/UploadTray";
 import { usePrefs } from "@/lib/prefs";
 import Guide from "./Guide";
 import { Badge, Modal } from "./ui";
@@ -128,6 +129,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <kbd className="mono text-[12px] border border-line rounded px-1.5">Ctrl K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-4">
+            <UploadTray />
             <Switch on={prefs.technical} onChange={prefs.setTechnical} label="Technical detail" hint="Show file fingerprints, analysis methods and model versions" />
             <Switch on={prefs.theme === "dark"} onChange={(v) => prefs.setTheme(v ? "dark" : "light")} label="Dark" hint="Switch between light and dark appearance" />
             <span className="h-6 w-px bg-line" aria-hidden />

@@ -43,7 +43,7 @@ test("investigator workflow: sign in, create case, upload, analyse, review, ask,
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Evidence Vault" }).click();
   await page.getByLabel("Acquired by").fill("Ofc. E2E");
   await page.locator("input[type=file]").setInputFiles(files);
-  await expect(page.getByRole("status")).toContainText("5 accepted, 0 rejected");
+  await expect(page.getByTestId("upload-progress")).toContainText("5 accepted, 0 rejected");
   await expect(page.locator("tbody tr")).toHaveCount(5);
   await expect.poll(async () => page.locator("tbody tr").filter({ hasText: /Completed|Requires Review/ }).count(), { timeout: 180_000, intervals: [1500] }).toBe(5);
 
@@ -196,7 +196,7 @@ test("records: ledger patterns, identifier index and a filterable timeline", asy
   await nav.getByRole("link", { name: "Evidence Vault" }).click();
   await page.getByLabel("Acquired by").fill("Ofc. E2E");
   await page.locator("input[type=file]").setInputFiles(rec);
-  await expect(page.getByRole("status")).toContainText("8 accepted, 0 rejected");
+  await expect(page.getByTestId("upload-progress")).toContainText("8 accepted, 0 rejected");
   await expect.poll(async () => page.locator("tbody tr").filter({ hasText: /Completed|Requires Review/ }).count(), { timeout: 180_000, intervals: [1500] }).toBe(8);
   await nav.getByRole("link", { name: "Case Overview" }).click();
   await page.getByRole("button", { name: "Run comprehensive case analysis" }).click();
@@ -261,5 +261,48 @@ test("records: ledger patterns, identifier index and a filterable timeline", asy
   await page.getByRole("button", { name: "Download full package" }).click();
   expect((await dl).suggestedFilename()).toMatch(/^disclosure_REC-\d+_\d{4}-\d{2}-\d{2}\.zip$/);
   await expect(page.getByTestId("disclosure").getByRole("status")).toContainText("recorded in the custody log");
+  expect(errors, errors.join("\n")).toEqual([]);
+});
+
+test("uploads carry on in the background while other screens are used", async ({ page }) => {
+  const errors = watchErrors(page);
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  const rec = ["ledger.csv", "vendors.csv", "staff_directory.csv", "calls.csv", "policy.txt", "invoice_elm.txt", "mail_1.txt", "mail_2.txt"].map((f) => path.join(FIX, "records", f));
+  // slow each upload request down so the test can move around while files are still being sent
+  await page.route("**/api/v1/evidence/upload", async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+  await nav.getByRole("link", { name: "Cases", exact: true }).click();
+  await page.getByRole("button", { name: "New case" }).click();
+  const number = `BG-${Date.now()}`;
+  await page.getByLabel("Case number").fill(number);
+  await page.getByLabel("Title").fill("Background upload (fictional)");
+  await page.getByRole("button", { name: "Create case" }).click();
+  await expect(page.getByRole("heading", { name: "Background upload (fictional)" })).toBeVisible();
+  await nav.getByRole("link", { name: "Evidence Vault" }).click();
+  await page.locator("input[type=file]").setInputFiles(rec);
+  await expect(page.getByTestId("upload-progress")).toContainText("Uploading: 0 of 8 sent");
+
+  // leave the screen at once: a different screen of the case, then out of the case altogether
+  await nav.getByRole("link", { name: "Case Timeline" }).click();
+  await expect(page.getByRole("heading", { name: "Case Timeline" })).toBeVisible();
+  const tray = page.getByTestId("upload-tray");
+  await expect(tray).toContainText(/Uploading \d of 8/);
+  await nav.getByRole("link", { name: "Command Center" }).click();
+  await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+  await expect(tray).toContainText("Uploading 5 of 8");                 // still progressing while elsewhere
+  await expect(tray).toContainText("Upload finished", { timeout: 20_000 });
+
+  // the tray says what happened and leads back to the case, where all eight files are
+  await tray.click();
+  const panel = page.getByRole("dialog", { name: "Uploads" });
+  await expect(panel).toContainText("8 accepted, 0 rejected");
+  await panel.getByRole("link", { name: number }).click();
+  await expect(page.getByRole("heading", { name: "Evidence Vault" })).toBeVisible();
+  await expect(page.getByTestId("upload-progress")).toContainText("8 accepted, 0 rejected");
+  await expect(page.locator("tbody tr")).toHaveCount(8);
   expect(errors, errors.join("\n")).toEqual([]);
 });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUploads } from "@/lib/uploads";
 import { api } from "@/lib/api";
 import { fmtBytes, fmtTime } from "@/lib/format";
 import { can, useAuth } from "@/lib/store";
@@ -16,24 +17,22 @@ export default function EvidenceVault() {
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
   const [acq, setAcq] = useState({ acquired_by: "", acquired_at: "", acquired_from: "", acquisition_method: "", description: "" });
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<any>(null);
-  const [error, setError] = useState<unknown>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useQuery({
     queryKey: ["evidence-list", caseId, kind, status, q], queryFn: () => api("/evidence", { params: { case_id: caseId, kind, status, q, limit: 500 } }),
     refetchInterval: (r) => (r.state.data?.items.some((e: any) => ["uploaded", "validating", "processing", "analyzing"].includes(e.status)) ? 2000 : false),
   });
 
-  async function upload(files: FileList | null) {
+  const uploads = useUploads();
+  const cs = useQuery({ queryKey: ["case", caseId], queryFn: () => api(`/cases/${caseId}`) });
+  const caseLabel = cs.data?.case_number || "Case";
+  const mine = uploads.jobs.filter((j) => j.caseId === caseId);
+  const job = mine.at(-1);
+  function upload(files: FileList | null) {
     if (!files?.length) return;
-    setBusy(true); setError(null); setResult(null);
-    const form = new FormData();
-    form.append("case_id", caseId);
-    Object.entries(acq).forEach(([k, v]) => v && form.append(k, v));
-    Array.from(files).forEach((f) => form.append("files", f));
-    try { setResult(await api("/evidence/upload", { form })); qc.invalidateQueries({ queryKey: ["evidence-list", caseId] }); }
-    catch (e) { setError(e); } finally { setBusy(false); if (input.current) input.current.value = ""; }
+    // Handed to the upload manager, which keeps going when this screen is left. Copy the list first: the input is cleared below.
+    uploads.start(caseId, caseLabel, Array.from(files), acq);
+    if (input.current) input.current.value = "";
   }
   return (
     <div className="p-6 space-y-4">
@@ -50,14 +49,17 @@ export default function EvidenceVault() {
             <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); upload(e.dataTransfer.files); }}
               className="border border-dashed border-line rounded p-5 text-center bg-ink-900">
               <input ref={input} id="files" type="file" multiple className="sr-only" onChange={(e) => upload(e.target.files)} />
-              <label htmlFor="files" className="btn-primary cursor-pointer">{busy ? "Uploading and hashing…" : "Choose files"}</label>
+              <label htmlFor="files" className="btn-primary cursor-pointer">{job?.state === "uploading" ? "Add more files" : "Choose files"}</label>
               <p className="mt-2 text-slate-500">or drop files here. Images, PDF, DOCX, TXT, CSV, XLSX, JSON, video and audio. Originals are hashed (SHA-256), stored unmodified and never overwritten.</p>
             </div>
-            <ErrorNote error={error} />
-            {result && (
-              <div className="text-slate-300" role="status">
-                {result.accepted} accepted, {result.rejected} rejected or quarantined.
-                <ul className="mt-1">{result.items.filter((i: any) => !i.accepted).map((i: any, n: number) => <li key={n} className="text-red-300">{i.original_filename}: {i.status} — {i.status_detail}</li>)}</ul>
+            {job && (
+              <div className="text-slate-300" data-testid="upload-progress">
+                <div role="status">{job.state === "uploading" ? `Uploading: ${job.sent} of ${job.total} sent. ` : ""}{job.accepted} accepted, {job.rejected} rejected or quarantined{job.state !== "uploading" && job.sent < job.total ? `, ${job.total - job.sent} not sent` : ""}.</div>
+                {job.state === "uploading" && <>
+                  <div className="mt-1 h-1.5 rounded bg-ink-700 overflow-hidden" aria-hidden><div className="h-full bg-sky-500 transition-all" style={{ width: `${(100 * job.sent) / job.total}%` }} /></div>
+                  <p className="mt-1 text-[12px] text-slate-500">You can leave this screen; the upload carries on and shows at the top of every screen. Closing or reloading the browser tab stops it.</p></>}
+                {job.error && <div className="text-red-300">{job.error}</div>}
+                <ul className="mt-1">{job.problems.map((i, n) => <li key={n} className="text-red-300">{i.name}: {i.reason}</li>)}</ul>
               </div>
             )}
           </div>

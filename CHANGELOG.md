@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 - 2026-12-12
+
+* **Uploads continue in the background.** Files are handed to an upload manager (`apps/web/lib/uploads.ts`) that lives
+  outside any screen, so moving to another screen or another case does not interrupt them. Progress shows at the top of
+  every screen (`components/UploadTray.tsx`) and on the Evidence Vault. Files go five per request, so progress is real, a
+  failed request loses only what was not yet sent, and the 200-files-per-request ceiling no longer limits one selection.
+  Closing or reloading the browser tab still stops an upload; the browser asks first.
+
 ## 0.6.0 - 2026-12-12
 
 The four gaps listed at the end of `docs/PRODUCT_REVIEW_2026-12.md`.
