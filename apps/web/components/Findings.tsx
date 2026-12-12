@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -42,6 +43,7 @@ export function FindingCard({ f, compact, onChanged }: { f: any; compact?: boole
           {f.alternative_explanations?.length > 0 && <div><div className="label">Other explanations that fit</div><ul className="list-disc pl-5 text-slate-400">{f.alternative_explanations.map((a: string, i: number) => <li key={i}>{a}</li>)}</ul></div>}
           {f.uncertainty && <div><div className="label">Uncertainty</div><p className="text-slate-400">{f.uncertainty}</p></div>}
           {f.verification_procedure && <div><div className="label">How to verify</div><p className="text-slate-400">{f.verification_procedure}</p></div>}
+          <div><Link className="link text-[13px]" href={`/cases/${f.case_id}/tasks?finding=${f.id}&title=${encodeURIComponent(`Follow up F-${f.number}`)}&detail=${encodeURIComponent(f.verification_procedure || "")}`}>Add a task for this finding</Link></div>
           <div className="tech text-[12px] text-slate-500">Method: {f.extraction_method}{f.model_version ? ` · ${f.model_version}` : ""} · citations checked: {f.verification_report?.citations_valid}/{f.verification_report?.citations_checked} · created {fmtTime(f.created_at)}</div>
           {f.reviewer_notes && <div className="rounded bg-ink-900 border border-line px-2 py-1.5"><span className="label inline">Reviewer notes </span>{f.reviewer_notes}</div>}
           {f.revision_history?.length > 0 && (

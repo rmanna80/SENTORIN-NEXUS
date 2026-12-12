@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0 - 2026-12-12
+
+The four gaps listed at the end of `docs/PRODUCT_REVIEW_2026-12.md`.
+
+* **Leads & Tasks** (`ActionItem`, migration `0003`, `GET/POST/PATCH /api/v1/actions`, new screen): leads to follow,
+  records to obtain and checks to make, with owner and due date. Created only by people, here or from "Add a task for
+  this finding". Cannot be closed without a written outcome; earlier values are kept in a history. Findings a reviewer
+  marked inconclusive or partly verified that have no task are listed.
+* **Disclosure package** (`agents/disclosure.py`, `GET /api/v1/disclosure/package`, panel on *Reports*): one zip with
+  every original (re-hashed on the way out), a `sha256sum -c` manifest, the custody log with chain verification, and
+  every finding whatever its review status. Nothing can be excluded. Each file's export is a custody event; the
+  manifest hash is in the audit log. Size limit `NEXUS_DISCLOSURE_MAX_BYTES` (default 2 GB) with a records-only option.
+* **Case Briefing** (`agents/briefing.py`, `GET /api/v1/briefing`, new screen): for someone joining a case. What to
+  read first and why, unresolved conflicts, what is missing, what reviewers decided, theories, open tasks and
+  questions, evidence nothing cites, recent changes. Assembled from records; no generated text.
+* **Tables inside PDFs** (`engines/documents/parse.py`): ruled tables, and unruled statement-style tables recognised
+  from column layout, are read as records, joined across pages, and go through the same record checks, with
+  citations to the row on the page where it is printed. Table text is no longer duplicated into the page's prose.
+
+
 ## 0.5.0 - 2026-12-11
 
 From a second, larger fictional case, a walk through the product as different investigators, and a review of

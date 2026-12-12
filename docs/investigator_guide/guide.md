@@ -147,3 +147,24 @@ payments, calls and messages, and use *Filter events* to narrow thousands of row
 
 What these screens do not do: compare what a person said with what the records show; read tables inside PDFs;
 follow money through several accounts; tell you which number belongs to whom.
+
+## Case Briefing, Leads & Tasks, and the disclosure package (added in 0.6.0)
+
+**Case Briefing** is where to start when you join a case someone else has been working. Read the items under
+*Read these first* in order: they are the ones most findings rest on, and the reason is shown beside each. Then go
+through the unresolved conflicts, what is referred to but not held, what reviewers have already decided (with their
+notes), the theories on record, and the open tasks and questions. *Evidence nothing cites yet* deserves a look:
+it is either routine or unexamined, and the system cannot tell which.
+
+**Leads & Tasks** records what people have decided needs doing. Add one on the screen, or open a finding and choose
+*Add a task for this finding*, which fills in the finding's "how to verify" text. A task cannot be closed without
+writing what was done, or why it is not being pursued. The system never creates a task and never suggests who or
+what to investigate.
+
+**Disclosure package** (on *Reports*) produces one zip for a prosecutor, defence reviewer or auditor. It always
+contains every original and every finding, including the ones a reviewer rejected: you cannot choose what goes in.
+The recipient checks it with `sha256sum -c manifest.sha256`. Producing it is recorded in the custody log of every
+file. It is not redacted, so treat it as you would the evidence itself.
+
+**Statements in PDF.** A PDF bank statement or ledger with selectable text is now read as a table and appears on
+*Records & Ledgers*. Check how the columns were read. A scanned statement is still read only as text.

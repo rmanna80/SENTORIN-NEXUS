@@ -96,3 +96,10 @@ read as a person (a title, a speech verb, an e-mail header, a "created by" colum
 under *People*, alphabetically, with their passages. On the Northgate case that found 18 of 18 names with no false
 entries; on real text expect misses and some non-people. There is no score, rank, profile page or cross-case lookup
 either way. If you decide against it, delete `engines/documents/people.py`'s person rules and the setting.
+
+## Follow-up, 0.6.0 (2026-12-12)
+
+The four items listed above as "not built" were built: leads and tasks, the disclosure package, the case briefing
+(which is the reading order), and tables inside PDFs. See `CHANGELOG.md`. Still not built: comparing a person's
+statement with records, and tables in scanned documents. The person-name index remains off by default, awaiting a
+decision.

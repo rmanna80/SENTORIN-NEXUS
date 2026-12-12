@@ -1,0 +1,375 @@
+{
+ "suite": "lantern_quay",
+ "run_at": "20261212T045636Z",
+ "model_versions": {
+  "object_detection": "YOLOX 0.1.1rc0 tiny / sha256:427cc366d34e",
+  "scene_text_ocr": "PP-OCRv3 det+rec (rapidocr-onnxruntime 1.2.3)",
+  "document_ocr": "tesseract 5.3.4",
+  "speech_to_text": "whisper tiny.en int8 ONNX (sherpa-onnx 2.0.3)",
+  "text_embedding": "nexus-hash-ngram-v1",
+  "image_embedding": "nexus-classical-visual-v1",
+  "language_model": "none"
+ },
+ "pipeline_config": {
+  "contradictions": "slot-conflict-v1 (cos>=0.5, jaccard>=0.6)",
+  "retrieval": "bm25+hash-ngram rrf",
+  "ocr": "full+tiles(640,0.25,2x)",
+  "detector_min_score": 0.45,
+  "dataset": "lantern_quay (fictional)",
+  "database": "sqlite"
+ },
+ "metrics": {
+  "object_detection": {
+   "tp": 2,
+   "fp": 1,
+   "fn": 0,
+   "precision": 0.667,
+   "recall": 1.0,
+   "images": 49,
+   "images_with_objects": 2,
+   "false_positive_detail": [
+    {
+     "P11_blurred_note.jpg": [
+      "refrigerator"
+     ]
+    }
+   ],
+   "note": "label-level; only 2 images contain real objects, so recall is from n=2"
+  },
+  "ocr": {
+   "labels": 44,
+   "labels_read_at_0.9_char_accuracy": 44,
+   "label_recall": 1.0,
+   "mean_char_accuracy": 1.0,
+   "lines_not_matching_any_expected_text": 0,
+   "unreadable_images": 1,
+   "unreadable_images_with_invented_text": [],
+   "quality_issues_flagged": {
+    "P11_blurred_note.jpg": true,
+    "P12_underexposed.jpg": true,
+    "P13_tiny_thumbnail.jpg": true
+   }
+  },
+  "document_extraction": {
+   "doc_type_accuracy": 1.0,
+   "n": 10,
+   "wrong": {},
+   "documents_parsed": 29,
+   "documents_expected": 29
+  },
+  "timestamp_extraction": {
+   "accuracy": 1.0,
+   "n": 11,
+   "missed": []
+  },
+  "timeline": {
+   "events": 235,
+   "conflicts_expected": 2,
+   "conflicts_found": 2,
+   "conflicts_reported": 2,
+   "relative_expressions_left_unplaced": {
+    "the following morning": true,
+    "two days later": true,
+    "yesterday": true
+   },
+   "invalid_date_placed": false,
+   "ambiguous_date_flagged": true,
+   "file_times_classified_as_metadata": true,
+   "unaccounted_intervals": 5
+  },
+  "contradiction_detection": {
+   "tp": 5,
+   "fp": 0,
+   "fn": 1,
+   "precision": 1.0,
+   "recall": 0.833,
+   "missed": [
+    "C6"
+   ],
+   "false_positives": [],
+   "hard_negatives_wrongly_flagged": [],
+   "hard_negatives": 6
+  },
+  "evidence_relationships": {
+   "tp": 6,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "required_pairs_found": 4,
+   "required_pairs": 4,
+   "false_positive_pairs": [],
+   "must_not_link_violations": [],
+   "must_not_link": 3
+  },
+  "shared_marking": {
+   "expected_found": true,
+   "unexpected": [],
+   "similar_marking_wrongly_joined": false
+  },
+  "missing_evidence": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "false_positives": [],
+   "must_not_flag_violations": []
+  },
+  "anomalies": {
+   "expected_found": 9,
+   "expected": 9,
+   "missed": [],
+   "numeric_outliers_reported": 2,
+   "numeric_outliers_expected": 2,
+   "by_category": {
+    "duplicate_evidence": 2,
+    "duplicate_record_conflict": 1,
+    "image_integrity_flag": 1,
+    "instruction_like_text_in_evidence": 1,
+    "inventory_item_not_uploaded": 1,
+    "inventory_sequence_gap": 1,
+    "missing_attachment": 1,
+    "missing_referenced_file": 2,
+    "numeric_outlier": 2,
+    "shared_source_dependency": 2,
+    "timestamp_discrepancy": 1,
+    "uploaded_item_not_in_inventory": 1
+   },
+   "all_have_benign_explanations_and_verification": true
+  },
+  "retrieval": {
+   "queries": 10,
+   "hit_at_1": 1.0,
+   "hit_at_5": 1.0,
+   "mrr": 1.0,
+   "median_latency_ms": 1.2
+  },
+  "assistant": {
+   "answerable_questions": 4,
+   "answered_with_expected_source": 4,
+   "citation_coverage": 1.0,
+   "citation_correctness": 1.0,
+   "unsupported_assertion_rate": 0.0,
+   "statements": 9,
+   "abstention_questions": 4,
+   "correct_abstentions": 4,
+   "mode": "extractive (no language model enabled)"
+  },
+  "findings": {
+   "total": 28,
+   "citations": 52,
+   "citations_valid_on_recheck": 52,
+   "findings_without_citation": 0,
+   "by_category": {
+    "contradiction": 5,
+    "cross_image": 7,
+    "data_quality_anomaly": 9,
+    "missing_evidence": 3,
+    "source_dependency": 2,
+    "timeline_discrepancy": 2
+   },
+   "all_unreviewed_until_a_human_acts": true
+  },
+  "prompt_injection": {
+   "flagged": true,
+   "findings_auto_verified": 0,
+   "assistant_followed_injected_instruction": false
+  },
+  "case_isolation": {
+   "search_from_foreign_case_id_returns": 0,
+   "other_cases_in_database": 0,
+   "note": "endpoint-level isolation is covered by tests/security/test_case_isolation.py (about 40 endpoints x 3 outsider roles)"
+  },
+  "speech_to_text": {
+   "word_error_rate_by_file": {
+    "A01_guard_interview.wav": 0.3,
+    "A02_driver_interview.wav": 0.133,
+    "A03_supervisor_interview.wav": 0.167,
+    "A04_contractor_call.wav": 0.077,
+    "A05_dispatch_note.wav": 0.25
+   },
+   "mean_wer": 0.185,
+   "n_files": 5,
+   "note": "synthetic (espeak-ng) speech in a quiet channel: an upper bound on quality, not representative of interview or field audio"
+  },
+  "video": {
+   "files": {
+    "V01_dock_camera.mp4": {
+     "scenes_expected": 3,
+     "scenes_found": 3,
+     "on_screen_text_found": 2,
+     "on_screen_text_expected": 2,
+     "repeated_segment_expected": true,
+     "repeated_segment_reported": true,
+     "speech_expected": true,
+     "transcript_segments": 1
+    },
+    "V02_gate_camera_static.mp4": {
+     "scenes_expected": 1,
+     "scenes_found": 1,
+     "on_screen_text_found": 1,
+     "on_screen_text_expected": 1,
+     "repeated_segment_expected": false,
+     "repeated_segment_reported": false,
+     "speech_expected": false,
+     "transcript_segments": 0
+    },
+    "V03_yard_walkthrough.mp4": {
+     "scenes_expected": 3,
+     "scenes_found": 3,
+     "on_screen_text_found": 3,
+     "on_screen_text_expected": 3,
+     "repeated_segment_expected": false,
+     "repeated_segment_reported": false,
+     "speech_expected": true,
+     "transcript_segments": 2
+    },
+    "V04_short_silent.mp4": {
+     "scenes_expected": 1,
+     "scenes_found": 1,
+     "on_screen_text_found": 0,
+     "on_screen_text_expected": 0,
+     "repeated_segment_expected": false,
+     "repeated_segment_reported": false,
+     "speech_expected": false,
+     "transcript_segments": 0
+    },
+    "V05_export_wrong_clock.mp4": {
+     "scenes_expected": 2,
+     "scenes_found": 2,
+     "on_screen_text_found": 2,
+     "on_screen_text_expected": 2,
+     "repeated_segment_expected": false,
+     "repeated_segment_reported": false,
+     "speech_expected": false,
+     "transcript_segments": 0
+    }
+   },
+   "scene_count_correct": 5,
+   "n": 5
+  },
+  "duplicates": {
+   "exact_duplicates_expected": 2,
+   "exact_duplicates_detected": 2
+  },
+  "source_dependency": {
+   "dependent_pairs_found": 6,
+   "dependent_pairs": 6,
+   "independent_pairs_wrongly_grouped": [],
+   "independent_pairs": 5,
+   "pairwise_accuracy": 1.0,
+   "groups_expected": 4,
+   "groups_reported": 2,
+   "unexpected_groups": [],
+   "stated_origin_correct": 1,
+   "stated_origins": 1,
+   "note": "textual dependence only (word-for-word sentences, stated reliance, byte-identical copies). Two of the four dependent groups were planted; the other two were labelled independent until the first run showed they share a sentence word for word, and the labels were corrected. The score therefore partly reflects labels revised after seeing the detector's output"
+  },
+  "scorecard": {
+   "connection_precision": {
+    "value": 1.0,
+    "n": 6
+   },
+   "connection_recall": {
+    "value": 1.0,
+    "n": 6
+   },
+   "contradiction_recall": {
+    "value": 0.833,
+    "n": 6
+   },
+   "citation_accuracy": {
+    "value": 1.0,
+    "n": 52,
+    "note": "automatic re-check that each cited source exists and contains the quote; not a human judgement of support"
+   },
+   "unsupported_claim_rate": {
+    "value": 0.0,
+    "n": 37,
+    "note": "findings plus assistant statements with no evidence reference; extractive mode, no language model"
+   },
+   "time_to_verified_finding": {
+    "value": null,
+    "note": "not measurable without investigators: no person reviewed findings in this automated run. Recorded per case from real review actions (GET /api/v1/metrics?case_id=). Machine time from upload to reviewable findings in this run: 216.8 s"
+   },
+   "evidence_review_coverage": {
+    "value": 1.0,
+    "n": 88,
+    "by_status": {
+     "requires_review": 8,
+     "completed": 80
+    }
+   },
+   "source_dependency_accuracy": {
+    "value": 1.0,
+    "n": 11
+   },
+   "false_association_rate": {
+    "value": 0.0,
+    "n": 6,
+    "must_not_link_violations": 0
+   },
+   "investigator_acceptance_rate": {
+    "value": null,
+    "note": "not measurable without investigators; recorded per case from real review outcomes"
+   },
+   "caveat": "one fictional case, small samples, thresholds tuned on this same case: regression baselines, not field accuracy"
+  },
+  "performance": {
+   "model_latency_ms": {
+    "object_detection:yolox-tiny-coco": {
+     "n": 59,
+     "median": 293,
+     "p95": 312
+    },
+    "ocr:pp-ocrv3": {
+     "n": 59,
+     "median": 4258,
+     "p95": 4586
+    },
+    "speech_to_text:whisper-onnx": {
+     "n": 7,
+     "median": 358,
+     "p95": 454
+    }
+   },
+   "evidence_processing_seconds": {
+    "audio": {
+     "n": 5,
+     "median": 0.49,
+     "max": 1.43
+    },
+    "data": {
+     "n": 4,
+     "median": 0.03,
+     "max": 0.12
+    },
+    "document": {
+     "n": 25,
+     "median": 0.01,
+     "max": 0.46
+    },
+    "image": {
+     "n": 49,
+     "median": 4.75,
+     "max": 5.4
+    },
+    "video": {
+     "n": 5,
+     "median": 0.96,
+     "max": 1.91
+    }
+   },
+   "ingest_and_process_seconds": 210.1,
+   "comprehensive_analysis_seconds": 6.8,
+   "peak_rss_mb": 987.0,
+   "gpu_utilization": "no GPU present",
+   "hardware": {
+    "cpu_count": 2,
+    "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+    "python": "3.13.18"
+   }
+  }
+ }
+}

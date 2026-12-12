@@ -28,6 +28,7 @@ export default function Reports() {
           </div>
           <div className="px-3 pb-3 text-[12px] text-slate-500">Reports are compiled from database records and are marked DRAFT until a user with approval rights approves them. Every export is audit-logged.</div>
         </Panel>)}
+      {can(user, "evidence.export") && <Disclosure caseId={caseId} onError={setError} />}
       <ErrorNote error={error} />
       <Panel title="Reports for this case">
         {list.isLoading ? <Loading /> : !list.data?.items.length ? <Empty>No reports generated.</Empty> : (
@@ -56,5 +57,34 @@ export default function Reports() {
           </div>
         </Modal>)}
     </div>
+  );
+}
+
+
+function Disclosure({ caseId, onError }: { caseId: string; onError: (e: unknown) => void }) {
+  const est = useQuery({ queryKey: ["disclosure-estimate", caseId], queryFn: () => api("/disclosure/estimate", { params: { case_id: caseId } }) });
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState("");
+  const get = async (originals: boolean) => {
+    setBusy(true); onError(null); setDone("");
+    try { await download(`/disclosure/package?case_id=${caseId}&originals=${originals}`, "disclosure.zip"); setDone("Package produced. The export has been recorded in the custody log of every file."); }
+    catch (e) { onError(e); } finally { setBusy(false); }
+  };
+  const mb = est.data ? (est.data.bytes / 1048576).toFixed(1) : "…";
+  const over = est.data && est.data.bytes > est.data.limit_bytes;
+  return (
+    <Panel title="Disclosure package">
+      <div className="p-3 space-y-2 text-[13px] text-slate-300" data-testid="disclosure">
+        <p>One zip file for a prosecutor, defence reviewer or auditor: every original file, a hash list they can check with one command, the full custody log, and <b>every</b> finding
+          whatever a reviewer decided, including rejected ones. Nothing can be left out of it.</p>
+        <p className="text-slate-500">{est.data?.files ?? "…"} file(s), {mb} MB{est.data?.quarantined ? `; ${est.data.quarantined} quarantined file(s) are listed but their contents are not included` : ""}.
+          {over ? " The originals are over the size limit for one package; use the records-only package and copy originals from the vault backup." : ""}</p>
+        <div className="flex gap-2 items-center">
+          <button className="btn-primary" disabled={busy || !!over} onClick={() => get(true)}>{busy ? "Preparing…" : "Download full package"}</button>
+          <button className="btn" disabled={busy} onClick={() => get(false)}>Records only (no originals)</button>
+          {done && <span role="status" className="text-[12px] text-slate-500">{done}</span>}
+        </div>
+      </div>
+    </Panel>
   );
 }

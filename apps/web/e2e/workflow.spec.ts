@@ -229,5 +229,37 @@ test("records: ledger patterns, identifier index and a filterable timeline", asy
   await page.getByLabel("Filter events").fill("Elm Services");
   await expect(page.getByText("Payment P9000: Elm Services, 4900.00 (approved by Sam Roe)")).toBeVisible();
   await expect(page.getByText(/Unaccounted interval/)).toHaveCount(0);
+
+  // Leads & Tasks: raised by a person from a finding, and not closed without a written outcome
+  await nav.getByRole("link", { name: "Investigative Findings" }).click();
+  await page.getByRole("button", { name: /Finding 2: show details/ }).click();
+  await page.getByRole("link", { name: "Add a task for this finding" }).click();
+  await expect(page.getByRole("heading", { name: "Leads & Tasks" })).toBeVisible();
+  await expect(page.getByLabel("What needs doing")).toHaveValue("Follow up F-2");
+  await page.getByLabel("What needs doing").fill("Pull the six Elm Services invoices");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const tasks = page.getByTestId("task-list");
+  await expect(tasks).toContainText("Pull the six Elm Services invoices");
+  await expect(tasks).toContainText("F-2");
+
+  // Case Briefing: where to start, assembled from what is recorded
+  await nav.getByRole("link", { name: "Case Briefing" }).click();
+  await expect(page.getByRole("heading", { name: "Case Briefing" })).toBeVisible();
+  await expect(page.getByTestId("read-first").locator("li").first()).toContainText("ledger.csv");
+  await expect(page.getByText("Pull the six Elm Services invoices")).toBeVisible();
+
+  // back to the task: closing needs an outcome
+  await nav.getByRole("link", { name: "Leads & Tasks" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByLabel("Outcome").fill("All six obtained; each is for a site visit at 4,9xx.");
+  await page.getByRole("button", { name: "Record" }).click();
+  await expect(page.getByText("Nothing open.")).toBeVisible();
+
+  // Disclosure package: one download, recorded
+  await nav.getByRole("link", { name: "Reports" }).click();
+  const dl = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download full package" }).click();
+  expect((await dl).suggestedFilename()).toMatch(/^disclosure_REC-\d+_\d{4}-\d{2}-\d{2}\.zip$/);
+  await expect(page.getByTestId("disclosure").getByRole("status")).toContainText("recorded in the custody log");
   expect(errors, errors.join("\n")).toEqual([]);
 });

@@ -62,6 +62,7 @@ class Table:
     rows: list[list[str]]
     roles: dict[str, str] = field(default_factory=dict)   # column -> role
     kind: str = "generic"         # payments | calls | messages | register | generic
+    origin: list[tuple[str, int]] = field(default_factory=list)   # per row: where it is written (page reference, row number)
 
     def col(self, role: str) -> int | None:
         for i, c in enumerate(self.columns):

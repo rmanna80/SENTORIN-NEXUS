@@ -141,3 +141,34 @@ def video_mp4(frames: list[Image.Image], seconds_each: float = 2.0, audio_wav: b
         cmd.append(str(td / "out.mp4"))
         subprocess.run(cmd, check=True, capture_output=True)
         return (td / "out.mp4").read_bytes()
+
+
+def statement_pdf(title: str, columns: list[str], rows: list[list[str]], rows_per_page: int = 30, ruled: bool = False, intro: str = "",
+                  repeat_header: bool = True) -> bytes:
+    """A fictional statement: a table set out in columns over one or more pages, header repeated on each page.
+    `ruled=False` draws no lines, as most bank statements do."""
+    import pymupdf
+
+    doc = pymupdf.open()
+    width = 520 / len(columns)
+    for start in range(0, len(rows), rows_per_page):
+        page = doc.new_page()
+        y = 60
+        if start == 0:
+            page.insert_text((40, y), title, fontsize=14)
+            y += 22
+            if intro:
+                page.insert_text((40, y), intro, fontsize=10)
+                y += 24
+        chunk = [*([columns] if repeat_header or start == 0 else []), *rows[start:start + rows_per_page]]
+        top = y - 12
+        for r in chunk:
+            for j, cell in enumerate(r):
+                page.insert_text((40 + j * width, y), str(cell), fontsize=9)
+            y += 18
+        if ruled:
+            for k in range(len(chunk) + 1):
+                page.draw_line((36, top + k * 18), (36 + 520, top + k * 18), width=0.5)
+            for j in range(len(columns) + 1):
+                page.draw_line((36 + j * width, top), (36 + j * width, top + len(chunk) * 18), width=0.5)
+    return doc.tobytes()

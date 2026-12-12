@@ -21,7 +21,7 @@ It does not replace it, and it does not decide anything about people.
   speech-to-text, video keyframes; all on the machine, CPU-only, no outbound connections.
 * **Cross-evidence intelligence** - contradictions between statements, timeline conflicts and gaps, missing attachments and
   inventory mismatches, statistical outliers, photographs of the same scene, shared markings, an evidence graph and map.
-* **Records and ledgers** - spreadsheets of payments, calls and messages are read as tables. Cited findings for amounts
+* **Records and ledgers** - spreadsheets of payments, calls and messages, and tables inside text PDFs such as statements, are read as tables. Cited findings for amounts
   bunched just under a limit, an identifier recorded twice, one account or telephone number under two names, a record's
   creator approving its entries, calls that repeatedly precede entries, and a document that disagrees with the record.
 * **Identifier index** - every telephone number, e-mail address, account, organisation and reference number in the
@@ -37,6 +37,11 @@ It does not replace it, and it does not decide anything about people.
 * **Case model, replay and what-if** - the case as one structured model; what was known on any past date and every change since;
   a stress test showing which findings and theory claims survive if an item is excluded or its clock is wrong.
 * **Competing explanations** - every recorded theory against the same evidence, showing which items actually tell them apart.
+* **Leads and tasks** - what people have decided needs doing, raised from a finding or on its own, with owner, due date
+  and a required written outcome. The analysis never creates one.
+* **Case briefing** - for someone joining a case: what to read first and why, what is unresolved, decided, missing and still to do.
+* **Disclosure package** - one zip of every original, a hash list checkable with `sha256sum -c`, the custody log and every
+  finding whatever its review status. Complete by design; the export is recorded against every file.
 * **Reports** - twelve types, PDF/DOCX/CSV/JSON, draft-stamped until approved, every export logged.
 
 ![Case overview](docs/screenshots/02_case_overview.png)
@@ -69,16 +74,16 @@ Full instructions, Docker Compose, air-gapped installation, backup and restore: 
 
 ## Verified state
 
-Run in the development environment (2 CPU cores, no GPU) on 2026-12-11:
+Run in the development environment (2 CPU cores, no GPU) on 2026-12-12:
 
 | Check | Result |
 |---|---|
-| `pytest` (SQLite) | 125 passed |
-| `pytest` (PostgreSQL 16) | 121 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
+| `pytest` (SQLite) | 132 passed |
+| `pytest` (PostgreSQL 16) | 128 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
 | Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 3 passed |
 | Web: `eslint`, `tsc`, `vitest` (8), `next build` | clean |
 | `ruff`, `mypy` (`nexus_core`, `security` only), `bandit` (medium and above) | clean |
-| `npm audit`; `pip-audit` on declared dependencies | 0 known vulnerabilities on 2026-12-08 (one package could not be audited - see status); not re-run for 0.5.0, which changed no dependencies |
+| `npm audit`; `pip-audit` on declared dependencies | 0 known vulnerabilities on 2026-12-08 (one package could not be audited - see status); not re-run for 0.5.0 or 0.6.0, which changed no dependencies |
 | Docker build / Compose | **not run** |
 
 Evaluation on the fictional case (small samples; baselines, not field accuracy - [`docs/architecture/models.md`](docs/architecture/models.md)):

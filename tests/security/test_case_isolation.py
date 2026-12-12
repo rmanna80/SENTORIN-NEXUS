@@ -34,7 +34,8 @@ def test_non_member_gets_404_everywhere(client, world, bob, users):
             f"/graphs/structure?case_id={a}", f"/analysis/jobs?case_id={a}", f"/analysis/comprehensive?case_id={a}", f"/analysis/jobs/{world['job']['job_id']}",
             f"/reports?case_id={a}", f"/reports/{world['report']['id']}", f"/reports/{world['report']['id']}/export?format=json",
             f"/chain-of-custody?evidence_id={ev}", f"/chain-of-custody?case_id={a}", f"/chat?case_id={a}", f"/geo?case_id={a}",
-            f"/cases/{a}/notes", f"/search?q=orchid&case_id={a}", f"/graphs/nodes/{world['graph']['nodes'][0]['id']}"]
+            f"/cases/{a}/notes", f"/entities?case_id={a}", f"/records?case_id={a}", f"/actions?case_id={a}", f"/briefing?case_id={a}",
+            f"/disclosure/estimate?case_id={a}", f"/disclosure/package?case_id={a}", f"/search?q=orchid&case_id={a}", f"/graphs/nodes/{world['graph']['nodes'][0]['id']}"]
     if world["findings"]:
         gets.append(f"/findings/{world['findings'][0]['id']}")
     outsiders = {"bob (same org, not a member)": bob, "mallory (other org)": login(client, "mallory@other.local"),
@@ -46,7 +47,7 @@ def test_non_member_gets_404_everywhere(client, world, bob, users):
             assert "orchid" not in r.text.lower() and "ZQ-7781" not in r.text, f"{who} GET {path} leaked content"
         posts = [("/evidence/verify", {"evidence_id": ev}), ("/chat", {"case_id": a, "question": "Where was the orchid shipment?"}),
                  ("/analysis/comprehensive", {"case_id": a}), ("/hypotheses", {"case_id": a, "statement": "anything at all"}),
-                 ("/reports", {"case_id": a, "type": "case_summary"}), ("/timelines", {"case_id": a}),
+                 ("/reports", {"case_id": a, "type": "case_summary"}), ("/actions", {"case_id": a, "title": "Cross-case task"}), ("/timelines", {"case_id": a}),
                  (f"/evidence/{ev}/reprocess", {}), (f"/cases/{a}/notes", {"text": "x"}), (f"/hypotheses/{world['hyp']['id']}/analyze", {}),
                  ("/evidence/compare", {"a": world["ev"][1]["id"], "b": world["ev"][1]["id"]})]
         for path, body in posts:

@@ -135,3 +135,12 @@ Read in this order:
 5. `engines/documents/people.py` and `agents/entity_index.py` - pattern rules, then the index built on request.
 6. `agents/timeline_analyst.py` (search for `record_entry` and `message_sent`).
 7. Tests that show the behaviour end to end: `tests/integration/test_records_pipeline.py`.
+
+## Added in 0.6.0: tasks, briefing, disclosure, PDF tables
+
+1. `apps/api/routers/workflow.py` - all the new routes in one file. Start with `update_action` to see the "no closing without an outcome" rule.
+2. `nexus_core/models.py::ActionItem` and `database/migrations/versions/0003_action_items.py`.
+3. `agents/briefing.py` - one function; every section is a query, nothing is generated.
+4. `agents/disclosure.py::build` - writes the zip, re-hashes each original, builds the manifest.
+5. `engines/documents/parse.py::_layout_table` - how an unruled table is found: header line, white-space strips as column boundaries, carry-over to the next page. `agents/records_analyst.py::load_tables` joins the pages.
+6. `tests/integration/test_workflow_and_pdf_tables.py` shows each behaviour end to end.

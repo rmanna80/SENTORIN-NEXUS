@@ -8,6 +8,9 @@ and every case route returns 404 to non-members.
 
 | Method | Path | Summary |
 |---|---|---|
+| GET | `/api/v1/actions` | List Actions |
+| POST | `/api/v1/actions` | Create Action |
+| PATCH | `/api/v1/actions/{action_id}` | Update Action |
 | POST | `/api/v1/analysis/audio` | Re-run the local audio pipeline for a case (or selected evidence) |
 | GET | `/api/v1/analysis/comprehensive` | Latest Comprehensive |
 | POST | `/api/v1/analysis/comprehensive` | Run Comprehensive |
@@ -29,6 +32,7 @@ and every case route returns 404 to non-members.
 | POST | `/api/v1/auth/mfa/setup` | Mfa Setup |
 | POST | `/api/v1/auth/password` | Change Password |
 | POST | `/api/v1/auth/refresh` | Refresh |
+| GET | `/api/v1/briefing` | Briefing  |
 | GET | `/api/v1/case-model` | Case Model  |
 | GET | `/api/v1/case-model/history` | Case History |
 | POST | `/api/v1/case-model/what-if` | Case What If |
@@ -45,6 +49,8 @@ and every case route returns 404 to non-members.
 | POST | `/api/v1/chat` | Chat |
 | GET | `/api/v1/command-center` | Command Center |
 | GET | `/api/v1/contradictions` | Contradictions |
+| GET | `/api/v1/disclosure/estimate` | Disclosure Estimate |
+| GET | `/api/v1/disclosure/package` | Disclosure Package |
 | GET | `/api/v1/entities` | Entities  |
 | GET | `/api/v1/entities/detail` | Entity Detail  |
 | GET | `/api/v1/evidence` | List Evidence |

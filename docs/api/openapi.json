@@ -1,6 +1,151 @@
 {
  "components": {
   "schemas": {
+   "ActionIn": {
+    "properties": {
+     "assigned_to_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assigned To Id"
+     },
+     "case_id": {
+      "title": "Case Id",
+      "type": "string"
+     },
+     "detail": {
+      "default": "",
+      "maxLength": 5000,
+      "title": "Detail",
+      "type": "string"
+     },
+     "due_date": {
+      "default": "",
+      "title": "Due Date",
+      "type": "string"
+     },
+     "evidence_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Id"
+     },
+     "finding_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finding Id"
+     },
+     "kind": {
+      "default": "task",
+      "title": "Kind",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 300,
+      "minLength": 3,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "case_id",
+     "title"
+    ],
+    "title": "ActionIn",
+    "type": "object"
+   },
+   "ActionPatch": {
+    "properties": {
+     "assigned_to_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assigned To Id"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "maxLength": 5000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     },
+     "due_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due Date"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "maxLength": 5000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Outcome"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "minLength": 3,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "title": "ActionPatch",
+    "type": "object"
+   },
    "Body_upload_api_v1_evidence_upload_post": {
     "properties": {
      "acquired_at": {
@@ -822,6 +967,153 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/v1/actions": {
+   "get": {
+    "operationId": "list_actions_api_v1_actions_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Status",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "finding_id",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Finding Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Actions",
+    "tags": [
+     "workflow"
+    ]
+   },
+   "post": {
+    "operationId": "create_action_api_v1_actions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Action",
+    "tags": [
+     "workflow"
+    ]
+   }
+  },
+  "/api/v1/actions/{action_id}": {
+   "patch": {
+    "operationId": "update_action_api_v1_actions__action_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action_id",
+      "required": true,
+      "schema": {
+       "title": "Action Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Action",
+    "tags": [
+     "workflow"
+    ]
+   }
+  },
   "/api/v1/analysis/audio": {
    "post": {
     "operationId": "analyze_audio_api_v1_analysis_audio_post",
@@ -1687,6 +1979,47 @@
     ]
    }
   },
+  "/api/v1/briefing": {
+   "get": {
+    "description": "What someone joining the case should read first. Assembled from recorded material; no generated text.",
+    "operationId": "briefing__api_v1_briefing_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Briefing ",
+    "tags": [
+     "workflow"
+    ]
+   }
+  },
   "/api/v1/case-model": {
    "get": {
     "description": "The case as a single model. With ``as_of`` it is a replay: what was known at that moment.",
@@ -2473,6 +2806,97 @@
     "summary": "Contradictions",
     "tags": [
      "intelligence"
+    ]
+   }
+  },
+  "/api/v1/disclosure/estimate": {
+   "get": {
+    "operationId": "disclosure_estimate_api_v1_disclosure_estimate_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Disclosure Estimate",
+    "tags": [
+     "workflow"
+    ]
+   }
+  },
+  "/api/v1/disclosure/package": {
+   "get": {
+    "description": "A zip of originals, hash manifest, custody log and every finding. Complete by design; every file's export is recorded.",
+    "operationId": "disclosure_package_api_v1_disclosure_package_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "originals",
+      "required": false,
+      "schema": {
+       "default": true,
+       "title": "Originals",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Disclosure Package",
+    "tags": [
+     "workflow"
     ]
    }
   },

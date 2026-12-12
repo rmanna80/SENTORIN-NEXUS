@@ -49,31 +49,148 @@ def parse_pdf(path: Path, ocr_lang: str = "eng") -> Parsed:
         if doc.needs_pass:
             return Parsed(path.name, [], ["password-protected PDF: no text extracted"])
         meta_title = (doc.metadata or {}).get("title") or ""
+        carry = None
         for i, page in enumerate(doc, start=1):
             # Text blocks preserve paragraph boundaries; plain "text" output glues headings to the next sentence.
-            blocks = [b[4].strip() for b in page.get_text("blocks", sort=True) if b[6] == 0 and b[4].strip()]
+            tables, boxes, carry = _pdf_tables(page, carry)
+            # Text blocks preserve paragraph boundaries; plain "text" output glues headings to the next sentence.
+            # Blocks inside a table are left out of the prose: their content is carried by the table rows below.
+            blocks = [b[4].strip() for b in page.get_text("blocks", sort=True) if b[6] == 0 and b[4].strip()
+                      and not any(x0 <= (b[0] + b[2]) / 2 <= x1 and y0 <= (b[1] + b[3]) / 2 <= y1 for x0, y0, x1, y1 in boxes)]
             text = "\n\n".join(blocks)
             method = "pdf-native-text"
-            if len(text.strip()) < 20:
+            if len(text.strip()) < 20 and not tables:
                 pix = page.get_pixmap(dpi=200)
                 img = Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGB")
                 text = ocr_page_text(img, ocr_lang)
                 method = "ocr-tesseract@200dpi"
                 if not text.strip():
                     notes.append(f"page {i}: no text layer and OCR found no legible text")
-            tables = []
-            try:
-                # table detection is expensive; ruled tables always come with vector drawings, so skip pages without any
-                for t in (page.find_tables().tables[:8] if page.get_drawings() else []):
-                    rows = t.extract()
-                    if rows and len(rows) > 1:
-                        tables.append({"columns": [str(c or "") for c in rows[0]],
-                                       "rows": [[str(c or "") for c in r] for r in rows[1:200]]})
-            except Exception:
-                pass
-            pages.append(Page(i, text[:MAX_CHARS_PER_PAGE], method, tables))
+            text = text[:MAX_CHARS_PER_PAGE] + "".join(table_text(k, t) for k, t in enumerate(tables, start=1))
+            pages.append(Page(i, text, method, tables))
     first = pages[0].text if pages else ""
     return Parsed(meta_title or _title_from_text(first, path.name), pages, notes)
+
+
+TABLE_MARK = "\n\n[table "
+
+
+def table_text(k: int, t: dict) -> str:
+    """A table inside a page, written the same way a spreadsheet page is: one line per row."""
+    lines = [f"[table {k}] columns: " + " | ".join(t["columns"])]
+    lines += [f"row {i}: " + "; ".join(f"{c}={v}" for c, v in zip(t["columns"], r, strict=False) if v != "") for i, r in enumerate(t["rows"], start=1)]
+    return "\n\n" + "\n".join(lines)
+
+
+_CELL_NUM = re.compile(r"^[\s$£€()\-+]*[\d][\d,.\s:/\-]*[%)]?$")
+
+
+def _clean(rows: list[list]) -> list[list[str]]:
+    return [[" ".join(str(c or "").split()) for c in r] for r in rows]
+
+
+def _lines(page) -> list[list[tuple]]:
+    """Words grouped into lines (top to bottom), each line left to right."""
+    words = sorted(page.get_text("words"), key=lambda w: ((w[1] + w[3]) / 2, w[0]))
+    lines: list[list] = []
+    for w in words:
+        mid = (w[1] + w[3]) / 2
+        if lines and abs(mid - lines[-1][0]) <= 2.5:
+            lines[-1][1].append(w)
+        else:
+            lines.append([mid, [w]])
+    return [sorted(ws, key=lambda w: w[0]) for _, ws in lines]
+
+
+def _cells(ws: list[tuple]) -> list[str]:
+    """Words on one line joined wherever the gap is about a space wide: a rough count of cells, used only to tell
+    table lines from prose."""
+    out: list[list] = []
+    for w in ws:
+        if out and w[0] - out[-1][0] <= max(4.0, 0.55 * (w[3] - w[1])):
+            out[-1] = [w[2], out[-1][1] + " " + w[4]]
+        else:
+            out.append([w[2], w[4]])
+    return [c[1] for c in out]
+
+
+def _layout_table(page, carry: dict | None) -> tuple[dict | None, tuple | None, dict | None]:
+    """A table set out in columns without ruling lines (typical of statements).
+
+    The header is the first line of three or more short, non-numeric labels followed by a line containing a number or
+    a date. Column boundaries are the vertical strips of white space that no row's text crosses. A strip of text with
+    no heading above it belongs to the heading on its left (a date and its time). A page with no header continues the
+    previous page's table when its lines fit those columns. Returns (table, bounding box, layout for the next page)."""
+    lines = [ln for ln in _lines(page) if ln]
+    is_num = lambda c: bool(_CELL_NUM.match(c))  # noqa: E731
+    cells = [_cells(ln) for ln in lines]
+    start = next((k for k in range(min(25, len(lines) - 1)) if len(cells[k]) >= 3 and all(len(c) <= 30 and not is_num(c) for c in cells[k])
+                  and len(cells[k + 1]) >= 3 and any(is_num(c) for c in cells[k + 1])), None)
+    if start is None and not (carry and lines and len(cells[0]) >= 3 and any(is_num(c) for c in cells[0])):
+        return None, None, None
+    body_from = 0 if start is None else start + 1
+    body = []
+    for ln, cs in zip(lines[body_from:], cells[body_from:], strict=True):
+        if len(cs) < 2:
+            break                                   # prose after the table
+        body.append(ln)
+    if not body:
+        return None, None, None
+    if start is None:
+        segs, names = carry["segs"], carry["names"]
+    else:
+        spans = sorted((w[0], w[2]) for ln in body for w in ln)
+        strips: list[list[float]] = []
+        for x0, x1 in spans:
+            if strips and x0 <= strips[-1][1] + 1.5:
+                strips[-1][1] = max(strips[-1][1], x1)
+            else:
+                strips.append([x0, x1])
+        owner = lambda w, ss: min(range(len(ss)), key=lambda j: 0 if ss[j][0] - 1 <= (w[0] + w[2]) / 2 <= ss[j][1] + 1 else min(abs(w[0] - ss[j][0]), abs(w[2] - ss[j][1])) + 1)  # noqa: E731
+        heads: dict[int, list[str]] = {}
+        for w in lines[start]:
+            heads.setdefault(owner(w, strips), []).append(w[4])
+        segs, names = [], []
+        for j, st in enumerate(strips):
+            if j in heads or not segs:
+                segs.append(list(st))
+                names.append(" ".join(heads.get(j, [])))
+            else:
+                segs[-1][1] = st[1]                # no heading above this strip: it belongs to the column on its left
+    place = lambda w: min(range(len(segs)), key=lambda j: 0 if segs[j][0] - 1 <= (w[0] + w[2]) / 2 <= segs[j][1] + 1 else min(abs(w[0] - segs[j][0]), abs(w[2] - segs[j][1])) + 1)  # noqa: E731
+    rows = []
+    for ln in body:
+        r = [""] * len(segs)
+        for w in ln:
+            j = place(w)
+            r[j] = (r[j] + " " + w[4]).strip()
+        rows.append(r)
+    numeric = [sum(is_num(r[j]) for r in rows if r[j]) / max(1, sum(1 for r in rows if r[j])) for j in range(len(segs))]
+    if len(segs) < 3 or not all(names) or len(rows) < (1 if start is None else 4) or max(numeric, default=0) < 0.8:
+        return None, None, None
+    top = (min(w[1] for w in lines[start]) if start is not None else min(w[1] for w in body[0])) - 1
+    return ({"columns": names, "rows": rows[:MAX_ROWS], "source": "pdf-text-layout"},
+            (0, top, page.rect.width, max(w[3] for w in body[-1]) + 1), {"segs": segs, "names": names})
+
+
+def _pdf_tables(page, carry: dict | None = None) -> tuple[list[dict], list[tuple[float, float, float, float]], dict | None]:
+    """Tables on a PDF page: ruled tables as drawn, otherwise one table recognised from column layout."""
+    out, boxes = [], []
+    try:
+        for t in (list(page.find_tables().tables[:8]) if page.get_drawings() else []):
+            rows = [r for r in _clean(t.extract()) if any(r)]
+            if len(rows) < 2:
+                continue
+            out.append({"columns": [h or f"column {j + 1}" for j, h in enumerate(rows[0])], "rows": rows[1:1 + MAX_ROWS], "source": "pdf-ruled"})
+            boxes.append(tuple(t.bbox))
+        if not out:
+            table, box, carry = _layout_table(page, carry)
+            if table:
+                return [table], [box], carry
+            return [], [], None
+    except Exception:  # noqa: BLE001 - table detection is best effort; the page text is still returned
+        return [], [], None
+    return out, boxes, None
 
 
 def parse_docx(path: Path) -> Parsed:

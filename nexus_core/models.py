@@ -199,6 +199,32 @@ class InvestigatorNote(Base, CaseScoped):
     created_at: Mapped[datetime] = ts()
 
 
+ACTION_STATUSES = ("open", "in_progress", "done", "not_pursued")
+ACTION_KINDS = ("lead", "task", "request")
+
+
+class ActionItem(Base, CaseScoped):
+    """Something a person has decided needs doing in a case: a lead to follow, a record to obtain, a check to make.
+    Always created by a person (never by analysis) and never closed without a written outcome."""
+    __tablename__ = "action_items"
+    id: Mapped[str] = pk()
+    number: Mapped[int] = mapped_column(Integer, default=0)
+    kind: Mapped[str] = mapped_column(String(20), default="task")
+    title: Mapped[str] = mapped_column(String(300))
+    detail: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="open", index=True)
+    outcome: Mapped[str] = mapped_column(Text, default="")
+    finding_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    evidence_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    assigned_to_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    due_date: Mapped[str] = mapped_column(String(10), default="")  # YYYY-MM-DD or empty
+    created_by_id: Mapped[str] = fk("users.id")
+    history: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = ts()
+    updated_at: Mapped[datetime] = ts(onupdate=now)
+    __table_args__ = (UniqueConstraint("case_id", "number"),)
+
+
 # --------------------------------------------------------------------------- evidence
 
 class Evidence(Base, CaseScoped):

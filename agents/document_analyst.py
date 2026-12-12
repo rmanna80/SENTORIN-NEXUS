@@ -7,6 +7,7 @@ from agents.common import add_passage, observe
 from engines.documents import email as em
 from engines.documents import extract as dx
 from engines.documents import parse as dp
+from engines.documents import parse as dparse
 from engines.metadata.extract import docx_metadata, pdf_metadata
 from engines.metadata.filetype import T
 from nexus_core.config import get_settings
@@ -50,12 +51,19 @@ def process_document(db: Session, vault: Vault, ev: Evidence, job_id: str | None
                     text=f"E-mail from {mail.sender[0] or mail.sender[1]} to {', '.join(n or a for n, a in mail.recipients) or 'unknown'}"
                          f"{': ' + mail.subject if mail.subject else ''} ({mail.date_raw or 'no date header'}).",
                     data={"quoted_blocks": len(mail.quoted_spans)})
-        units = ([(None, None, ln) for ln in page.text.split("\n") if ln.strip()] if structured
-                 else dp.split_passages(page.text))
-        for start, end, text in units:
+        prose, _, embedded = page.text.partition(dparse.TABLE_MARK) if (page.tables and not structured) else (page.text, "", "")
+        units = ([(None, None, ln, 0) for ln in page.text.split("\n") if ln.strip()] if structured
+                 else [(s, e, t, None) for s, e, t in dp.split_passages(prose)])
+        k = 0
+        for ln in (dparse.TABLE_MARK.strip() + embedded).split("\n") if embedded else []:      # rows of tables found inside the page
+            if ln.startswith("[table "):
+                k += 1
+            if ln.strip():
+                units.append((None, None, ln, k))
+        for start, end, text, table in units:
             add_passage(db, ev, text, source_kind="document", method=page.method, ordinal=ordinal, page_number=page.number,
                         char_start=start, char_end=end,
-                        locator={"page": page.number, **({"row_record": True} if structured else {}),
+                        locator={"page": page.number, **({"row_record": True} if table is not None else {}), **({"table": table} if table else {}),
                                  **({"email_part": em.part_of(mail, start, end)} if mail is not None else {})})
             ordinal += 1
             n_passages += 1

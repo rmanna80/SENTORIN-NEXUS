@@ -70,7 +70,7 @@ def build_timeline(db: Session, case_id: str, tz_name: str | None = None) -> Tim
     from agents import records_analyst
     from engines.records import tables as rt
 
-    row_titles = {(t.ref, n): rt.row_title(t, r) for t in records_analyst.load_tables(db, case_id, evs) for n, r in enumerate(t.rows, start=1)}
+    row_titles = {o: rt.row_title(t, r) for t in records_analyst.load_tables(db, case_id, evs) for o, r in zip(t.origin, t.rows, strict=True)}
     passages = db.execute(select(DocumentPassage).where(
         DocumentPassage.case_id == case_id, DocumentPassage.source_kind.in_(("document", "transcript")))
         .order_by(DocumentPassage.evidence_id, DocumentPassage.page_number, DocumentPassage.ordinal)).scalars().all()
@@ -91,7 +91,7 @@ def build_timeline(db: Session, case_id: str, tz_name: str | None = None) -> Tim
                 dt = next((m for m in ms if m.kind == "datetime"), None) or next((m for m in ms if m.kind == "date" and not m.partial), None)
                 if dt is not None:
                     events.append(_event(db, ev, build_id, kind="record_entry", classification="reported_statement",
-                                         title=(row_titles.get((f"{p.evidence_id}#{p.page_number}", int(_ROW_PREFIX.match(sent)[1])) if _ROW_PREFIX.match(sent) else None)
+                                         title=(row_titles.get(records_analyst.row_key(p))
                                                 or _ROW_PREFIX.sub("", sent).replace("=", ": "))[:300], original=dt.text,
                                          locator={"passage_id": p.id, "page": p.page_number},
                                          res=tp.resolve(dt.date, dt.time, tz_name, dt.tz_offset, dt.text, dt.approximate)))

@@ -55,6 +55,18 @@ export const GUIDES: Record<string, GuideText> = {
     steps: ["Read the list from top to bottom. Click any row to open its source.", "Amber marks are conflicts or unexplained gaps.", "A blue bar means the source gives only a day or hour, so the event falls somewhere in that span."],
     limits: "Camera and file times come from device clocks, which can be wrong. Phrases like “the next morning” are listed but not placed.",
   },
+  briefing: {
+    title: "Case Briefing", purpose: "A one-page start for someone joining the case.",
+    get: "Which items to read first and why, what is unresolved, what has been decided, what is missing, and what is still to do.",
+    steps: ["Read the items under “Read these first” in order.", "Open each unresolved conflict and missing item.", "Check the open tasks and questions before starting new work."],
+    limits: "The reading order reflects where the analysis leans, not what matters most. Evidence nothing cites may still be important. Nothing here is written by a language model.",
+  },
+  tasks: {
+    title: "Leads & Tasks", purpose: "What people have decided needs doing: leads to follow, records to obtain, checks to make.",
+    get: "Who is doing what, what is overdue, and what each finished task showed.",
+    steps: ["Add a task here, or from “Add a task for this finding” on any finding.", "Press Start when work begins.", "To close a task, write what was done or why it is not being pursued."],
+    limits: "Tasks are only ever created by people. The system does not decide what should be investigated, and a task says nothing about any person.",
+  },
   people: {
     title: "Identifier Index", purpose: "An index of every telephone number, e-mail address, account, organisation and reference number the evidence mentions.",
     get: "For any number or name: every passage that mentions it, and what else is mentioned in the same passages.",

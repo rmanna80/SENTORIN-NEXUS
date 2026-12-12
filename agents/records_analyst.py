@@ -25,24 +25,50 @@ _TOTAL = re.compile(r"\b(?:total|amount due|balance due|total due)\b", re.I)
 _DOC_DATE = re.compile(r"\b(?:invoice\s+)?date(?:d)?[:\s]+(\d{4}-\d{2}-\d{2})", re.I)
 
 
+def _ref(evidence_id: str, page: int, table: int) -> str:
+    return f"{evidence_id}#{page}" + (f".{table}" if table > 1 else "")
+
+
 def load_tables(db: Session, case_id: str, evs: dict[str, Evidence]) -> list[rt.Table]:
-    out = []
+    """Every table in the case. A table that continues on the next page of the same file (same columns, or the same
+    number of columns with no header of its own) is joined to the one before it. Each returned table carries
+    `origin`: for every row, the (page reference, row number) where that row is actually written."""
+    out: list[rt.Table] = []
+    raw: list[tuple[str, int, str, list[str], list[list[str]], list[tuple[str, int]]]] = []
     for pg in db.execute(select(DocumentPage).where(DocumentPage.case_id == case_id).order_by(DocumentPage.evidence_id, DocumentPage.page_number)).scalars():
         ev = evs.get(pg.evidence_id)
         if ev is None:
             continue
-        for t in pg.tables or []:
-            if t.get("columns") and len(t.get("rows") or []) >= 2:
-                out.append(rt.profile(f"{ev.id}#{pg.page_number}", f"{ev.evidence_number} {ev.original_filename}", t["columns"], t["rows"]))
+        for k, t in enumerate(pg.tables or [], start=1):
+            cols, rows = t.get("columns") or [], t.get("rows") or []
+            if not cols or not rows:
+                continue
+            ref = _ref(ev.id, pg.page_number, k)
+            prev = raw[-1] if raw else None
+            first_on_page, last_was_prev_page = k == 1, bool(prev and prev[0] == ev.id and prev[1] == pg.page_number - 1)
+            if prev and first_on_page and last_was_prev_page and cols == prev[3]:
+                prev[4].extend(rows)
+                prev[5].extend((ref, n) for n in range(1, len(rows) + 1))
+                raw[-1] = (ev.id, pg.page_number, prev[2], prev[3], prev[4], prev[5])
+            else:
+                raw.append((ev.id, pg.page_number, ref, cols, list(rows), [(ref, n) for n in range(1, len(rows) + 1)]))
+    for eid, _, _ref0, cols, rows, origin in raw:
+        if len(rows) >= 2:
+            first = origin[0][0]
+            t = rt.profile(first, f"{evs[eid].evidence_number} {evs[eid].original_filename}", cols, rows)
+            t.origin = origin
+            out.append(t)
     return out
 
 
+def row_key(p: DocumentPassage) -> tuple[str, int] | None:
+    if (p.locator or {}).get("row_record") and (m := _ROW.match(p.text)):
+        return (_ref(p.evidence_id, p.page_number, int((p.locator or {}).get("table") or 1)), int(m[1]))
+    return None
+
+
 def _row_passages(passages) -> dict[tuple[str, int], DocumentPassage]:
-    m = {}
-    for p in passages:
-        if (p.locator or {}).get("row_record") and (mm := _ROW.match(p.text)):
-            m[(f"{p.evidence_id}#{p.page_number}", int(mm[1]))] = p
-    return m
+    return {k: p for p in passages if (k := row_key(p)) is not None}
 
 
 def stated_limits(passages) -> list[float]:
@@ -64,9 +90,12 @@ def record_checks(db: Session, case_id: str, evs: dict[str, Evidence], passages:
         return []
     rowp = _row_passages(passages)
 
+    where = {(t.ref, n): o for t in tables for n, o in enumerate(t.origin, start=1)}
+
     def cite(rows: list[tuple[str, int]]) -> tuple[list[str], list[dict]]:
         ids, locs = [], []
         for ref, n in rows[:16]:
+            ref, n = where.get((ref, n), (ref, n))
             p = rowp.get((ref, n))
             eid = ref.split("#")[0]
             ids.append(eid)
@@ -110,7 +139,7 @@ def _documents_vs_records(tables, rowp, evs, passages) -> list[dict]:
         total_p = next((p for p in ps if _TOTAL.search(p.text) and _MONEY.search(p.text)), None)
         date_p = next((p for p in ps if _DOC_DATE.search(p.text)), None)
         for t, n in index[ident]:
-            row, rp = t.rows[n - 1], rowp.get((t.ref, n))
+            row, rp = t.rows[n - 1], rowp.get(t.origin[n - 1])
             if rp is None:
                 continue
             rid = t.ref.split("#")[0]

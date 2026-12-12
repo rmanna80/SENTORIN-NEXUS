@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 
 import agents.coordinator  # noqa: F401  (registers job handlers)
 import agents.orchestrator  # noqa: F401
-from apps.api.routers import admin, analysis, auth, cases, evidence, intel, reports
+from apps.api.routers import admin, analysis, auth, cases, evidence, intel, reports, workflow
 from nexus_core.config import get_settings
 from nexus_core.db import create_all, session_scope
 from nexus_core.models import Organization, Role, User
@@ -109,7 +109,7 @@ def create_app() -> FastAPI:
         log.exception("unhandled error on %s", request.url.path)
         return JSONResponse({"error": {"code": "internal_error", "message": "internal error"}}, status_code=500)
 
-    for r in (auth.router, cases.router, evidence.router, analysis.router, intel.router, reports.router, admin.router):
+    for r in (auth.router, cases.router, evidence.router, analysis.router, intel.router, reports.router, workflow.router, admin.router):
         app.include_router(r, prefix="/api/v1")
     return app
 

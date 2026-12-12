@@ -1,6 +1,6 @@
 {
  "case": "Northgate Supply - payment irregularities (fictional)",
- "run_at": "20261211T164817Z",
+ "run_at": "20261212T045800Z",
  "analysis_status": "succeeded",
  "evidence_items": 98,
  "passages": 2074,
@@ -112,7 +112,7 @@
   {
    "finding": "F-15",
    "category": "source_dependency",
-   "statement": "7 items are linked by shared wording or stated reliance (EV-0071, EV-0058, EV-0040, EV-0066, EV-0051, EV-0035, EV-0039): 21 identical sentence(s). Linked items are not independent of each other: agreement between them is"
+   "statement": "7 items are linked by shared wording or stated reliance (EV-0051, EV-0071, EV-0066, EV-0040, EV-0035, EV-0039, EV-0058): 21 identical sentence(s). Linked items are not independent of each other: agreement between them is"
   },
   {
    "finding": "F-16",
@@ -157,8 +157,8 @@
   "time_conflicts": 0
  },
  "performance": {
-  "load_process_analyse_seconds": 89.9,
-  "peak_rss_mb": 721.6
+  "load_process_analyse_seconds": 80.6,
+  "peak_rss_mb": 721.7
  },
  "before_this_version": {
   "note": "the same files (without the staff directory, added afterwards) run through version 0.4.0",
