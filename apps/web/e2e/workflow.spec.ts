@@ -181,7 +181,7 @@ test("administrator has no implicit access to case evidence", async ({ page }) =
 test("records: ledger patterns, identifier index and a filterable timeline", async ({ page }) => {
   const errors = watchErrors(page);
   const nav = page.getByRole("navigation", { name: "Primary" });
-  const rec = ["ledger.csv", "vendors.csv", "staff_directory.csv", "calls.csv", "policy.txt", "invoice_elm.txt", "mail_1.txt", "mail_2.txt"].map((f) => path.join(FIX, "records", f));
+  const rec = ["ledger.csv", "vendors.csv", "staff_directory.csv", "calls.csv", "policy.txt", "invoice_elm.txt", "mail_1.txt", "mail_2.txt", "chats.csv"].map((f) => path.join(FIX, "records", f));
   await page.goto("/login");
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -196,8 +196,8 @@ test("records: ledger patterns, identifier index and a filterable timeline", asy
   await nav.getByRole("link", { name: "Evidence Vault" }).click();
   await page.getByLabel("Acquired by").fill("Ofc. E2E");
   await page.locator("input[type=file]").setInputFiles(rec);
-  await expect(page.getByTestId("upload-progress")).toContainText("8 accepted, 0 rejected");
-  await expect.poll(async () => page.locator("tbody tr").filter({ hasText: /Completed|Requires Review/ }).count(), { timeout: 180_000, intervals: [1500] }).toBe(8);
+  await expect(page.getByTestId("upload-progress")).toContainText("9 accepted, 0 rejected");
+  await expect.poll(async () => page.locator("tbody tr").filter({ hasText: /Completed|Requires Review/ }).count(), { timeout: 180_000, intervals: [1500] }).toBe(9);
   await nav.getByRole("link", { name: "Case Overview" }).click();
   await page.getByRole("button", { name: "Run comprehensive case analysis" }).click();
   await expect(page.getByText("10 of 10 analysis steps completed")).toBeVisible({ timeout: 180_000 });
@@ -254,6 +254,18 @@ test("records: ledger patterns, identifier index and a filterable timeline", asy
   await page.getByLabel("Outcome").fill("All six obtained; each is for a site visit at 4,9xx.");
   await page.getByRole("button", { name: "Record" }).click();
   await expect(page.getByText("Nothing open.")).toBeVisible();
+
+  // Messages & Contacts: the call log in this case gives a who-contacts-whom table
+  await nav.getByRole("link", { name: "Messages & Contacts" }).click();
+  await expect(page.getByRole("heading", { name: "Messages & Contacts" })).toBeVisible();
+  await expect(page.getByTestId("contact-table").first()).toContainText("555-0777");
+  await page.getByRole("list", { name: "Conversations" }).getByRole("button").first().click();
+  const thread = page.getByTestId("thread");
+  await expect(thread.getByRole("listitem")).toHaveCount(4);
+  await expect(thread.getByRole("listitem").first()).toContainText("bring the Elm contract tomorrow");      // earliest by time, though third in the file
+  await expect(thread.getByRole("listitem").first()).toContainText("marked deleted in the export");
+  await page.getByLabel("Find words in this conversation").fill("parcel");
+  await expect(thread).toContainText("0 of 4 message(s) contain those words");
 
   // Disclosure package: one download, recorded
   await nav.getByRole("link", { name: "Reports" }).click();

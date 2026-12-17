@@ -25,5 +25,5 @@ from datasets.synthetic import small_records  # noqa: E402
 
 rec = out / "records"
 rec.mkdir(exist_ok=True)
-for name, data in small_records.files().items():
+for name, data in {**small_records.files(), **small_records.message_files()}.items():
     (rec / name).write_bytes(data)

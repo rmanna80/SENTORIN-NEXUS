@@ -338,6 +338,27 @@ def entity_detail_(case_id: str, kind: str, key: str, user: User = Depends(curre
     return out
 
 
+@router.get("/conversations")
+def conversations_(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Message exports as threads, and who-contacts-whom tables for call logs and messages. Counts and order only."""
+    from agents import conversations
+
+    case = case_for(db, user, case_id, "evidence.read")
+    return conversations.overview(db, case.id)
+
+
+@router.get("/conversations/thread")
+def conversation_thread_(case_id: str, table: str, key: str, q: str = "", offset: int = 0, limit: int = 200,
+                         user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from agents import conversations
+
+    case = case_for(db, user, case_id, "evidence.read")
+    out = conversations.thread(db, case.id, table, key, q, max(0, offset), max(1, min(limit, 500)))
+    if out is None:
+        raise HTTPException(404, "Not found in this case")
+    return out
+
+
 @router.get("/records")
 def records_(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Plain summaries of the tables in the case (ledgers, call logs, message exports): how each column was read, totals, busiest pairs."""

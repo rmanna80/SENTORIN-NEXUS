@@ -12,6 +12,15 @@ Work driven by `docs/INVESTIGATOR_REVIEW.md`, which goes through the platform un
   Originals and the complete package are unchanged. New: `engines/redaction`, `/redactions`, `/redactions/preview`,
   table `protected_details` (migration 0004). The audit log records that a detail was added, never the detail.
   Limits are listed in `docs/INVESTIGATOR_REVIEW.md`: exact details only, nothing inside pictures, fictional test data.
+* **Messages & Contacts.** Message exports (a sender and a recipient column, or one party column plus a direction
+  column, as phone-extraction tools produce) are read as conversations: grouped by chat number or by pair, put in time
+  order, searchable, each message tied to its evidence item and row. A separate date and time-of-day column are
+  combined; of several time columns the message's own is used; a "(UTC-5)" suffix is kept as written and not
+  converted; a "Deleted" column is repeated as "marked deleted in the export". Call logs and message tables also get
+  a who-contacts-whom table: per pair, the count, each direction, total seconds, first, last and busiest hour.
+  New: `engines/records/conversations.py`, `agents/conversations.py`, `GET /conversations`, `/conversations/thread`.
+  The two layouts were written from published descriptions of extraction-tool exports and tested on fictional files;
+  **no real extraction report has been read by this code.**
 * Browser test updated for names being listed by default (missed in 0.7.1: that release was pushed without the
   browser tests being run).
 

@@ -24,6 +24,10 @@ It does not replace it, and it does not decide anything about people.
 * **Records and ledgers** - spreadsheets of payments, calls and messages, and tables inside text PDFs such as statements, are read as tables. Cited findings for amounts
   bunched just under a limit, an identifier recorded twice, one account or telephone number under two names, a record's
   creator approving its entries, calls that repeatedly precede entries, and a document that disagrees with the record.
+* **Messages & contacts** - message exports read as conversations in time order, each message tied to its row, and
+  who-contacts-whom tables for call logs. Counts and order only; nothing interprets what was said.
+* **Redacted copy for release** - enter the details to protect; the disclosure package is reproduced with them removed
+  from text and PDF pages, and files that cannot be checked by reading are withheld and listed.
 * **Identifier index** - every telephone number, e-mail address, account, organisation, reference number and name of
   a person in the evidence, with each passage that mentions it and what is mentioned alongside. Names are found by
   pattern, so an entry is a lead to check; `NEXUS_PERSON_INDEX=false` leaves them out.

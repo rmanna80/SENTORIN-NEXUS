@@ -71,7 +71,13 @@ export const GUIDES: Record<string, GuideText> = {
     title: "Identifier Index", purpose: "An index of every telephone number, e-mail address, account, organisation and reference number the evidence mentions.",
     get: "For any number or name: every passage that mentions it, and what else is mentioned in the same passages.",
     steps: ["Pick a kind, then an entry.", "Click a passage to open it in its source.", "Click anything under “mentioned together” to follow it."],
-    limits: "The list is alphabetical and carries no assessment of anyone. Being mentioned together is not a connection. Names of people appear only if your administrator has switched that on.",
+    limits: "The list is alphabetical and carries no assessment of anyone. Being mentioned together is not a connection. Names of people are found by pattern, so an entry can be wrong: treat it as a lead to check.",
+  },
+  messages: {
+    title: "Messages & Contacts", purpose: "Text and chat messages from an export, read as conversations, and who contacts whom in call logs.",
+    get: "Each conversation in time order with every message tied to its row in the file, a search within it, and a table of calls or messages per pair.",
+    steps: ["Pick a conversation on the left.", "Search for words in it.", "Click the row reference on a message to open the file it came from."],
+    limits: "Times are as written in the file and are not converted between time zones. “Marked deleted” repeats what the export says. A missing message may simply not be in the export. Nothing here interprets what was said.",
   },
   records: {
     title: "Records & Ledgers", purpose: "Spreadsheets in the case: payments, call logs, message exports.",

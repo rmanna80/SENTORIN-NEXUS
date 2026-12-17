@@ -10,7 +10,7 @@ const PASSWORD = process.env.E2E_PASSWORD || "E2e-Investigator-Pass-1";
 const FIX = process.env.E2E_FIXTURES || "/tmp/nexus-e2e/fixtures";
 const SCREENS: [string, string][] = [
   ["Case Overview", "overview"], ["Case Briefing", "briefing"], ["Investigative Findings", "findings"], ["Leads & Tasks", "tasks"],
-  ["Evidence Vault", "vault"], ["Records & Ledgers", "records"], ["Case Timeline", "timeline"], ["Identifier Index", "index"],
+  ["Evidence Vault", "vault"], ["Records & Ledgers", "records"], ["Messages & Contacts", "messages"], ["Case Timeline", "timeline"], ["Identifier Index", "index"],
   ["Hypothesis Review", "hypotheses"], ["Reports", "reports"],
 ];
 
@@ -38,9 +38,9 @@ test("no serious accessibility violations on the main screens", async ({ page })
   await page.getByRole("button", { name: "Create case" }).click();
   await expect(page.getByRole("heading", { name: "Accessibility scan (fictional)" })).toBeVisible();
   await nav.getByRole("link", { name: "Evidence Vault" }).click();
-  const rec = ["ledger.csv", "vendors.csv", "staff_directory.csv", "calls.csv", "policy.txt", "invoice_elm.txt", "mail_1.txt", "mail_2.txt"].map((f) => path.join(FIX, "records", f));
+  const rec = ["ledger.csv", "vendors.csv", "staff_directory.csv", "calls.csv", "policy.txt", "invoice_elm.txt", "mail_1.txt", "mail_2.txt", "chats.csv"].map((f) => path.join(FIX, "records", f));
   await page.locator("input[type=file]").setInputFiles(rec);
-  await expect.poll(async () => page.locator("tbody tr").filter({ hasText: /Completed|Requires Review/ }).count(), { timeout: 180_000, intervals: [1500] }).toBe(8);
+  await expect.poll(async () => page.locator("tbody tr").filter({ hasText: /Completed|Requires Review/ }).count(), { timeout: 180_000, intervals: [1500] }).toBe(9);
   await nav.getByRole("link", { name: "Case Overview" }).click();
   await page.getByRole("button", { name: "Run comprehensive case analysis" }).click();
   await expect(page.getByText("10 of 10 analysis steps completed")).toBeVisible({ timeout: 180_000 });

@@ -49,3 +49,26 @@ def files() -> dict[str, bytes]:
     return {"ledger.csv": to_csv(COLS, ledger_rows()), "vendors.csv": to_csv(*VENDORS), "staff_directory.csv": to_csv(*STAFF),
             "calls.csv": to_csv(CALL_COLS, call_rows()), "policy.txt": POLICY.encode(), "invoice_elm.txt": INVOICE.encode(),
             "mail_1.txt": MAIL_1.encode(), "mail_2.txt": MAIL_2.encode()}
+
+
+# Fictional message exports in the two layouts phone-extraction tools commonly produce. Not from any real device.
+CHAT_COLS = ["#", "Chat #", "Start Time: Date", "From", "To", "Body", "Status", "Platform", "Timestamp: Date", "Timestamp: Time", "Deleted - Instant Message"]
+SMS_COLS = ["Date", "Direction", "Number", "Message"]
+
+
+def chat_rows() -> list[list[str]]:
+    a, o = "+15550142 Dana Whitlock", "+15550700 Owner"
+    return [["1", "1", "3/1/2026", a, o, "are you home", "Read", "WhatsApp", "3/3/2026", "9:02:11 PM(UTC-5)", ""],
+            ["2", "1", "3/1/2026", o, a, "yes why", "Sent", "WhatsApp", "3/3/2026", "9:03:40 PM(UTC-5)", ""],
+            ["3", "1", "3/1/2026", a, o, "bring the Elm contract tomorrow", "Read", "WhatsApp", "3/3/2026", "9:01:00 PM(UTC-5)", "Yes"],
+            ["4", "1", "3/1/2026", o, a, "ok", "Sent", "WhatsApp", "3/4/2026", "7:15:00 AM(UTC-5)", ""],
+            ["5", "2", "3/2/2026", "+15550999", o, "Your parcel is ready", "Read", "SMS", "3/4/2026", "10:00:00 AM(UTC-5)", ""]]
+
+
+def sms_rows() -> list[list[str]]:
+    return [["2026-03-03 21:02", "Incoming", "555-0142", "call me"], ["2026-03-03 21:05", "Outgoing", "555-0142", "in a minute"],
+            ["2026-03-03 21:09", "Incoming", "555-0999", "Parcel ready"]]
+
+
+def message_files() -> dict[str, bytes]:
+    return {"chats.csv": to_csv(CHAT_COLS, chat_rows()), "sms.csv": to_csv(SMS_COLS, sms_rows())}

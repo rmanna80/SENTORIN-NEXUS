@@ -24,10 +24,10 @@ Status words: **works** (built and tested on fictional cases), **partly**, **mis
 ## Gaps by how many units they block
 
 1. **Redaction for release** (child abuse, internal affairs, prosecutors, any case with a protected witness or informant). **Built in 0.8.0.**
-2. **Messages from phone extractions read as conversations** (child abuse, homicide, narcotics, cyber, missing persons).
+2. **Messages from phone extractions read as conversations** (child abuse, homicide, narcotics, cyber, missing persons). **Built in 0.8.0** for CSV and spreadsheet exports; not yet tried on a real extraction report, and PDF or HTML reports are not read as messages.
 3. **A statement checked against records** ("I never called her" beside a call log). Homicide, child abuse, fraud.
 4. **One person's account across dates** set side by side. Child abuse, homicide.
-5. **Who contacts whom** tables for call records. Narcotics, homicide, missing persons.
+5. **Who contacts whom** tables for call records. Narcotics, homicide, missing persons. **Built in 0.8.0** (counts per pair, direction, first, last, busiest hour).
 6. **List against list** (stolen property against seized or sold). Property crime.
 7. **False conflicts on real e-mail with tables of numbers** (found in 0.7.0, still open). Everyone.
 
