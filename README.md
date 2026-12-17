@@ -83,8 +83,8 @@ Run in the development environment (2 CPU cores, no GPU) on 2026-12-17:
 | Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 5 passed, including an automated accessibility scan |
 | Web: `eslint`, `tsc`, `vitest` (8), `next build` | clean |
 | `ruff`, `mypy` (`nexus_core`, `security` only), `bandit` (medium and above) | clean |
-| `npm audit`; `pip-audit` on declared dependencies | 0 known vulnerabilities on 2026-12-08 (one package could not be audited - see status); not re-run for 0.5.0 or 0.6.0, which changed no dependencies |
-| Docker build / Compose | **not run** |
+| `npm audit`; `pip-audit` (in CI) | 0 known vulnerabilities; passes |
+| Docker build / Compose (`scripts/deploy_test.sh`, in CI on every push) | passes: build, start, hardening checks, smoke test, backup, restore drill, restart |
 
 Evaluation on the fictional case (small samples; baselines, not field accuracy - [`docs/architecture/models.md`](docs/architecture/models.md)):
 contradictions precision 1.0 / recall 0.83, cross-image links 1.0 / 1.0, missing evidence 4 of 4 with no false positives,
