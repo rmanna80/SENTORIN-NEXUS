@@ -21,7 +21,7 @@ case "${1:-start}" in
     for i in $(seq 1 60); do curl -sf --max-time 3 http://127.0.0.1:8000/api/v1/system/health >/dev/null && curl -sf --max-time 3 http://127.0.0.1:3000/login >/dev/null && break; sleep 1; done
     echo "stack up: api :8000, web :3000, data $DIR" ;;
   stop)
-    for s in api worker web; do [ -f "$DIR/$s.pid" ] && kill "$(cat "$DIR/$s.pid")" 2>/dev/null || true; done
-    # next start forks a "next-server" child; stop it by exact process name (never by command-line pattern)
-    pkill -x "next-server" 2>/dev/null || true ;;
+    # each process was started with setsid, so it leads its own process group: stopping the group also stops the
+    # "next-server (vX)" child that next start forks (pkill -x next-server never matched that truncated name)
+    for s in api worker web; do [ -f "$DIR/$s.pid" ] && kill -- "-$(cat "$DIR/$s.pid")" 2>/dev/null || true; done ;;
 esac

@@ -2,8 +2,8 @@
 
 There is no trained name recogniser here, on purpose: every hit can be explained by the rule that produced it.
 The cost is stated wherever results are shown: a name is recognised only when the text gives a reason to read it
-as a person (a title, a speech verb, an e-mail header, a 'created by' column), so some people will be missed and
-an occasional non-person will be included.
+as a person (a title, a role label such as 'Victim:', a speech verb, an e-mail header, a 'created by' column), so some
+people will be missed and an occasional non-person will be included.
 """
 from __future__ import annotations
 
@@ -18,8 +18,15 @@ _VERB = (r"(?:said|says|stated|states|told|reported|wrote|replied|answered|confi
 _COL = r"(?:approv\w*|created_?by|entered_?by|contact|host|visitor|sender|recipient|employee|officer|witness|interviewe[er]|author|owner|signed_?by|from|to)"
 RE_TITLED = re.compile(rf"\b{_TITLE}\s({_NAME}|{_CAP})\b")
 RE_SPEAKER = re.compile(rf"\b({_NAME})\s(?:\([^)]{{0,40}}\)\s)?{_VERB}\b")
-RE_ROLE = re.compile(rf"\b(?:[Ii]nterview (?:of|with)|[Ss]tatement (?:of|by)|[Ss]igned(?: by)?:?|[Pp]repared by:?|[Aa]pproved by:?|[Ww]itness:?|[Ss]ubject:?\s[Ii]nterview of)\s({_NAME})\b")
-RE_COLUMN = re.compile(rf"(?:^|[;\s]){_COL}\s?[=:]\s?({_NAME})\s*(?=;|$|<|,|\n)", re.I | re.M)
+# Labels that introduce a person in reports and forms. Police reports name people by their role in the incident
+# ("Victim: ...", "Suspect ...", "named by the victim as ..."); added after the second-source corpus showed that half
+# of its names were missed because these labels were not recognised.
+_ROLE = (r"(?:[Ii]nterview (?:of|with)|[Ss]tatement (?:of|by)|[Ss]igned(?: by)?:?|[Pp]repared by:?|[Aa]pproved by:?|[Ww]itness:?|"
+         r"[Ss]ubject:?\s[Ii]nterview of|[Vv]ictim:?|[Ss]uspect:?|[Cc]omplainant:?|[Rr]eporting [Pp]arty:?|[Cc]aller:?|[Dd]river:?|"
+         r"[Pp]assenger:?|[Rr]egistered [Oo]wner:?|[Nn]amed (?:by (?:the )?[a-z]+ )?as|[Ii]dentified (?:by (?:the )?[a-z]+ )?as)")
+RE_ROLE = re.compile(rf"\b{_ROLE}\s({_NAME})\b")
+# A column may carry a qualifier before the person word: registered_owner, account_holder_contact, ...
+RE_COLUMN = re.compile(rf"(?:^|[;\s])(?:[a-z]+_)*{_COL}\s?[=:]\s?({_NAME})\s*(?=;|$|<|,|\n)", re.I | re.M)
 RE_ADDR_NAME = re.compile(rf"({_NAME})\s<[^<>\s]+@[^<>\s]+>")
 RE_ANY_NAME = re.compile(rf"\b{_NAME}\b")
 RE_EMAIL = re.compile(r"\b[A-Za-z0-9][A-Za-z0-9._%+\-]*@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")

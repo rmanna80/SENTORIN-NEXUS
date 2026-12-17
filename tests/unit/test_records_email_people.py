@@ -93,3 +93,36 @@ def test_shared_caption_text_is_not_a_scene_match_but_a_real_repeat_still_is():
     a2 = a.crop((20, 10, 1260, 850))                                         # the same scene, reframed
     shifted = [(x - 20, y - 10, w, h) for x, y, w, h in boxes]
     assert va.compare_pair(*args(a, a2), text_a=boxes, text_b=shifted).relation in ("near_duplicate", "same_scene_candidate")
+
+
+def test_role_labels_and_qualified_columns_introduce_people():
+    """Report labels ("Victim:", "Suspect", "named by the victim as") and qualified person columns (registered_owner)
+    were missed until the second-source corpus showed it; words after such a label that are not a name still are not."""
+    def names(text):
+        return [(h.text, h.rule) for h in people.find(text) if h.kind == "person"]
+
+    assert names("Victim: Mary Ivanova, DOB 12/12/1978.") == [("Mary Ivanova", "role")]
+    assert names("Victim Daniel Hernandez was re-interviewed.") == [("Daniel Hernandez", "role")]
+    assert names("wearing a green parka. Named by the victim as Margaret Thompson.") == [("Margaret Thompson", "role")]
+    assert names("row 1: plate=SYN-9404; registered_owner=John Perez; owner_address=5097 Marrowgate St") == [("John Perez", "column")]
+    assert names("Suspect described as wearing a hoodie. Victim Services Unit notified. Driver Safety Program.") == []
+    assert names("Identified as Main Street Bakery. owner_address: Quillon Street") == []
+
+
+def test_csv_title_and_comment_lines_are_not_read_as_rows(tmp_path):
+    """Exports often open with a title or '#' banner; sniffing the delimiter over it used to split every row on spaces."""
+    from engines.documents.parse import csv_table_start, parse_csv
+
+    f = tmp_path / "vehicles.csv"
+    f.write_text("# SYNTHETIC - FICTIONAL DATA\nplate,make,registered_owner\nSYN-1,Ford,John Perez\nSYN-2,Kia,Ana Lee\n# end of export\n")
+    page = parse_csv(f).pages[0]
+    assert page.tables[0]["columns"] == ["plate", "make", "registered_owner"]
+    assert page.tables[0]["rows"] == [["SYN-1", "Ford", "John Perez"], ["SYN-2", "Kia", "Ana Lee"]]
+    assert page.text.startswith("[before the table] # SYNTHETIC") and page.text.endswith("[comment line] # end of export")
+    calls = "Call detail records for 555-0100\nExported 2026-01-02\n\ndate;from;to\n2026-01-01;555-0101;555-0102\n2026-01-01;555-0101;555-0103\n"
+    start, sep = csv_table_start(calls)
+    assert calls[start:].startswith("date;from;to") and sep == ";"
+    assert csv_table_start("a,b\n1,2\n") == (0, ",")
+    assert csv_table_start('id,desc\n1,"a, b, c"\n2,"d, e"\n') == (0, ",")
+    assert csv_table_start("name\nAlice\nBob\n") == (0, None)          # one column: left to the reader, as before
+    assert csv_table_start("#,Chat #,From,To\n1,1,a,b\n2,1,b,a\n") == (0, ",")   # extraction exports call column one "#"

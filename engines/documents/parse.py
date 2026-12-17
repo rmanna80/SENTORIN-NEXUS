@@ -5,9 +5,11 @@ resources are never executed or fetched. Extracted text is data; it is never
 interpreted as instructions anywhere in the system."""
 from __future__ import annotations
 
+import csv
 import io
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -241,12 +243,50 @@ def _frame_to_page(df, number: int, label: str, method: str) -> Page:
     return Page(number, "\n".join(lines), method, [{"columns": cols, "rows": rows, "sheet": label}])
 
 
+_CSV_DELIMS = (",", ";", "\t", "|")
+
+
+def csv_table_start(text: str, probe: int = 60) -> tuple[int, str | None]:
+    """Character offset where the table starts in a CSV export, and its delimiter (None: let the reader guess).
+
+    Exports often open with a title, a banner or '#' comment lines. Sniffing the delimiter over those lines picks the
+    space, and every real row is then split on spaces. The table is taken to start at the first line that has the
+    most common field count (above 1) for the delimiter that gives the most lines that count; earlier lines are kept
+    as text before the table."""
+    lines = text.splitlines(keepends=True)[:probe]
+    # '#' lines are not skipped outright: phone-extraction exports name their first column "#"
+    body = [i for i, ln in enumerate(lines) if ln.strip()]
+    best: tuple[int, int, str] | None = None
+    for d in _CSV_DELIMS:
+        widths = {i: len(next(csv.reader([lines[i]], delimiter=d), [])) for i in body}
+        common = Counter(w for w in widths.values() if w > 1).most_common(1)
+        if common and (best is None or (common[0][1], common[0][0]) > best[:2]):
+            best = (common[0][1], common[0][0], d)
+    if best is None:
+        return 0, None
+    count, width, d = best
+    first = next(i for i in body if len(next(csv.reader([lines[i]], delimiter=d), [])) == width)
+    return sum(len(ln) for ln in lines[:first]), d
+
+
 def parse_csv(path: Path, name: str = "") -> Parsed:
     import pandas as pd
 
     text, _ = _decode(path.read_bytes())
-    df = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False, on_bad_lines="skip", engine="python", sep=None)
-    return Parsed(name or path.name, [_frame_to_page(df, 1, "table", "csv")])
+    start, sep = csv_table_start(text)
+    df = pd.read_csv(io.StringIO(text[start:]), dtype=str, keep_default_na=False, on_bad_lines="skip", engine="python", sep=sep)
+    df = df.fillna("")
+    comments: list[str] = []
+    if len(df.columns) > 1:        # a whole-line '#' comment inside or after the table is not a row; its text is kept
+        comment = df.iloc[:, 0].str.lstrip().str.startswith("#") & (df.iloc[:, 1:] == "").all(axis=1)
+        comments = list(df.iloc[:, 0][comment])
+        df = df[~comment]
+    page = _frame_to_page(df, 1, "table", "csv")
+    before = text[:start].strip()
+    if before:                     # a title or banner above the table: kept, searchable, not mistaken for rows
+        page.text = "[before the table] " + before + "\n" + page.text
+    page.text += "".join(f"\n[comment line] {c}" for c in comments)
+    return Parsed(name or path.name, [page])
 
 
 def parse_xlsx(path: Path) -> Parsed:

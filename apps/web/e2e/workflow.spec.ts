@@ -258,7 +258,7 @@ test("records: ledger patterns, identifier index and a filterable timeline", asy
   // Messages & Contacts: the call log in this case gives a who-contacts-whom table
   await nav.getByRole("link", { name: "Messages & Contacts" }).click();
   await expect(page.getByRole("heading", { name: "Messages & Contacts" })).toBeVisible();
-  await expect(page.getByTestId("contact-table").first()).toContainText("555-0777");
+  await expect(page.getByTestId("contact-table").filter({ hasText: "555-0777" })).toHaveCount(1);   // the call log's table
   await page.getByRole("list", { name: "Conversations" }).getByRole("button").first().click();
   const thread = page.getByTestId("thread");
   await expect(thread.getByRole("listitem")).toHaveCount(4);

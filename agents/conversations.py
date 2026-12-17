@@ -36,6 +36,7 @@ def overview(db: Session, case_id: str) -> dict:
         if t.kind in ("calls", "messages") and (ct := cv.contact_table(t)):
             contacts.append({**src, "table_ref": t.ref, "kind": t.kind, "rows": len(t.rows), "pairs": ct[:50], "pairs_total": len(ct)})
     threads.sort(key=lambda x: (-x["messages"], x["key"]))
+    contacts.sort(key=lambda x: (x["evidence_number"], x["page"], x["table_ref"]))   # file order; tables load by random id
     return {"threads": threads, "contact_tables": contacts, "method": cv.METHOD, "note": NOTE,
             "order": "Threads and pairs are listed by number of messages or calls so they can be read against the files. The order says nothing about any person."}
 

@@ -23,7 +23,8 @@ KINDS = ("person", "organization", "phone", "email_address", "account", "identif
 METHOD = "pattern-rules-v1+case-name-pass"
 NOTE_OFF = ("Telephone numbers, e-mail addresses, accounts, organisations and reference numbers found in the evidence, each with the passages "
             "that mention it. Names of people are not listed: that part of the index is switched off in this installation.")
-NOTE = ("Names are recognised by pattern (a title, a speech verb, an e-mail header, a 'created by' column), not by a trained model. "
+NOTE = ("Names are recognised by pattern (a title, a role label such as 'Victim:', a speech verb, an e-mail header, a person column), "
+        "not by a trained model. "
         "Some people will be missing and an occasional entry will not be a person. Two entries may be the same person written differently; "
         "the system does not merge them for you.")
 

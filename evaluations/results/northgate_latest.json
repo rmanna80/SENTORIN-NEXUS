@@ -1,6 +1,6 @@
 {
  "case": "Northgate Supply - payment irregularities (fictional)",
- "run_at": "20261217T043555Z",
+ "run_at": "20261217T200909Z",
  "analysis_status": "succeeded",
  "evidence_items": 98,
  "passages": 2074,
@@ -112,7 +112,7 @@
   {
    "finding": "F-15",
    "category": "source_dependency",
-   "statement": "7 items are linked by shared wording or stated reliance (EV-0051, EV-0066, EV-0071, EV-0035, EV-0039, EV-0040, EV-0058): 21 identical sentence(s). Linked items are not independent of each other: agreement between them is"
+   "statement": "7 items are linked by shared wording or stated reliance (EV-0066, EV-0071, EV-0040, EV-0058, EV-0039, EV-0051, EV-0035): 21 identical sentence(s). Linked items are not independent of each other: agreement between them is"
   },
   {
    "finding": "F-16",
@@ -138,7 +138,7 @@
  "photo_pairs_reported_as_same_scene": 0,
  "photo_pairs_that_are_the_same_scene": 0,
  "person_names": {
-  "setting": "NEXUS_PERSON_INDEX=true for this run (default is false)",
+  "setting": "NEXUS_PERSON_INDEX=true (the default since 0.7.1)",
   "expected": 18,
   "found": 18,
   "missed": [],
@@ -157,8 +157,8 @@
   "time_conflicts": 0
  },
  "performance": {
-  "load_process_analyse_seconds": 78.7,
-  "peak_rss_mb": 726.4
+  "load_process_analyse_seconds": 82.8,
+  "peak_rss_mb": 725.8
  },
  "before_this_version": {
   "note": "the same files (without the staff directory, added afterwards) run through version 0.4.0",

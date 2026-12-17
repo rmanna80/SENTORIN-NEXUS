@@ -1,0 +1,48 @@
+{
+ "seed": 7,
+ "cases": 10,
+ "files": 87,
+ "jobs_run": 87,
+ "seconds": 2.4,
+ "generator": "datasets/synthetic/corpus 1.0",
+ "recall": {
+  "person_full_name": {
+   "found": 56,
+   "expected": 56,
+   "recall": 1.0
+  },
+  "person_surname": {
+   "found": 91,
+   "expected": 102,
+   "recall": 0.892
+  },
+  "phone": {
+   "found": 12,
+   "expected": 12,
+   "recall": 1.0
+  },
+  "email_address": {
+   "found": 2,
+   "expected": 2,
+   "recall": 1.0
+  }
+ },
+ "precision": {
+  "person_listed": {
+   "listed": 52,
+   "in_ground_truth": 51,
+   "precision": 0.981
+  },
+  "phone_listed": {
+   "listed": 12,
+   "in_ground_truth": 12,
+   "precision": 1.0
+  },
+  "email_listed": {
+   "listed": 9,
+   "in_ground_truth": 2,
+   "precision": 0.222
+  }
+ },
+ "examples_missed": {}
+}

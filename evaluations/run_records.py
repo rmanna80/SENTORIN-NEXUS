@@ -46,7 +46,7 @@ def main() -> int:
 
     src = ROOT / "datasets/synthetic/generated_fraud"
     if not (src / "ground_truth.json").exists():
-        case_fraud.main()
+        case_fraud.generate(src)
     gt = json.loads((src / "ground_truth.json").read_text())
     pl = gt["planted"]
     create_all()
