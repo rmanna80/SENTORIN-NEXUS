@@ -225,6 +225,21 @@ class ActionItem(Base, CaseScoped):
     __table_args__ = (UniqueConstraint("case_id", "number"),)
 
 
+class ProtectedDetail(Base, CaseScoped):
+    """A piece of text a person has said must not appear in copies released outside the case team (a child's name,
+    a witness's address). Entered by a person, never by analysis. Removing one keeps the row, so the record shows
+    what was protected at the time each redacted package was produced."""
+    __tablename__ = "protected_details"
+    id: Mapped[str] = pk()
+    text: Mapped[str] = mapped_column(String(300))
+    category: Mapped[str] = mapped_column(String(30), default="other")
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_by_id: Mapped[str] = fk("users.id")
+    created_at: Mapped[datetime] = ts()
+    removed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    removed_by_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
+
 # --------------------------------------------------------------------------- evidence
 
 class Evidence(Base, CaseScoped):

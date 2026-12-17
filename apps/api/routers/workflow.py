@@ -18,7 +18,7 @@ from starlette.background import BackgroundTask
 from apps.api.deps import client_ip, current_user, ser
 from nexus_core.config import get_settings
 from nexus_core.db import get_db
-from nexus_core.models import ACTION_KINDS, ACTION_STATUSES, ActionItem, CaseMembership, Evidence, Finding, User
+from nexus_core.models import ACTION_KINDS, ACTION_STATUSES, ActionItem, CaseMembership, Evidence, Finding, ProtectedDetail, User
 from security.audit import audit, custody
 from security.authorization import case_for
 
@@ -154,8 +154,11 @@ def disclosure_estimate(case_id: str, user: User = Depends(current_user), db: Se
 
 
 @router.get("/disclosure/package")
-def disclosure_package(case_id: str, request: Request, originals: bool = True, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """A zip of originals, hash manifest, custody log and every finding. Complete by design; every file's export is recorded."""
+def disclosure_package(case_id: str, request: Request, originals: bool = True, redacted: bool = False, include_unchecked: bool = False,
+                       user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A zip of originals, hash manifest, custody log and every finding. Complete by design; every file's export is recorded.
+    With redacted=true the package holds redacted copies instead of originals (see /redactions); files that cannot be
+    checked by reading are withheld unless include_unchecked=true."""
     from agents import disclosure
 
     case = case_for(db, user, case_id, "evidence.export")
@@ -172,10 +175,10 @@ def disclosure_package(case_id: str, request: Request, originals: bool = True, u
     os.close(fd)
     path = Path(name_tmp)
     try:
-        _, summary = disclosure.build(db, case, user, include_originals=originals, out=path)
+        _, summary = disclosure.build(db, case, user, include_originals=originals, out=path, redact=redacted, include_unchecked=redacted and include_unchecked)
     except ValueError as e:
         path.unlink(missing_ok=True)
-        audit(db, actor=user.id, action="disclosure.failed", org_id=case.org_id, case_id=case.id, detail={"reason": str(e)}, ip=client_ip(request))
+        audit(db, actor=user.id, action="disclosure.failed", org_id=case.org_id, case_id=case.id, detail={"reason": str(e), "redacted": redacted}, ip=client_ip(request))
         db.commit()
         raise HTTPException(409, str(e)) from e
     except BaseException:
@@ -185,10 +188,82 @@ def disclosure_package(case_id: str, request: Request, originals: bool = True, u
     if originals:
         for ev in db.execute(select(Evidence).where(Evidence.case_id == case.id, Evidence.status != "quarantined").order_by(Evidence.evidence_number)).scalars():
             custody(db, org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, actor=user.id, action="export", evidence_sha256=ev.sha256,
-                    context={"package_manifest_sha256": summary["manifest_sha256"], "ip": client_ip(request)})
+                    context={"package_manifest_sha256": summary["manifest_sha256"], "ip": client_ip(request), **({"redacted_copy": True} if redacted else {})})
     audit(db, actor=user.id, action="disclosure.export", org_id=case.org_id, case_id=case.id, target_type="case", target_id=case.id,
           detail={**summary, "bytes": size}, ip=client_ip(request))
     db.commit()
-    name = f"disclosure_{re.sub(r'[^A-Za-z0-9._-]+', '_', case.case_number)}_{summary['produced_at'][:10]}.zip"
+    kind = "disclosure_REDACTED" if redacted else "disclosure"
+    name = f"{kind}_{re.sub(r'[^A-Za-z0-9._-]+', '_', case.case_number)}_{summary['produced_at'][:10]}.zip"
     return FileResponse(path, media_type="application/zip", filename=name, headers={"X-Manifest-SHA256": summary["manifest_sha256"]},
                         background=BackgroundTask(path.unlink, missing_ok=True))
+
+
+
+# --------------------------------------------------------------------------- protected details (redaction)
+
+class ProtectedIn(BaseModel):
+    case_id: str
+    text: str = Field(min_length=1, max_length=300)
+    category: str = "other"
+    note: str = Field(default="", max_length=300)
+
+
+def _protected(p: ProtectedDetail, names: dict[str, str]) -> dict:
+    return {"id": p.id, "text": p.text, "category": p.category, "note": p.note, "created_by": names.get(p.created_by_id, ""), "created_at": p.created_at.isoformat()}
+
+
+@router.get("/redactions")
+def list_protected(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Details that must not appear in a redacted copy. Visible only to people who may export from this case."""
+    from agents import disclosure
+    from engines import redaction as rd
+
+    case = case_for(db, user, case_id, "evidence.export")
+    names = {u.id: u.full_name for u in db.execute(select(User).where(User.org_id == case.org_id)).scalars()}
+    return {"items": [_protected(p, names) for p in disclosure.protected_details(db, case)], "categories": rd.CATEGORIES,
+            "note": "Redaction applies to copies in a redacted disclosure package. Originals and what the case team sees are not changed."}
+
+
+@router.post("/redactions", status_code=201)
+def add_protected(body: ProtectedIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from agents import disclosure
+    from engines import redaction as rd
+
+    case = case_for(db, user, body.case_id, "evidence.export")
+    text = " ".join(body.text.split())
+    if body.category not in rd.CATEGORIES:
+        raise HTTPException(422, f"category must be one of: {', '.join(rd.CATEGORIES)}")
+    if not rd.usable(text):
+        raise HTTPException(422, "a protected detail needs at least three letters or digits; anything shorter would blank out ordinary text")
+    if any(p.text.lower() == text.lower() for p in disclosure.protected_details(db, case)):
+        raise HTTPException(409, "that detail is already protected in this case")
+    p = ProtectedDetail(org_id=case.org_id, case_id=case.id, text=text, category=body.category, note=body.note.strip(), created_by_id=user.id)
+    db.add(p)
+    db.flush()
+    # the audit log is read by people outside the case team, so it records that a detail was added, not the detail
+    audit(db, actor=user.id, action="redaction.add", org_id=case.org_id, case_id=case.id, target_type="protected_detail", target_id=p.id,
+          detail={"category": p.category}, ip=client_ip(request))
+    db.commit()
+    return _protected(p, {user.id: user.full_name})
+
+
+@router.delete("/redactions/{detail_id}")
+def remove_protected(detail_id: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    p = db.get(ProtectedDetail, detail_id)
+    if not p or p.removed_at is not None:
+        raise HTTPException(404, "not found")
+    case = case_for(db, user, p.case_id, "evidence.export")
+    p.removed_at, p.removed_by_id = datetime.now(UTC), user.id
+    audit(db, actor=user.id, action="redaction.remove", org_id=case.org_id, case_id=case.id, target_type="protected_detail", target_id=p.id,
+          detail={"category": p.category}, ip=client_ip(request))
+    db.commit()
+    return {"removed": True}
+
+
+@router.get("/redactions/preview")
+def preview_redaction(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """What a redacted package would do with each item, before producing one."""
+    from agents import disclosure
+
+    case = case_for(db, user, case_id, "evidence.export")
+    return disclosure.preview(db, case)

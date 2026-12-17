@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.0 - 2026-12-17
+
+Work driven by `docs/INVESTIGATOR_REVIEW.md`, which goes through the platform unit by unit.
+
+* **Redacted copy for release.** A person enters the details that must not leave the case team (*Reports* screen).
+  `GET /disclosure/package?redacted=true` then produces a copy in which each detail is replaced wherever it is found
+  in text, removed from PDF pages (deleted, not covered), and redacted from file names and every record. Files that
+  cannot be checked by reading (photographs, recordings, scans) are withheld and listed unless
+  `include_unchecked=true`. Every produced file is read back; the package is refused if a detail is still readable.
+  Originals and the complete package are unchanged. New: `engines/redaction`, `/redactions`, `/redactions/preview`,
+  table `protected_details` (migration 0004). The audit log records that a detail was added, never the detail.
+  Limits are listed in `docs/INVESTIGATOR_REVIEW.md`: exact details only, nothing inside pictures, fictional test data.
+* Browser test updated for names being listed by default (missed in 0.7.1: that release was pushed without the
+  browser tests being run).
+
 ## 0.7.1 - 2026-12-17
 
 * **Names of people are now listed in the Identifier Index by default** (`NEXUS_PERSON_INDEX=true`). This is the

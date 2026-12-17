@@ -55,6 +55,6 @@ package needed a compiler the image lacked), and backups could not have run insi
 | Scale | Largest full case run: 98 files. Largest ledger through the checks: 159,243 rows (engine only, not through upload and analysis). The 10,000-document benchmark predates the records features |
 | High availability, monitoring, alerting, log shipping | None. Single host, logs to standard output |
 | Upgrade path | One migration tested on one populated database |
-| Redaction | Not built. A disclosure package contains everything |
+| Redaction | Built in 0.8.0 for the disclosure package (exact details, text and PDF; pictures, recordings and scans are withheld). Tested on fictional files only; not reviewed against any jurisdiction's disclosure rules |
 | Statement compared with records; scanned tables; mailbox formats (.pst, .mbox); a real language model | Not built or never run |
 | Browsers other than Chrome | Not tested |

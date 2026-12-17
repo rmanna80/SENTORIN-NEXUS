@@ -214,7 +214,7 @@ test("records: ledger patterns, identifier index and a filterable timeline", asy
   // Identifier Index: a number, every passage that mentions it, and what appears alongside it. No names of people by default.
   await nav.getByRole("link", { name: "Identifier Index" }).click();
   await expect(page.getByRole("heading", { name: "Identifier Index" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: /People/ })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /People/ })).toBeVisible();                 // names are listed by default
   await page.getByRole("tab", { name: /Telephone numbers/ }).click();
   await page.getByLabel("Filter this list").fill("555-0002");
   await page.getByRole("button", { name: "Show mentions of 555-0002" }).click();
@@ -261,6 +261,22 @@ test("records: ledger patterns, identifier index and a filterable timeline", asy
   await page.getByRole("button", { name: "Download full package" }).click();
   expect((await dl).suggestedFilename()).toMatch(/^disclosure_REC-\d+_\d{4}-\d{2}-\d{2}\.zip$/);
   await expect(page.getByTestId("disclosure").getByRole("status")).toContainText("recorded in the custody log");
+
+  // Redacted copy: protect a detail, see what would happen to each item, download the copy
+  const red = page.getByTestId("redaction");
+  await expect(red.getByText("Nothing is protected in this case yet")).toBeVisible();
+  await red.getByLabel("Detail to protect").fill("Sam Roe");
+  await red.getByRole("button", { name: "Protect" }).click();
+  await expect(red.getByRole("list", { name: "Protected details" })).toContainText("Sam Roe");
+  await expect(red.getByText("What a redacted copy would do:")).toBeVisible();
+  await red.getByText("Item by item").click();
+  await expect(red.getByRole("table")).toContainText("Redacted in place");
+  const dl2 = page.waitForEvent("download");
+  await red.getByRole("button", { name: "Download redacted copy" }).click();
+  expect((await dl2).suggestedFilename()).toMatch(/^disclosure_REDACTED_REC-\d+_\d{4}-\d{2}-\d{2}\.zip$/);
+  await expect(red.getByRole("status")).toContainText("Read it before it is released");
+  await red.getByRole("button", { name: "Stop protecting Sam Roe" }).click();
+  await expect(red.getByText("Nothing is protected in this case yet")).toBeVisible();
   expect(errors, errors.join("\n")).toEqual([]);
 });
 
