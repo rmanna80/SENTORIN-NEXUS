@@ -54,3 +54,21 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+
+  docker:
+    # Builds the real images and runs the single-host deployment end to end: start, harden checks, smoke test,
+    # backup, restore drill, restart. The same script runs on any machine with Docker: scripts/deploy_test.sh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, deploy, test, back up, restore, restart
+        run: |
+          set -o pipefail
+          scripts/deploy_test.sh 2>&1 | tee /tmp/deploy_test.log
+      - name: Report what failed
+        if: failure()
+        run: |
+          # Shown on the run page without opening the log.
+          grep -E "^(ok|FAIL) " /tmp/deploy_test.log | tr '\n' '|' | sed 's/^/::error title=deploy test steps::/' ; echo
+          tail -n 60 /tmp/deploy_test.log | python3 -c "import sys; print('::error title=deploy test tail::' + sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'))"
