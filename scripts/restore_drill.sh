@@ -15,9 +15,12 @@ mkdir -p "$WORK"; BK="$WORK/drill.nxb"; RESTORED="$WORK/restored"
 say() { printf '\n== %s\n' "$*"; }
 
 say "1. integrity of the live installation"
-python3 scripts/verify_install.py --json > "$WORK/live.json" || { echo "live installation is NOT intact; fix that first"; python3 scripts/verify_install.py; exit 1; }
+python3 scripts/verify_install.py --json > /dev/null || { echo "live installation is NOT intact; fix that first"; python3 scripts/verify_install.py; exit 1; }
 say "2. create the backup"
 T0=$SECONDS; python3 scripts/backup.py create "$BK"; echo "backup took $((SECONDS - T0)) s"
+# The backup signs an audit checkpoint before it dumps (when a signing key is set), so the live figures that the
+# restored copy is compared with are taken after it: the restored copy must then have nothing the live system lacks.
+python3 scripts/verify_install.py --json > "$WORK/live.json"
 ls -l "$BK" | awk '{print "backup size " $5 " bytes"}'
 head -c 8 "$BK" | grep -q "NXB1ENC" && echo "archive is encrypted" || echo "WARNING: archive is NOT encrypted (NEXUS_VAULT_KEY is not set)"
 say "3. verify the backup file"

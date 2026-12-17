@@ -12,6 +12,8 @@ two fixes it forced.
   no longer passes. Checkpoints are append-only and linked; ones signed by an unknown key are refused; older keys are
   listed in `NEXUS_AUDIT_PREVIOUS_KEYS`. New: `security/checkpoints.py`, `scripts/audit_checkpoint.py`
   (`--verify`, `--export`), `scripts/generate_signing_key.py`, `GET /audit/checkpoints/latest`, migration 0005.
+  `scripts/restore_drill.sh` now compares the restored copy with the live figures taken after the backup, since the
+  backup itself adds a checkpoint (the first CI run of this version failed the drill on exactly that).
 * **Envelope encryption at rest (NXV2), required in production.** Every object gets its own data key, wrapped by
   `NEXUS_VAULT_KEY`; content is encrypted in authenticated 1 MiB chunks bound to the object's name (reordering,
   truncation, extension and moving a file all fail); file names are an HMAC of the content hash, so the disk does not
