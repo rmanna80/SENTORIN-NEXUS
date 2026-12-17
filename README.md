@@ -24,8 +24,9 @@ It does not replace it, and it does not decide anything about people.
 * **Records and ledgers** - spreadsheets of payments, calls and messages, and tables inside text PDFs such as statements, are read as tables. Cited findings for amounts
   bunched just under a limit, an identifier recorded twice, one account or telephone number under two names, a record's
   creator approving its entries, calls that repeatedly precede entries, and a document that disagrees with the record.
-* **Identifier index** - every telephone number, e-mail address, account, organisation and reference number in the
-  evidence, with each passage that mentions it and what is mentioned alongside. Names of people only if switched on.
+* **Identifier index** - every telephone number, e-mail address, account, organisation, reference number and name of
+  a person in the evidence, with each passage that mentions it and what is mentioned alongside. Names are found by
+  pattern, so an entry is a lead to check; `NEXUS_PERSON_INDEX=false` leaves them out.
 * **Source dependency** - documents that share sentences word for word, are copies, or say they rely on one another are
   grouped, so repetition is not mistaken for corroboration.
 * **Quality metrics** - coverage, citation accuracy, unsupported claims, reviewer acceptance and time to verification per case;

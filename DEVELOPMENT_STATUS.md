@@ -106,7 +106,7 @@ reviewing comparable products. Full account: `docs/PRODUCT_REVIEW_2026-12.md`.
 **Added:** structured-record checks and *Records & Ledgers* screen; *Identifier Index*; e-mail header/body/quote separation;
 `record_entry` and `message_sent` timeline kinds with filter and paging; text areas excluded from photo matching;
 second case generator and evaluation. **Changed decision:** ADR-13 amended: names of people can be indexed, only when
-`NEXUS_PERSON_INDEX=true` (default false).
+`NEXUS_PERSON_INDEX=true` (default false until 0.7.1; on by default since, by the owner's decision of 2026-12-17).
 
 **Executed on 2026-12-11 (2 CPU cores, no GPU):**
 

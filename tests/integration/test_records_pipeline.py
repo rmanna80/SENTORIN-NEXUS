@@ -47,7 +47,10 @@ def test_records_emails_and_identifiers_end_to_end(client, alice):
     assert len(only) == 2
 
     idx = client.get(f"{API}/entities", params=q, headers=alice).json()
-    assert idx["person_names_enabled"] is False and "person" not in idx["counts"]              # off unless the deployment opts in
+    assert idx["person_names_enabled"] is True                                                 # on unless the deployment switches it off
+    people_listed = {i["label"] for i in idx["items"] if i["kind"] == "person"}
+    assert {"Kim Yu", "Ann Lee"} <= people_listed, people_listed                               # named in the e-mail headers
+    assert all(set(i) == {"kind", "key", "label", "mentions", "evidence_count", "evidence"} for i in idx["items"])   # an index: no score, no rank
     phone = next(i for i in idx["items"] if i["kind"] == "phone" and i["key"] == "5550002")
     assert phone["evidence_count"] == 3
     d = client.get(f"{API}/entities/detail", params={**q, "kind": "phone", "key": "5550002"}, headers=alice).json()
@@ -83,3 +86,36 @@ def test_many_similar_anomalies_are_reported_once(client, alice):
     assert not [f for f in fs if "registration number" in f["description"]]          # a number that is not a quantity is not tested
     acq = [f for f in fs if "acquisition details" in f["description"]]
     assert len(acq) == 1 and acq[0]["description"].startswith("7 of 7 items have no acquisition details")
+
+
+def test_names_can_be_indexed_for_evidence_processed_before_the_index_was_on(client, alice):
+    from sqlalchemy import delete, select
+
+    from nexus_core.db import session_factory
+    from nexus_core.models import AuditEvent, ExtractedEntity
+    from scripts import index_names
+    from security.audit import verify_audit_chain
+
+    c = new_case(client, alice, "REC-NAMES", "Names added afterwards")
+    upload(client, alice, c["id"], list(sr.files().items()))
+    drain()
+    q = {"case_id": c["id"]}
+
+    def listed():
+        return {i["label"]: i["mentions"] for i in client.get(f"{API}/entities", params=q, headers=alice).json()["items"] if i["kind"] == "person"}
+
+    before = listed()
+    assert {"Kim Yu", "Ann Lee"} <= set(before)
+    with session_factory()() as db:                      # the state of a case processed while names were off
+        db.execute(delete(ExtractedEntity).where(ExtractedEntity.case_id == c["id"], ExtractedEntity.type == "person"))
+        db.commit()
+    assert not listed()
+
+    assert index_names.run(c["id"], dry_run=True)[c["id"]] > 0 and not listed()      # a dry run changes nothing
+    added = index_names.run(c["id"])
+    assert added[c["id"]] > 0 and listed() == before                                 # the same names, the same passages
+    assert index_names.run(c["id"]) == {}                                            # running it again adds nothing
+    with session_factory()() as db:
+        assert verify_audit_chain(db)["ok"]
+        ev = db.execute(select(AuditEvent).where(AuditEvent.case_id == c["id"], AuditEvent.action == "entities.index_names")).scalars().all()
+        assert len(ev) == 1 and ev[0].detail["mentions_added"] == added[c["id"]]         # recorded once; the dry run and the repeat left no entry

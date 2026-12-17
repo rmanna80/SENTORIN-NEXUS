@@ -40,7 +40,7 @@ security assessment, and makes no compliance claim (including CJIS). Read this b
 * **A person's statement is not compared with records.** "I never called her" next to a call log showing the calls is not reported. Statements are compared only with other statements.
 * **E-mail** is recognised only as plain text beginning with From/To/Date/Subject lines. `.eml` attachments, `.mbox`, `.pst`, HTML mail and threading across files are not handled. Quoted text is recognised by `>` prefixes and "On ... wrote:" lines only.
 * **Telephone numbers** are matched in North American and simple local formats; numbers written with spaces only, or international formats, may be missed. Two different people can share a number: the index lists text, it does not resolve identity.
-* **Names of people (when switched on)** are found by pattern, not by a trained model: people introduced without a title, a speech verb, an e-mail header or a person-type column are missed; different spellings of one name are separate entries; two people with the same name are one entry.
+* **Names of people** (listed by default; `NEXUS_PERSON_INDEX=false` leaves them out) are found by pattern, not by a trained model: people introduced without a title, a speech verb, an e-mail header or a person-type column are missed; different spellings of one name are separate entries; two people with the same name are one entry.
 * **The identifier index is computed on each request** from stored passages. It was measured on a 2,000-passage case only.
 * **Excluding text areas from photo matching** depends on OCR having found the text. Text the OCR missed can still cause a false same-scene candidate.
 

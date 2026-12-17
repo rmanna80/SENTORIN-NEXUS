@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.1 - 2026-12-17
+
+* **Names of people are now listed in the Identifier Index by default** (`NEXUS_PERSON_INDEX=true`). This is the
+  owner's decision on the question left open in `docs/PRODUCT_REVIEW_2026-12.md`; ADR-13 is amended again. What
+  has not changed: names are an alphabetical index with citations. There is no score, rank, profile or cross-case
+  lookup, and names are found by pattern, so an entry is a lead to check. Set the variable to `false` to leave names out.
+* **`scripts/index_names.py`** adds names for evidence that was processed while the index was off. It reads the
+  stored passage text only, skips what is already recorded, and writes an audit event per case.
+* An installation whose `.env` still says `NEXUS_PERSON_INDEX=false` keeps names off until that line is changed.
+
 ## 0.7.0 - 2026-12-17
 
 Production-readiness work. Summary of where that leaves the project: `docs/PRODUCTION_READINESS.md`.

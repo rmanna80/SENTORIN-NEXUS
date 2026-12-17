@@ -32,7 +32,7 @@ package needed a compiler the image lacked), and backups could not have run insi
 | Secrets and key custody | Who holds `NEXUS_VAULT_KEY`, where its copy is kept, and what happens if it is lost (the evidence is unrecoverable) |
 | Backup schedule and off-site copy | The tools exist; nothing runs them on a schedule or copies the result off the machine |
 | Malware signatures | ClamAV is in the image without a signature database. It needs `freshclam` (internet) or signatures brought in by hand; until then uploads are accepted with a warning, not scanned |
-| Names of people in the index | `NEXUS_PERSON_INDEX` is still off pending your decision |
+| Names of people in the index | Decided 2026-12-17: on by default (`NEXUS_PERSON_INDEX=true`). Pattern-based, so entries are leads to check |
 | More real data | Datasets from Kaggle or elsewhere that could not be reached from the development environment |
 
 ## Open: needs other people

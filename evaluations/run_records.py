@@ -100,7 +100,7 @@ def main() -> int:
             "findings_total": len(fs), "findings_by_category": dict(Counter(f.category for f in fs)), "citations": len(cits),
             "photo_pairs_reported_as_same_scene": sum(1 for f in fs if f.category == "cross_image" and "marking" not in f.title),
             "photo_pairs_that_are_the_same_scene": 0,
-            "person_names": {"setting": "NEXUS_PERSON_INDEX=true for this run (default is false)", "expected": len(want), "found": len(names & want),
+            "person_names": {"setting": "NEXUS_PERSON_INDEX=true (the default since 0.7.1)", "expected": len(want), "found": len(names & want),
                              "missed": sorted(want - names), "not_people_or_unexpected": sorted(names - want)},
             "timeline": {"events_by_kind": events, "unaccounted_gaps": len(tl.gaps), "time_conflicts": len(tl.conflicts)},
             "performance": {"load_process_analyse_seconds": round(elapsed, 1), "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)},

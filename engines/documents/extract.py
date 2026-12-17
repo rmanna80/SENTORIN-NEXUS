@@ -1,7 +1,7 @@
 """Structured information extraction from text (deterministic patterns).
 
 Deliberately absent: any person-centric profiling. Names of people are recognised only when the deployment
-switches the person index on (NEXUS_PERSON_INDEX); telephone numbers, e-mail addresses and accounts always are.
+has the person index on (NEXUS_PERSON_INDEX, on by default); telephone numbers, e-mail addresses and accounts always are.
 The platform organises *evidence*; people appear only inside quoted source text."""
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def extract_entities(text: str, month_first: bool = True, persons: bool = False)
             ents.append(Entity("identifier", m[0], m[0].upper(), m.start(), m.end()))
     for h in people.find(text):
         if h.kind == "person" and not persons:
-            continue      # names of people are not extracted unless the deployment has switched the index on
+            continue      # the deployment has switched the names index off
         if h.kind == "account":     # the same characters are also picked up as a generic identifier; keep the specific reading
             ents = [e for e in ents if not (e.type == "identifier" and e.start < h.end and h.start < e.end)]
         ents.append(Entity(h.kind, h.text, h.key, h.start, h.end))

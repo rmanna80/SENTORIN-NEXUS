@@ -91,6 +91,8 @@ every person named in a case, and investigators expect it. A list of names with 
 identification or scoring, but it does move the product a step from "analyse evidence" towards "organise by
 person", so it was not switched on for you.
 
+**Decided 2026-12-17: on by default from 0.7.1.** The text below is the position at the time of the review.
+
 What exists: `NEXUS_PERSON_INDEX=false` (default). With `true`, names that the evidence itself gives a reason to
 read as a person (a title, a speech verb, an e-mail header, a "created by" column) appear in the Identifier Index
 under *People*, alphabetically, with their passages. On the Northgate case that found 18 of 18 names with no false

@@ -47,7 +47,7 @@ def test_entity_extraction():
     assert any(t == "organization" and "harbor logistics llc" in n for t, n in k)
 
 
-def test_no_person_name_entities():
+def test_no_person_name_entities_when_the_index_is_off():
     types = {e.type for e in extract_entities("Detective Maria Alvarez interviewed John Smith about Robert Jones.")}
     assert "person" not in types and not types & {"name", "suspect"}
 

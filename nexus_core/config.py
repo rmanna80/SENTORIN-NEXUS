@@ -63,9 +63,10 @@ class Settings:
     job_timeout_seconds: int = field(default_factory=lambda: _int("NEXUS_JOB_TIMEOUT_SECONDS", 3600))
     default_timezone: str = field(default_factory=lambda: _env("NEXUS_DEFAULT_TIMEZONE", "UTC"))
     disclosure_max_bytes: int = field(default_factory=lambda: int(_env("NEXUS_DISCLOSURE_MAX_BYTES", str(50 * 1024**3))))
-    # Off by default (ADR-13: analyse evidence, not people). When on, names of people that the evidence itself
-    # mentions are listed in the identifier index with their citations. No scoring or ranking either way.
-    person_index: bool = field(default_factory=lambda: _env("NEXUS_PERSON_INDEX", "false").lower() in ("1", "true", "yes"))
+    # On by default since 0.7.1 (owner's decision; ADR-13 amended). Names of people that the evidence itself mentions
+    # are listed in the identifier index with their citations. No scoring or ranking either way. Set to false to
+    # leave names out.
+    person_index: bool = field(default_factory=lambda: _bool("NEXUS_PERSON_INDEX", True))
 
     @property
     def db_url(self) -> str:
