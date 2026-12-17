@@ -13,7 +13,8 @@ Status vocabulary: **tested** = exercised by an automated test in this repositor
 | Account lockout | `/auth/login` | tested |
 | Rate limiting | per-IP global, per-IP and per-account login, per-user MFA | tested (single process) |
 | Input validation | Pydantic models on every body; bounded lengths | tested |
-| Encryption at rest | AES-256-GCM per object, storage key bound as AAD | tested (when `NEXUS_VAULT_KEY` is set) |
+| Encryption at rest | NXV2 envelope: per-object data key wrapped by the vault key; STREAM-chunked AES-256-GCM bound to the storage key; HMAC object names; required in production (`security/envelope.py`) | tested: chunk boundaries, bit flips, reordering, truncation, extension, moved files, wrong key, flat memory at 32 MiB |
+| Key change and legacy objects | `scripts/vault_reencrypt.py`: plaintext/NXV1 → NXV2 with renaming and custody entries; key change by re-wrapping data keys only | tested |
 | Encryption in transit | reverse proxy TLS (`Caddyfile`) | not exercised here |
 | Secrets management | environment only; production refuses to start without a signing key | implemented |
 | Secure file upload handling | content sniffing, limits, bombs, traversal, quarantine | tested |
@@ -26,6 +27,10 @@ Status vocabulary: **tested** = exercised by an automated test in this repositor
 | Static security analysis | `bandit`, `ruff` security rules | run locally: no medium/high findings |
 | Security monitoring | `security_events` table and admin view | implemented |
 | Tamper-evident audit records | hash chains + append-only triggers | tested (including trigger bypass) |
+| Web session in an HttpOnly cookie, CSRF token on changes | `apps/api/deps.py`, `apps/api/routers/auth.py`, `apps/web/lib/api.ts` | tested (`tests/security/test_session_cookies.py`, Playwright) |
+| TOTP seeds sealed, codes single-use | `security/authn.py` (`seal_totp_secret`, `totp_step`) | tested |
+| Dependency licence gate | `license-policy.json`, `scripts/check_licenses.py`, `apps/web/scripts/check-licenses.mjs`, in CI | run; PyMuPDF flagged (AGPL, decision open) |
+| Signed audit checkpoints | ECDSA P-256 signatures over the audit head and every custody head, key outside the database (`security/checkpoints.py`); checkpoints append-only and linked; unknown keys refused | tested: consistent rewrite of an audit event and of a custody chain, deleted and forged checkpoints, key change |
 | SQL injection | bound parameters only | tested |
 | Cross-site scripting | React escaping, CSP, no HTML rendering of evidence | implemented; e2e asserts no external requests and no console errors |
 | Cross-site request forgery | no cookies | by design |

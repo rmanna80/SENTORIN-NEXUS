@@ -11,7 +11,6 @@ it was received. Also prints a row count per table so two installations can be c
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -24,6 +23,7 @@ from nexus_core.db import get_engine, session_factory  # noqa: E402
 from nexus_core.models import Base, Evidence  # noqa: E402
 from nexus_core.storage import Vault  # noqa: E402
 from security.audit import verify_audit_chain, verify_custody_chain  # noqa: E402
+from security.checkpoints import verify_checkpoints  # noqa: E402
 
 
 def newest_revision() -> str:
@@ -55,12 +55,21 @@ def run() -> dict:
             n += 1
             if not verify_custody_chain(db, ev.id)["ok"]:
                 bad_chain.append(ev.evidence_number)
-            try:
-                if hashlib.sha256(vault.get(ev.storage_key)).hexdigest() != ev.sha256:
-                    bad_hash.append(ev.evidence_number)
-            except Exception as e:  # noqa: BLE001 - any failure to read an original is a finding of this check
-                unreadable.append(f"{ev.evidence_number}: {type(e).__name__}")
+            ok, actual = vault.verify_original(ev.storage_key, ev.sha256)
+            if not ok:
+                (unreadable if actual.startswith("unreadable") else bad_hash).append(ev.evidence_number)
         out["evidence"] = {"items": n, "custody_chains_broken": bad_chain, "hash_mismatch": bad_hash, "unreadable": unreadable}
+        formats: dict[str, int] = {}
+        for key in vault.object_keys():
+            f = vault.format_of(key)
+            formats[f] = formats.get(f, 0) + 1
+        out["vault_formats"] = formats
+        if vault.encrypted and (formats.get("plaintext") or formats.get("nxv1")):
+            out["problems"].append(f"vault objects not yet in the current format: {formats} (run scripts/vault_reencrypt.py)")
+        cp = verify_checkpoints(db)
+        out["audit_checkpoints"] = cp
+        if not cp["ok"]:
+            out["problems"].append(f"signed audit checkpoints do not match: {cp['problem']}")
         for label, items in (("custody chain broken", bad_chain), ("original does not match its recorded hash", bad_hash), ("original cannot be read", unreadable)):
             if items:
                 out["problems"].append(f"{label}: {items[:10]}{' ...' if len(items) > 10 else ''}")

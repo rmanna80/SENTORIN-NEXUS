@@ -18,6 +18,7 @@ from nexus_core.config import get_settings
 from nexus_core.db import get_db
 from nexus_core.models import (
     AnalysisJob,
+    AuditCheckpoint,
     AuditEvent,
     Case,
     Contradiction,
@@ -32,6 +33,7 @@ from nexus_core.models import (
 from nexus_core.storage import Vault
 from security.audit import verify_audit_chain, verify_custody_chain
 from security.authorization import case_for, member_case_ids, require
+from security.checkpoints import configured_signer, export_latest, verify_checkpoints
 
 router = APIRouter(tags=["audit, custody & system"])
 
@@ -60,9 +62,24 @@ def audit_log(case_id: str = "", action: str = "", actor: str = "", limit: int =
 
 @router.get("/audit/verify")
 def audit_verify(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The audit chain, then every signed checkpoint against the audit log and all chains of custody."""
     require(user, "audit.read")
-    return {**verify_audit_chain(db), "verified_at": datetime.now(UTC).isoformat(),
-            "note": "Hash-chain verification detects edits, deletions and re-ordering. Export the head hash to external write-once storage to detect wholesale replacement."}
+    chain = verify_audit_chain(db)
+    checkpoints = verify_checkpoints(db)
+    return {**chain, "ok": chain["ok"] and checkpoints["ok"], "chain_ok": chain["ok"], "checkpoints": checkpoints,
+            "verified_at": datetime.now(UTC).isoformat(),
+            "note": ("Hash-chain verification detects edits, deletions and re-ordering. Signed checkpoints detect a chain that "
+                     "was rewritten wholesale before the newest checkpoint; keep a copy of the newest checkpoint somewhere "
+                     "write-once (scripts/audit_checkpoint.py --export) to detect deletion of the newest checkpoints.")}
+
+
+@router.get("/audit/checkpoints/latest")
+def audit_latest_checkpoint(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The newest signed checkpoint and the public key that verifies it, to keep outside this system."""
+    require(user, "audit.read")
+    signer = configured_signer()
+    return {"checkpoint": export_latest(db), "public_key_pem": signer.public_pem if signer else None,
+            "key_id": signer.key_id if signer else None}
 
 
 @router.get("/chain-of-custody")
@@ -180,6 +197,13 @@ def _gpu() -> dict:
         return {"present": False, "detail": f"nvidia-smi failed: {e}"}
 
 
+def _checkpoint_status(db: Session) -> dict:
+    signer = configured_signer()
+    last = db.execute(select(AuditCheckpoint).order_by(AuditCheckpoint.seq.desc()).limit(1)).scalar_one_or_none()
+    return {"signing_key": signer.key_id if signer else None, "count": db.execute(select(func.count(AuditCheckpoint.seq))).scalar_one(),
+            "latest_signed_at": last.signed_at if last else None}
+
+
 @router.get("/system/status")
 def system_status(user: User = Depends(current_user), db: Session = Depends(get_db)):
     require(user, "system.admin")
@@ -188,8 +212,9 @@ def system_status(user: User = Depends(current_user), db: Session = Depends(get_
     jobs_by = dict(db.execute(select(AnalysisJob.status, func.count()).where(AnalysisJob.org_id == user.org_id).group_by(AnalysisJob.status)).all())
     disk = shutil.disk_usage(s.data_dir)
     return {"environment": s.env, "database_dialect": db.bind.dialect.name, "vault_encrypted_at_rest": vault.encrypted,
+            "vault_key_id": vault.ring.current_id if vault.ring else None,
             "vault_bytes": vault.usage_bytes(), "disk_free_bytes": disk.free, "disk_total_bytes": disk.total, "jobs": jobs_by,
-            "audit_chain": verify_audit_chain(db), "llm": llm.status(), "malware_scanner": shutil.which("clamdscan") or shutil.which("clamscan") or "not installed",
+            "audit_chain": verify_audit_chain(db), "audit_checkpoints": _checkpoint_status(db), "llm": llm.status(), "malware_scanner": shutil.which("clamdscan") or shutil.which("clamscan") or "not installed",
             "limits": {"max_upload_mb": s.max_upload_mb, "max_image_pixels": s.max_image_pixels, "max_pdf_pages": s.max_pdf_pages,
                        "max_video_frames": s.max_video_frames, "rate_limit_per_minute": s.rate_limit_per_minute},
             "users": db.execute(select(func.count(User.id)).where(User.org_id == user.org_id)).scalar_one()}

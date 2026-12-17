@@ -177,7 +177,7 @@ print(r["items"][0]["id"], r["items"][0]["sha256"])
     ev_id, sha = out.stdout.split()[-2:]
     assert sha == hashlib.sha256(secret).hexdigest()
     blobs = [p.read_bytes() for p in (data / "vault" / "originals").rglob("*") if p.is_file()]
-    assert len(blobs) == 1 and (secret not in blobs[0]) == encrypted and (blobs[0][:4] == b"NXV1") == encrypted
+    assert len(blobs) == 1 and (secret not in blobs[0]) == encrypted and (blobs[0][:4] == b"NXV2") == encrypted
 
     backup = tmp_path / "nexus.nxb"
     made = _run(["scripts/backup.py", "create", str(backup)], env)

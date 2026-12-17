@@ -4,8 +4,8 @@ Both logs are hash chains: each row stores the hash of the previous row and
 ``hash = SHA-256(prev_hash || canonical_json(row fields))``. Editing, deleting or
 re-ordering any row breaks verification from that point forward. This is tamper
 *evidence*, not tamper *prevention*: an attacker with database write access can still
-rewrite the entire chain, which is why docs/security recommends periodically exporting
-the head hash to an external, write-once location.
+rewrite the entire chain. Signed checkpoints (``security.checkpoints``) close most of that gap: they sign
+the heads with a key kept outside the database, so a rewritten chain no longer matches what was signed.
 """
 from __future__ import annotations
 
@@ -97,14 +97,17 @@ def custody(db: Session, *, org_id: str, case_id: str, evidence_id: str, actor: 
     return ev
 
 
+def _custody_payload(e: CustodyEvent) -> dict:
+    return dict(id=e.id, org_id=e.org_id, case_id=e.case_id, evidence_id=e.evidence_id, actor=e.actor,
+                action=e.action, evidence_sha256=e.evidence_sha256, context=e.context, at=e.at,
+                prev_event_id=e.prev_event_id)
+
+
 def verify_custody_chain(db: Session, evidence_id: str) -> dict:
     prev, prev_id, n = GENESIS, None, 0
     for e in db.execute(select(CustodyEvent).where(CustodyEvent.evidence_id == evidence_id).order_by(CustodyEvent.seq)).scalars():
         n += 1
-        payload = dict(id=e.id, org_id=e.org_id, case_id=e.case_id, evidence_id=e.evidence_id, actor=e.actor,
-                       action=e.action, evidence_sha256=e.evidence_sha256, context=e.context, at=e.at,
-                       prev_event_id=e.prev_event_id)
-        if e.prev_hash != prev or e.prev_event_id != prev_id or e.hash != _h(prev, payload):
+        if e.prev_hash != prev or e.prev_event_id != prev_id or e.hash != _h(prev, _custody_payload(e)):
             return {"ok": False, "checked": n, "broken_at_event": e.id}
         prev, prev_id = e.hash, e.id
     return {"ok": True, "checked": n, "broken_at_event": None, "head": prev}

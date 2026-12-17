@@ -17,6 +17,7 @@ cat > "$ENVF" <<EOF
 POSTGRES_PASSWORD=$(rnd 16)
 NEXUS_SECRET_KEY=$(rnd 48)
 NEXUS_VAULT_KEY=$(python3 -c "import os,base64; print(base64.b64encode(os.urandom(32)).decode())")
+NEXUS_AUDIT_SIGNING_KEY=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -outform DER | base64 -w0)
 NEXUS_BOOTSTRAP_ADMIN_EMAIL=admin@deploytest.example
 NEXUS_BOOTSTRAP_ADMIN_PASSWORD=$ADMIN_PW
 NEXUS_BOOTSTRAP_ORG=Deploy Test

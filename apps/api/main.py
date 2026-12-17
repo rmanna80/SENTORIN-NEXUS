@@ -30,6 +30,9 @@ def bootstrap() -> None:
     """Create tables (development convenience; deployments run Alembic), seed roles, and
     create the first administrator from environment variables if no user exists."""
     s = get_settings()
+    problems = s.production_problems()
+    if problems:
+        raise RuntimeError("refusing to start in production: " + "; ".join(problems))
     if s.env != "production" or os.environ.get("NEXUS_AUTO_CREATE_SCHEMA") == "1":
         create_all()
     with session_scope() as db:
@@ -60,11 +63,12 @@ def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(title="SENTORIN NEXUS API", version=VERSION, lifespan=lifespan,
                   description="Investigative intelligence and evidence analysis platform. All endpoints except /auth/login, "
-                              "/auth/mfa and /system/health require a bearer token. Case data additionally requires case membership.",
+                              "/auth/mfa and /system/health require a bearer token, or (the web app) the HttpOnly session cookie plus an X-CSRF-Token header on changes. Case data additionally requires case membership.",
                   docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
     app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",") if o.strip()],
-                       allow_credentials=False, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key"], expose_headers=["Content-Disposition"])
+                       allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Nexus-Client"],
+                       expose_headers=["Content-Disposition", "X-Evidence-SHA256"])
 
     @app.middleware("http")
     async def hardening(request: Request, call_next):

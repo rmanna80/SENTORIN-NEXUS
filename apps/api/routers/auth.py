@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from apps.api.deps import client_ip, current_user, ser
+from apps.api.deps import clear_session_cookie, client_ip, current_user, ser, set_session_cookie, wants_cookie
 from nexus_core.config import get_settings
 from nexus_core.db import get_db
 from nexus_core.models import Department, Organization, Role, User
@@ -63,13 +63,21 @@ def _aware(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
-def _session(u: User, session_start: float | None = None) -> dict:
-    token, exp = authn.issue_token(u.id, u.token_version)
-    return {"access_token": token, "token_type": "bearer", "expires_at": exp.isoformat(), "user": _user_out(u)}
+def _session(u: User, request: Request, response: Response, sid: str | None = None) -> dict:
+    """Start (or continue, with ``sid``) a session. The web app gets an HttpOnly cookie and a CSRF token and never
+    sees the session token; other clients get the token to send as a bearer header."""
+    token, exp = authn.issue_token(u.id, u.token_version, sid=sid)
+    out = {"token_type": "bearer", "expires_at": exp.isoformat(), "user": _user_out(u)}
+    if wants_cookie(request):
+        set_session_cookie(response, token)
+        out["csrf_token"] = authn.csrf_token(authn.decode_token(token) or {})
+    else:
+        out["access_token"] = token
+    return out
 
 
 @router.post("/auth/login")
-def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     s, ip = get_settings(), client_ip(request)
     email = body.email.strip().lower()
     if not authn.limiter.allow(f"login:{ip}", s.login_rate_limit_per_minute) or not authn.limiter.allow(f"login:{email}", s.login_rate_limit_per_minute):
@@ -104,11 +112,11 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     u.last_login_at = now
     audit(db, actor=u.id, action="auth.login", org_id=u.org_id, ip=ip)
     db.commit()
-    return _session(u)
+    return _session(u, request, response)
 
 
 @router.post("/auth/mfa")
-def mfa(body: MfaIn, request: Request, db: Session = Depends(get_db)):
+def mfa(body: MfaIn, request: Request, response: Response, db: Session = Depends(get_db)):
     ip = client_ip(request)
     claims = authn.decode_token(body.mfa_token)
     if not claims or claims.get("typ") != "mfa":
@@ -116,40 +124,49 @@ def mfa(body: MfaIn, request: Request, db: Session = Depends(get_db)):
     u = db.get(User, claims["sub"])
     if u is None or not u.is_active or not u.totp_secret or u.token_version != claims.get("tv"):
         raise HTTPException(401, "invalid MFA session")
-    if not authn.limiter.allow(f"mfa:{u.id}", 8) or not authn.verify_totp(u.totp_secret, body.code):
+    step = authn.totp_step(authn.open_totp_secret(u.totp_secret, u.id), body.code, after=u.totp_last_step or 0) \
+        if authn.limiter.allow(f"mfa:{u.id}", 8) else None
+    if step is None:
         security_event(db, "mfa_failed", severity="warning", actor=u.email, ip=ip, org_id=u.org_id)
         db.commit()
         raise HTTPException(401, "invalid code")
+    u.totp_last_step = step  # this code (and any earlier one) will not be accepted again
     u.last_login_at = datetime.now(UTC)
     audit(db, actor=u.id, action="auth.login", org_id=u.org_id, ip=ip, detail={"mfa": True})
     db.commit()
-    return _session(u)
+    return _session(u, request, response)
 
 
 @router.post("/auth/refresh")
-def refresh(request: Request, user: User = Depends(current_user)):
+def refresh(request: Request, response: Response, user: User = Depends(current_user)):
     """Sliding session with a hard cap: a token can be renewed until NEXUS_SESSION_HOURS after sign-in."""
     last = _aware(user.last_login_at) if user.last_login_at else datetime.now(UTC)
     if datetime.now(UTC) - last > timedelta(hours=get_settings().session_hours):
         raise HTTPException(401, "session expired; sign in again")
-    return _session(user)
+    return _session(user, request, response, sid=request.state.claims.get("sid"))
 
 
 @router.post("/auth/logout")
-def logout(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def logout(request: Request, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
     user.token_version += 1  # revokes every outstanding token for this user
     audit(db, actor=user.id, action="auth.logout", org_id=user.org_id, ip=client_ip(request))
     db.commit()
+    clear_session_cookie(response)
     return {"ok": True}
 
 
 @router.get("/auth/me")
-def me(user: User = Depends(current_user)):
-    return _user_out(user)
+def me(request: Request, user: User = Depends(current_user)):
+    """The signed-in user; for the web app also the CSRF token, which it keeps only in memory and so must ask
+    for again after a page reload."""
+    out = _user_out(user)
+    if request.cookies.get("nexus_session") and not request.headers.get("authorization"):
+        out["csrf_token"] = authn.csrf_token(request.state.claims)
+    return out
 
 
 @router.post("/auth/password")
-def change_password(body: PasswordIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def change_password(body: PasswordIn, request: Request, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not authn.verify_password(user.password_hash, body.current_password):
         raise HTTPException(400, "current password is incorrect")
     problem = authn.validate_password_policy(body.new_password)
@@ -159,22 +176,26 @@ def change_password(body: PasswordIn, request: Request, user: User = Depends(cur
     user.token_version += 1
     audit(db, actor=user.id, action="auth.password_changed", org_id=user.org_id, ip=client_ip(request))
     db.commit()
-    return _session(user)
+    return _session(user, request, response)
 
 
 @router.post("/auth/mfa/setup")
 def mfa_setup(user: User = Depends(current_user), db: Session = Depends(get_db)):
     if user.mfa_enabled:
         raise HTTPException(400, "MFA already enabled")
-    user.totp_secret = authn.new_totp_secret()
+    secret = authn.new_totp_secret()
+    user.totp_secret = authn.seal_totp_secret(secret, user.id)
     db.commit()
-    return {"secret": user.totp_secret, "otpauth_uri": authn.totp_uri(user.totp_secret, user.email)}
+    return {"secret": secret, "otpauth_uri": authn.totp_uri(secret, user.email)}
 
 
 @router.post("/auth/mfa/enable")
 def mfa_enable(body: CodeIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    if not user.totp_secret or not authn.verify_totp(user.totp_secret, body.code):
+    step = authn.totp_step(authn.open_totp_secret(user.totp_secret, user.id), body.code, after=user.totp_last_step or 0) \
+        if user.totp_secret else None
+    if step is None:
         raise HTTPException(400, "invalid code")
+    user.totp_last_step = step
     user.mfa_enabled = True
     audit(db, actor=user.id, action="auth.mfa_enabled", org_id=user.org_id, ip=client_ip(request))
     db.commit()

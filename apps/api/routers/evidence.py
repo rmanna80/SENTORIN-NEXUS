@@ -5,7 +5,7 @@ import time
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.exc import OperationalError
@@ -33,7 +33,7 @@ from nexus_core.models import (
     User,
     VideoFrame,
 )
-from nexus_core.storage import Vault
+from nexus_core.storage import Vault, VaultError
 from security.audit import audit, custody, verify_custody_chain
 from security.authorization import case_for
 
@@ -142,13 +142,25 @@ def get_evidence(evidence_id: str, request: Request, user: User = Depends(curren
 def download_original(evidence_id: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     ev = _get(db, user, evidence_id, "evidence.download")
     _readable(ev)
-    data = Vault().get(ev.storage_key)
+    # Streamed chunk by chunk (constant memory). Each chunk is authenticated before it is sent; the first is read
+    # before the response starts, so a missing, moved or re-keyed file fails cleanly instead of mid-transfer.
+    chunks = Vault().open(ev.storage_key)
+    try:
+        first = next(chunks, b"")
+    except VaultError as e:
+        raise HTTPException(409, f"stored original cannot be read: {e}") from e
     custody(db, org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, actor=user.id, action="download", evidence_sha256=ev.sha256,
-            context={"ip": client_ip(request), "bytes": len(data)})
+            context={"ip": client_ip(request), "bytes": ev.size_bytes})
     audit(db, actor=user.id, action="evidence.download", org_id=ev.org_id, case_id=ev.case_id, target_type="evidence", target_id=ev.id, ip=client_ip(request))
     db.commit()
-    return Response(data, media_type="application/octet-stream",
-                    headers={"Content-Disposition": f'attachment; filename="{ev.original_filename}"', "X-Evidence-SHA256": ev.sha256})
+
+    def body():
+        yield first
+        yield from chunks
+
+    return StreamingResponse(body(), media_type="application/octet-stream",
+                             headers={"Content-Disposition": f'attachment; filename="{ev.original_filename}"', "X-Evidence-SHA256": ev.sha256,
+                                      "Content-Length": str(ev.size_bytes)})
 
 
 @router.get("/evidence/{evidence_id}/view")

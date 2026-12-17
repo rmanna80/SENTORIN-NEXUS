@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { can, useAuth, useUi } from "@/lib/store";
 import UploadTray from "@/components/UploadTray";
@@ -51,14 +51,15 @@ function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
 }
 
 export default function Shell({ children }: { children: React.ReactNode }) {
-  const { token, user, ready, clear } = useAuth();
+  const { user, ready, clear } = useAuth();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const path = usePathname();
   const params = useParams<{ caseId?: string }>();
   const [search, setSearch] = useState(false);
   const prefs = usePrefs();
 
-  useEffect(() => { if (ready && !token) router.replace("/login"); }, [ready, token, router]);
+  useEffect(() => { if (ready && !user) { queryClient.clear(); router.replace("/login"); } }, [ready, user, router, queryClient]);
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch(true); }
@@ -67,12 +68,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
-  const caseQ = useQuery({ queryKey: ["case", params.caseId], queryFn: () => api(`/cases/${params.caseId}`), enabled: !!token && !!params.caseId });
+  const caseQ = useQuery({ queryKey: ["case", params.caseId], queryFn: () => api(`/cases/${params.caseId}`), enabled: !!user && !!params.caseId });
 
-  if (!ready || !token || !user) return <div className="p-6 text-slate-500">Loading session…</div>;
+  if (!ready || !user) return <div className="p-6 text-slate-500">Loading session…</div>;
   const base = params.caseId ? `/cases/${params.caseId}` : "";
   async function logout() {
-    try { await api("/auth/logout", { method: "POST" }); } catch { /* token may already be invalid */ }
+    try { await api("/auth/logout", { method: "POST" }); } catch { /* session may already have ended */ }
+    queryClient.clear(); // shared workstations: nothing from this session stays in memory for the next person
     clear();
     router.replace("/login");
   }

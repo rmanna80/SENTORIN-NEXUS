@@ -1,3 +1,6 @@
+import time
+import types
+
 from sqlalchemy import select
 
 from nexus_core.db import session_scope
@@ -46,18 +49,27 @@ def test_account_lockout_and_admin_unlock(client, users):
     login(client, "lock@test.local")
 
 
-def test_mfa_enrolment_and_login(client, users):
+def test_mfa_enrolment_and_login(client, users, monkeypatch):
+    # the TOTP clock is held in the middle of one 30-second step: with a live clock the replay check below failed
+    # whenever the step changed between enrolment and login (password hashing alone takes a noticeable part of a step)
+    clock = {"now": (time.time() // 30) * 30 + 15}
+    monkeypatch.setattr(authn, "time", types.SimpleNamespace(time=lambda: clock["now"], monotonic=time.monotonic))
     make_user("mfa@test.local", "viewer")
     h = login(client, "mfa@test.local")
     setup = client.post(f"{API}/auth/mfa/setup", headers=h).json()
     assert setup["otpauth_uri"].startswith("otpauth://totp/")
-    assert client.post(f"{API}/auth/mfa/enable", json={"code": "000000"}, headers=h).status_code in (400, 200)
+    wrong = next(c for c in ("000000", "111111") if c != authn.totp_code(setup["secret"]))
+    assert client.post(f"{API}/auth/mfa/enable", json={"code": wrong}, headers=h).status_code == 400
     assert client.post(f"{API}/auth/mfa/enable", json={"code": authn.totp_code(setup["secret"])}, headers=h).status_code == 200
     r = client.post(f"{API}/auth/login", json={"email": "mfa@test.local", "password": PASSWORD}).json()
     assert r["mfa_required"] and "access_token" not in r
     # the MFA-pending token is not an access token
     assert client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {r['mfa_token']}"}).status_code == 401
     assert client.post(f"{API}/auth/mfa", json={"mfa_token": r["mfa_token"], "code": "123456"}).status_code == 401
+    # the code used to enable MFA cannot be used again (each code once, RFC 6238 5.2) ...
+    assert client.post(f"{API}/auth/mfa", json={"mfa_token": r["mfa_token"], "code": authn.totp_code(setup["secret"])}).status_code == 401
+    # ... the next one can
+    clock["now"] += 30
     ok = client.post(f"{API}/auth/mfa", json={"mfa_token": r["mfa_token"], "code": authn.totp_code(setup["secret"])})
     assert ok.status_code == 200 and ok.json()["user"]["mfa_enabled"]
 

@@ -33,8 +33,15 @@ class Settings:
     data_dir: Path = field(default_factory=lambda: Path(_env("NEXUS_DATA_DIR", str(REPO_ROOT / "data"))))
     database_url: str = field(default_factory=lambda: _env("NEXUS_DATABASE_URL", ""))
     secret_key: str = field(default_factory=lambda: _env("NEXUS_SECRET_KEY", ""))
-    # 32-byte key, base64. When set, every vault object is AES-256-GCM encrypted at rest.
+    # 32-byte key, base64. Required in production. Every new vault object is written in the NXV2 envelope format
+    # (its own data key, wrapped by this key). Earlier keys, comma-separated, only decrypt (after a key change).
     vault_key_b64: str = field(default_factory=lambda: _env("NEXUS_VAULT_KEY", ""))
+    vault_previous_keys: str = field(default_factory=lambda: _env("NEXUS_VAULT_PREVIOUS_KEYS", ""))
+    # ECDSA P-256 private key (PKCS#8 DER, base64; scripts/generate_signing_key.py) that signs audit checkpoints.
+    # Keep it out of the database and its backups. Unset: no checkpoints are written and verification says so.
+    audit_signing_key_b64: str = field(default_factory=lambda: _env("NEXUS_AUDIT_SIGNING_KEY", ""))
+    audit_previous_keys: str = field(default_factory=lambda: _env("NEXUS_AUDIT_PREVIOUS_KEYS", ""))
+    checkpoint_minutes: int = field(default_factory=lambda: _int("NEXUS_CHECKPOINT_MINUTES", 5))
     access_token_minutes: int = field(default_factory=lambda: _int("NEXUS_ACCESS_TOKEN_MINUTES", 30))
     session_hours: int = field(default_factory=lambda: _int("NEXUS_SESSION_HOURS", 12))
     lockout_threshold: int = field(default_factory=lambda: _int("NEXUS_LOCKOUT_THRESHOLD", 5))
@@ -67,6 +74,19 @@ class Settings:
     # are listed in the identifier index with their citations. No scoring or ranking either way. Set to false to
     # leave names out.
     person_index: bool = field(default_factory=lambda: _bool("NEXUS_PERSON_INDEX", True))
+
+    def production_problems(self) -> list[str]:
+        """Settings a production deployment must have; the API and worker refuse to start without them."""
+        if self.env != "production":
+            return []
+        problems = []
+        if not self.secret_key:
+            problems.append("NEXUS_SECRET_KEY is not set")
+        if not self.vault_key_b64:
+            problems.append("NEXUS_VAULT_KEY is not set: evidence would be stored unencrypted (scripts/generate_vault_key.py)")
+        if not self.audit_signing_key_b64:
+            problems.append("NEXUS_AUDIT_SIGNING_KEY is not set: the audit log would not be signed (scripts/generate_signing_key.py)")
+        return problems
 
     @property
     def db_url(self) -> str:

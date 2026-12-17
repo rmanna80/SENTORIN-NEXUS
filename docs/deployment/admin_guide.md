@@ -25,11 +25,19 @@ reset it from Team Management. Changing a role or deactivating a user revokes th
 | Variable | Purpose | If lost / leaked |
 |---|---|---|
 | `NEXUS_SECRET_KEY` | signs session tokens | rotate: all sessions end |
-| `NEXUS_VAULT_KEY` | AES-256-GCM for every vault object and for backup archives | **lost = evidence unrecoverable.** Keep an offline copy. Rotation tooling is not implemented |
+| `NEXUS_VAULT_KEY` | wraps every vault object's own data key (NXV2 envelope), and encrypts backup archives | **lost = evidence unrecoverable.** Keep an offline copy. Change it with `scripts/vault_reencrypt.py` (below) |
+| `NEXUS_AUDIT_SIGNING_KEY` | signs audit checkpoints | lost: checkpoints from then on are signed by a new key; list the old public key in `NEXUS_AUDIT_PREVIOUS_KEYS`. Leaked: generate a new one, and treat checkpoints signed after the leak as unproven |
 | `POSTGRES_PASSWORD` | database | rotate in PostgreSQL and `.env` |
 
-Encryption at rest is **off** until `NEXUS_VAULT_KEY` is set; *System Administration* shows the current state. Objects written before the
-key was set stay unencrypted (there is no re-encryption tool yet), so set the key before the first upload.
+A production installation refuses to start without `NEXUS_VAULT_KEY` and `NEXUS_AUDIT_SIGNING_KEY`. Every object is then written in
+the NXV2 format: its own random key, wrapped by the vault key; content in authenticated 1 MiB chunks bound to the object's name; file
+names that are an HMAC of the content hash, so the disk does not show which known files the vault holds.
+
+`python scripts/vault_reencrypt.py` (stop the workers and take a backup first; `--dry-run` to count) brings older objects up to date:
+files stored before a key was set or in the earlier NXV1 format are re-encrypted and moved to opaque names, with a `processing` entry
+in each item's chain of custody. To **change the vault key**: set the new key as `NEXUS_VAULT_KEY`, the old one in
+`NEXUS_VAULT_PREVIOUS_KEYS`, run the tool (it re-wraps each file's key without re-encrypting the content), check
+`python scripts/verify_install.py`, then remove the old key.
 
 ## Monitoring
 
@@ -40,7 +48,13 @@ key was set stay unencrypted (there is no re-encryption tool yet), so set the ke
 
 ## Integrity routines
 
-* Weekly: *Audit Logs → Verify hash chain*; record the head hash somewhere outside the system (print it, or write-once storage).
+* Set `NEXUS_AUDIT_SIGNING_KEY` (`python scripts/generate_signing_key.py`; keep it with the other secrets, never in the
+  database or its backups). The worker then signs a checkpoint of the audit log and every chain of custody every
+  `NEXUS_CHECKPOINT_MINUTES` (5), and each backup signs one first and records it in its manifest.
+* Weekly: *Audit Logs → Verify hash chain* (checks the chain and every signed checkpoint), then keep a copy of the newest
+  checkpoint outside the system: `python scripts/audit_checkpoint.py --export` (print it, or write-once storage).
+* Changing the signing key: put the old key's public half (`public_key_b64` in `security/checkpoints.py`, or the PEM from
+  `GET /api/v1/audit/checkpoints/latest` converted to base64 DER) in `NEXUS_AUDIT_PREVIOUS_KEYS` so older checkpoints still verify.
 * After any restore or storage incident: generate an *Evidence Integrity Report* for each active case (re-hashes every original).
 * A custody chain or audit chain reported **BROKEN** means rows were altered outside the application. Treat as an incident.
 

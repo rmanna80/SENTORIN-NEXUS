@@ -1,13 +1,15 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/store";
 import { ErrorNote, Field } from "@/components/ui";
 
 export default function Login() {
   const router = useRouter();
-  const { token, ready, set } = useAuth();
+  const queryClient = useQueryClient(); // a new person signing in never sees the previous person's cached data
+  const { user, ready, set } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mfaToken, setMfaToken] = useState<string | null>(null);
@@ -15,7 +17,7 @@ export default function Login() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (ready && token) router.replace("/"); }, [ready, token, router]);
+  useEffect(() => { if (ready && user) router.replace("/"); }, [ready, user, router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -26,7 +28,7 @@ export default function Login() {
         ? await api("/auth/mfa", { body: { mfa_token: mfaToken, code } })
         : await api("/auth/login", { body: { email, password } });
       if (r.mfa_required) setMfaToken(r.mfa_token);
-      else { set(r.access_token, r.user); router.replace("/"); }
+      else { queryClient.clear(); set(r.user, r.csrf_token); router.replace("/"); }
     } catch (err) { setError(err); } finally { setBusy(false); }
   }
 

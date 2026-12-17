@@ -19,8 +19,9 @@ pip install -e ".[dev]"
 # Local models (the only step that needs the internet; ~120 MB; SHA-256 pinned and verified)
 python scripts/fetch_models.py
 
-cp .env.example .env            # then edit: set NEXUS_SECRET_KEY and, strongly recommended, NEXUS_VAULT_KEY
+cp .env.example .env            # then edit: set NEXUS_SECRET_KEY, NEXUS_VAULT_KEY and NEXUS_AUDIT_SIGNING_KEY (all required in production)
 python scripts/generate_vault_key.py     # prints a key for NEXUS_VAULT_KEY - back it up separately from the data
+python scripts/generate_signing_key.py   # prints a key for NEXUS_AUDIT_SIGNING_KEY - keep it out of the database and its backups
 set -a && . ./.env && set +a
 
 alembic upgrade head                                   # create / upgrade the schema
@@ -48,7 +49,7 @@ demo sign-in once. Measured in the sandbox (2 CPU cores, no GPU): about 4 minute
 ## 2. Docker Compose
 
 ```bash
-cp .env.example .env     # set NEXUS_SECRET_KEY, NEXUS_VAULT_KEY, POSTGRES_PASSWORD, NEXUS_BOOTSTRAP_ADMIN_*
+cp .env.example .env     # set NEXUS_SECRET_KEY, NEXUS_VAULT_KEY, NEXUS_AUDIT_SIGNING_KEY, POSTGRES_PASSWORD, NEXUS_BOOTSTRAP_ADMIN_*
 docker compose build     # needs internet once (base images, packages, model download)
 docker compose up -d
 ```

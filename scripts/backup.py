@@ -164,10 +164,16 @@ def create(out: Path) -> dict:
     key = load_vault_key(s.vault_key_b64)
     from nexus_core.db import session_scope
     from security.audit import verify_audit_chain
+    from security.checkpoints import configured_signer, create_checkpoint, export_latest
 
     with session_scope() as db:
         chain = verify_audit_chain(db)
-    manifest = {"format": 1, "created_at": datetime.now(UTC).isoformat(), "audit_chain": chain, "members": {},
+        signer = configured_signer()
+        if signer is not None and chain["ok"]:
+            create_checkpoint(db, signer)  # the backup then carries a signed statement of its own logs
+        checkpoint = export_latest(db)
+    manifest = {"format": 1, "created_at": datetime.now(UTC).isoformat(), "audit_chain": chain,
+                "audit_checkpoint": checkpoint, "members": {},
                 "vault_objects_encrypted": key is not None, "archive_encrypted": key is not None}
     with tempfile.TemporaryDirectory() as td:
         dump = Path(td) / "database.dump"

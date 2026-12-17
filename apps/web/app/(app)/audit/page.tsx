@@ -5,6 +5,15 @@ import { api } from "@/lib/api";
 import { fmtTime } from "@/lib/format";
 import { Badge, Empty, ErrorNote, Loading, Panel } from "@/components/ui";
 
+/** One sentence on the signed checkpoints: what was checked, or why it could not be. */
+function checkpointLine(c: any): string {
+  if (!c) return "";
+  if (!c.ok) return `SIGNED CHECKPOINTS DO NOT MATCH: ${c.problem}. The log was changed after it was signed.`;
+  if (c.checkpoints === 0) return c.checked ? "No signed checkpoint yet; the worker signs one every few minutes." : "Signed checkpoints are off (no signing key is configured).";
+  if (!c.checked) return `${c.checkpoints} signed checkpoints exist but were not checked: ${c.problem}.`;
+  return `${c.verified} signed checkpoints verified; the newest was signed ${fmtTime(c.latest.signed_at)} (UTC). Changes after that are covered by the chain only.`;
+}
+
 export default function Audit() {
   const [action, setAction] = useState("");
   const [offset, setOffset] = useState(0);
@@ -19,7 +28,8 @@ export default function Audit() {
       </div>
       <ErrorNote error={error || q.error} />
       {verify && <div role="status" className={`rounded border px-3 py-2 ${verify.ok ? "border-emerald-800 bg-emerald-950/40 text-emerald-200" : "border-red-800 bg-red-950/40 text-red-200"}`}>
-        {verify.ok ? `Audit chain intact: ${verify.checked} events verified.` : `AUDIT CHAIN BROKEN at sequence ${verify.broken_at_seq}.`} Head hash <span className="mono">{verify.head}</span>
+        {verify.chain_ok ? `Audit chain intact: ${verify.checked} events verified.` : `AUDIT CHAIN BROKEN at sequence ${verify.broken_at_seq}.`} Head hash <span className="mono">{verify.head}</span>
+        <div>{checkpointLine(verify.checkpoints)}</div>
         <div className="text-[12px] opacity-80">{verify.note}</div></div>}
       <div className="flex gap-2"><input className="input max-w-xs" placeholder="Filter by action prefix, e.g. evidence." value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }} aria-label="Action filter" /></div>
       <Panel title={`Events${q.data ? ` (${q.data.total})` : ""}`} actions={<><button className="btn" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 100))}>Newer</button><button className="btn" disabled={!q.data || offset + 100 >= q.data.total} onClick={() => setOffset(offset + 100)}>Older</button></>}>

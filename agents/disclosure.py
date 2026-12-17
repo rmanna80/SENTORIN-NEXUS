@@ -200,28 +200,35 @@ def build(db: Session, case: Case, user: User, include_originals: bool = True, o
                      "uploaded_by": names.get(e.uploaded_by, ""), "duplicate_of": evnum.get(e.duplicate_of_id or ""), "path": None}
             if e.status == "quarantined":
                 omitted.append(f"{e.evidence_number} (quarantined: listed, bytes not included)")
-            elif include_originals:
+            elif include_originals and not redact:
+                # Streamed into the package one chunk at a time, so a case's size is not limited by memory.
+                h = hashlib.sha256()
+                with z.open(path, "w", force_zip64=True) as w:
+                    for block in vault.open(e.storage_key):
+                        h.update(block)
+                        w.write(block)
+                if h.hexdigest() != e.sha256:
+                    raise ValueError(f"{e.evidence_number}: stored file does not match its recorded SHA-256; package not produced")
+                entry["path"] = path
+                lines.append(f"{e.sha256}  {path}")
+            elif include_originals:  # redacted copy: the file is read whole, as redaction needs it
                 data = vault.get(e.storage_key)
                 if hashlib.sha256(data).hexdigest() != e.sha256:
                     raise ValueError(f"{e.evidence_number}: stored file does not match its recorded SHA-256; package not produced")
-                if redact:
-                    c = _redacted_copy(db, e, data, m, include_unchecked)
-                    seen = sum(m.count(p.text) for p in _stored_text(db, e)) if c["action"] in ("withheld", "included_unchecked") else 0
-                    rlog.append({"evidence_number": e.evidence_number, "action": c["action"], "places_redacted": c["places"], "reason": c["reason"],
-                                 "protected_details_in_text_read_from_it": seen})
-                    entry.update({"original_sha256": e.sha256, "released_sha256": None, "redaction": c["action"]})
-                    if c["data"] is not None:
-                        path = f"evidence/{e.evidence_number}_{_safe(rd.redact_text(e.original_filename, m)[0])}{c['suffix']}"
-                        z.writestr(path, c["data"])
-                        entry["path"], entry["released_sha256"] = path, hashlib.sha256(c["data"]).hexdigest()
-                        lines.append(f"{entry['released_sha256']}  {path}")
-                    else:
-                        omitted.append(f"{e.evidence_number} (withheld from this redacted copy: {c['reason']})")
-                    manifest.append(red(entry))
-                    continue
-                z.writestr(path, data)
-                entry["path"] = path
-                lines.append(f"{e.sha256}  {path}")
+                c = _redacted_copy(db, e, data, m, include_unchecked)
+                seen = sum(m.count(p.text) for p in _stored_text(db, e)) if c["action"] in ("withheld", "included_unchecked") else 0
+                rlog.append({"evidence_number": e.evidence_number, "action": c["action"], "places_redacted": c["places"], "reason": c["reason"],
+                             "protected_details_in_text_read_from_it": seen})
+                entry.update({"original_sha256": e.sha256, "released_sha256": None, "redaction": c["action"]})
+                if c["data"] is not None:
+                    path = f"evidence/{e.evidence_number}_{_safe(rd.redact_text(e.original_filename, m)[0])}{c['suffix']}"
+                    z.writestr(path, c["data"])
+                    entry["path"], entry["released_sha256"] = path, hashlib.sha256(c["data"]).hexdigest()
+                    lines.append(f"{entry['released_sha256']}  {path}")
+                else:
+                    omitted.append(f"{e.evidence_number} (withheld from this redacted copy: {c['reason']})")
+                manifest.append(red(entry))
+                continue
             manifest.append(red(entry))
         chains = {e.evidence_number: verify_custody_chain(db, e.id) for e in evs}
         custody = [{"seq": c.seq, "evidence_number": evnum.get(c.evidence_id, c.evidence_id), "action": c.action, "actor": names.get(c.actor, c.actor), "at": c.at,

@@ -8,6 +8,7 @@ from engines.anomalies import stats
 from engines.metadata.filetype import sniff
 from nexus_core.storage import Vault, VaultError
 from security.encryption import generate_key_b64, load_vault_key
+from security.envelope import KeyRing
 from tests import helpers as H
 
 
@@ -32,15 +33,15 @@ def test_sniff_by_content_not_name(tmp_path):
 
 @pytest.mark.parametrize("encrypted", [False, True])
 def test_vault_write_once_hash_and_encryption(tmp_path, encrypted):
-    v = Vault(tmp_path / "v", key=load_vault_key(generate_key_b64()) if encrypted else b"" and None)
-    if not encrypted:
-        v.key = None
+    v = Vault(tmp_path / "v", KeyRing(load_vault_key(generate_key_b64()))) if encrypted else Vault(tmp_path / "v", configured=False)
     data = b"original evidence " * 100
     tmp, sha, size = v.spool(io.BytesIO(data), 10_000_000)
     assert sha == hashlib.sha256(data).hexdigest() and size == len(data)
     key = v.put_original(tmp, sha)
     on_disk = (v.root / key).read_bytes()
     assert (on_disk != data) == encrypted
+    assert (on_disk[:4] == b"NXV2") == encrypted
+    assert (sha not in key) == encrypted  # encrypted vaults name files by an HMAC, not the content hash
     assert v.get(key) == data and v.verify_original(key, sha) == (True, sha)
     # write-once: a second put of different bytes under the same key does not replace the object
     other = tmp_path / "other"
@@ -58,8 +59,7 @@ def test_vault_write_once_hash_and_encryption(tmp_path, encrypted):
 
 
 def test_vault_limits_and_path_escape(tmp_path):
-    v = Vault(tmp_path / "v", key=None)
-    v.key = None
+    v = Vault(tmp_path / "v", configured=False)
     with pytest.raises(VaultError):
         v.spool(io.BytesIO(b"x" * 2000), 1000)
     assert list((v.root / "incoming").iterdir()) == []

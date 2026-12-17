@@ -7,28 +7,36 @@ export type Citation = {
   passage_id?: string | null; quote?: string; locator?: Record<string, any>; source_kind?: string; extraction_method?: string; stance?: string;
 };
 
-type AuthState = { token: string | null; user: User | null; ready: boolean; set: (t: string, u: User) => void; clear: () => void; hydrate: () => void };
+type AuthState = {
+  user: User | null; csrf: string | null; ready: boolean;
+  set: (u: User, csrf: string) => void; clear: () => void; hydrate: () => Promise<void>;
+};
 
-/* The session token lives in memory and sessionStorage (cleared when the tab closes). It is sent
-   only as an Authorization header, never as a cookie, so cross-site request forgery does not apply. */
+/* The session lives in an HttpOnly cookie that scripts cannot read, so an injected script cannot copy it out of the
+   browser. Requests that change something also carry a CSRF token that is held only in memory here; after a reload
+   it is fetched again from /auth/me. Nothing about the session is written to sessionStorage or localStorage. */
 export const useAuth = create<AuthState>((set) => ({
-  token: null,
   user: null,
+  csrf: null,
   ready: false,
-  set: (token, user) => {
-    sessionStorage.setItem("nexus.session", JSON.stringify({ token, user }));
-    set({ token, user, ready: true });
-  },
-  clear: () => {
-    sessionStorage.removeItem("nexus.session");
-    set({ token: null, user: null, ready: true });
-  },
-  hydrate: () => {
+  set: (user, csrf) => set({ user, csrf, ready: true }),
+  clear: () => set({ user: null, csrf: null, ready: true }),
+  hydrate: async () => {
     try {
-      const s = JSON.parse(sessionStorage.getItem("nexus.session") || "null");
-      set({ token: s?.token || null, user: s?.user || null, ready: true });
+      sessionStorage.removeItem("nexus.session"); // left by versions before 0.9, which kept the token here
+    } catch { /* storage unavailable */ }
+    try {
+      const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000")}/api/v1/auth/me`,
+        { credentials: "include", cache: "no-store", headers: { "X-Nexus-Client": "web" } });
+      if (!res.ok) {
+        await res.text().catch(() => ""); // read the body so the request completes (an unread one stays open)
+        set({ user: null, csrf: null, ready: true });
+        return;
+      }
+      const me = await res.json();
+      set({ user: me, csrf: me.csrf_token ?? null, ready: true });
     } catch {
-      set({ ready: true });
+      set({ user: null, csrf: null, ready: true });
     }
   },
 }));

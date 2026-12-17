@@ -81,7 +81,8 @@ def ingest(db: Session, vault: Vault, *, case: Case, user: User, stream: BinaryI
                     evidence_sha256=sha, context={"as_reported_by_uploader": acquisition})
         custody(db, org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, actor=user.id, action="upload",
                 evidence_sha256=sha, context={"filename": name, "size_bytes": size, "detected_type": ev.detected_type,
-                                              "encrypted_at_rest": vault.encrypted, **validation})
+                                              "encrypted_at_rest": vault.encrypted,
+                                              "vault_format": "nxv2" if vault.encrypted else "plaintext", **validation})
         audit(db, actor=user.id, action="evidence.upload", org_id=ev.org_id, case_id=ev.case_id, target_type="evidence",
               target_id=ev.id, detail={"evidence_number": number, "sha256": sha, "size": size}, ip=ip)
         if original is not None:

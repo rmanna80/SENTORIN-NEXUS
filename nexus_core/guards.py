@@ -10,11 +10,13 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 TABLES = ("audit_events", "chain_of_custody_events")
+CHECKPOINT_TABLES = ("audit_checkpoints",)  # added by migration 0005
+ALL_TABLES = TABLES + CHECKPOINT_TABLES
 
 
-def install_append_only(conn: Connection) -> None:
+def install_append_only(conn: Connection, tables: tuple[str, ...] = TABLES) -> None:
     dialect = conn.dialect.name
-    for t in TABLES:
+    for t in tables:
         if dialect == "sqlite":
             for op in ("UPDATE", "DELETE"):
                 conn.execute(text(f"CREATE TRIGGER IF NOT EXISTS {t}_no_{op.lower()} BEFORE {op} ON {t} "
@@ -27,9 +29,9 @@ def install_append_only(conn: Connection) -> None:
                               "FOR EACH ROW EXECUTE FUNCTION nexus_append_only()"))
 
 
-def remove_append_only(conn: Connection) -> None:
+def remove_append_only(conn: Connection, tables: tuple[str, ...] = TABLES) -> None:
     dialect = conn.dialect.name
-    for t in TABLES:
+    for t in tables:
         if dialect == "sqlite":
             for op in ("update", "delete"):
                 conn.execute(text(f"DROP TRIGGER IF EXISTS {t}_no_{op}"))

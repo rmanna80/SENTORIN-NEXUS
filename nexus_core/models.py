@@ -149,7 +149,8 @@ class User(Base):
     role: Mapped[Role] = relationship(lazy="joined")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
-    totp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    totp_secret: Mapped[str | None] = mapped_column(String(200), nullable=True)  # sealed under the vault key ("enc1:...")
+    totp_last_step: Mapped[int] = mapped_column(Integer, default=0)  # each code is accepted once
     failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     token_version: Mapped[int] = mapped_column(Integer, default=0)  # bump to revoke all sessions
@@ -702,6 +703,23 @@ class AuditEvent(Base):
     at: Mapped[str] = mapped_column(String(40))  # ISO-8601 string: hashed exactly as stored
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
+
+
+class AuditCheckpoint(Base):
+    """A signed statement of the audit log's head and every chain of custody's head at one moment
+    (``security.checkpoints``). Append-only, like the logs it covers."""
+    __tablename__ = "audit_checkpoints"
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[str] = mapped_column(String(36), unique=True, default=uid)
+    audit_seq: Mapped[int] = mapped_column(Integer)
+    audit_head: Mapped[str] = mapped_column(String(64))
+    custody_seq: Mapped[int] = mapped_column(Integer)
+    custody_root: Mapped[str] = mapped_column(String(64))
+    custody_chains: Mapped[int] = mapped_column(Integer)
+    prev_checkpoint_digest: Mapped[str] = mapped_column(String(64))
+    signed_at: Mapped[str] = mapped_column(String(40))  # ISO-8601 string: signed exactly as stored
+    key_id: Mapped[str] = mapped_column(String(16))
+    signature: Mapped[str] = mapped_column(String(200))
 
 
 class CustodyEvent(Base):

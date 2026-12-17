@@ -26,6 +26,9 @@ def get_engine():
             kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
         else:
             kwargs["pool_pre_ping"] = True
+            # Every session in UTC, whatever the server's own TimeZone setting: timestamps are compared and shown as
+            # UTC throughout, and a server left on local time otherwise returns them with a local offset.
+            kwargs["connect_args"] = {"options": "-c timezone=UTC"}
         _engine = create_engine(url, **kwargs)
         if url.startswith("sqlite"):
 
@@ -79,8 +82,8 @@ def session_scope() -> Iterator[Session]:
 
 def create_all() -> None:
     from . import models  # noqa: F401
-    from .guards import install_append_only
+    from .guards import ALL_TABLES, install_append_only
 
     Base.metadata.create_all(get_engine())
     with get_engine().begin() as conn:
-        install_append_only(conn)
+        install_append_only(conn, ALL_TABLES)

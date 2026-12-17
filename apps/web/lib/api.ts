@@ -22,9 +22,10 @@ function url(path: string, params?: Opts["params"]) {
 }
 
 async function raw(path: string, opts: Opts = {}): Promise<Response> {
-  const token = useAuth.getState().token;
-  const headers: Record<string, string> = { ...(opts.headers || {}) };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const { csrf, user } = useAuth.getState();
+  const headers: Record<string, string> = { "X-Nexus-Client": "web", ...(opts.headers || {}) };
+  const method = opts.method || (opts.form || opts.body !== undefined ? "POST" : "GET");
+  if (csrf && method !== "GET" && method !== "HEAD") headers["X-CSRF-Token"] = csrf;
   let body: BodyInit | undefined;
   if (opts.form) body = opts.form;
   else if (opts.body !== undefined) {
@@ -33,11 +34,11 @@ async function raw(path: string, opts: Opts = {}): Promise<Response> {
   }
   let res: Response;
   try {
-    res = await fetch(url(path, opts.params), { method: opts.method || (body ? "POST" : "GET"), headers, body, cache: "no-store" });
+    res = await fetch(url(path, opts.params), { method, headers, body, cache: "no-store", credentials: "include" });
   } catch {
     throw new ApiError(0, "Cannot reach the NEXUS API. Check that the local API service is running.");
   }
-  if (res.status === 401 && token) useAuth.getState().clear();
+  if (res.status === 401 && user) useAuth.getState().clear();
   if (!res.ok) {
     let message = res.statusText;
     let details: unknown;

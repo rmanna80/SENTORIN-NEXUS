@@ -16,8 +16,9 @@ export default function Admin() {
       <h1 className="text-[22px] leading-7 font-semibold text-slate-100">System Administration</h1>
       <div className="grid lg:grid-cols-2 gap-3">
         <Panel title="System">
-          <KV rows={[["Environment", s.environment], ["Database", s.database_dialect], ["Vault encryption at rest", <Badge key="e" value={s.vault_encrypted_at_rest ? "ok" : "requires_review"} label={s.vault_encrypted_at_rest ? "AES-256-GCM enabled" : "NOT enabled (set NEXUS_VAULT_KEY)"} />],
+          <KV rows={[["Environment", s.environment], ["Database", s.database_dialect], ["Vault encryption at rest", <Badge key="e" value={s.vault_encrypted_at_rest ? "ok" : "requires_review"} label={s.vault_encrypted_at_rest ? `enabled · one key per file · vault key ${s.vault_key_id}` : "NOT enabled (set NEXUS_VAULT_KEY)"} />],
             ["Vault size", fmtBytes(s.vault_bytes)], ["Disk free", `${fmtBytes(s.disk_free_bytes)} of ${fmtBytes(s.disk_total_bytes)}`], ["Audit chain", <Badge key="a" value={s.audit_chain.ok ? "intact" : "broken"} label={`${s.audit_chain.ok ? "intact" : "BROKEN"} · ${s.audit_chain.checked} events`} />],
+            ["Signed checkpoints", <Badge key="c" value={s.audit_checkpoints.signing_key ? "ok" : "requires_review"} label={s.audit_checkpoints.signing_key ? `${s.audit_checkpoints.count} signed · key ${s.audit_checkpoints.signing_key}` : "NOT enabled (set NEXUS_AUDIT_SIGNING_KEY)"} />],
             ["Malware scanner", s.malware_scanner], ["Local language model", s.llm.detail], ["External AI APIs", m.external_ai_apis], ["Jobs", Object.entries(s.jobs).map(([k, v]) => `${v} ${k}`).join(" · ") || "none"], ["Users", s.users],
             ["Limits", <span key="l" className="mono text-[12px]">{JSON.stringify(s.limits)}</span>]]} />
         </Panel>

@@ -19,7 +19,7 @@ flowchart LR
     V[(Evidence vault<br/>content-addressed, write-once,<br/>AES-256-GCM at rest)]
     M[/Local models<br/>YOLOX · PP-OCRv3 · Tesseract ·<br/>speech-to-text · optional local LLM/]
   end
-  UI -- HTTPS, bearer token --> API
+  UI -- HTTPS, HttpOnly session cookie + CSRF header --> API
   API <--> DB
   API <--> V
   W1 <--> DB
@@ -79,7 +79,7 @@ flowchart LR
 | ADR-2 | Durable job queue in the database instead of Celery/Redis | Job state *is* audit data and *is* the progress indicator; survives restarts; one less daemon offline | Polling latency (~1 s). Move to a broker at very high job rates |
 | ADR-3 | PostgreSQL in deployment, SQLite for development/tests; portable column types | Tests and demos run with zero setup; the full suite also runs against PostgreSQL in CI | pgvector is **not** used yet (ADR-6) |
 | ADR-4 | Content-addressed, write-once originals; derived artifacts stored separately | Originals can never be overwritten by construction; exact duplicates are detected for free | Deletion requires an explicit, audited procedure (not implemented in the UI) |
-| ADR-5 | Bearer token in `Authorization` header (memory + sessionStorage), no cookies | CSRF does not apply; token never sent automatically by the browser | XSS would expose the token → strict CSP, no third-party scripts, React escaping |
+| ADR-5 | **Amended in 0.9.0 (from Panopticon):** the web app's session is an HttpOnly, SameSite=Strict cookie with a session-bound CSRF token on every change; API clients and scripts keep the bearer header. Was: bearer token in memory + sessionStorage | An injected script can no longer copy the session token out of the browser | CSRF protection is now required for cookie requests (enforced in `apps/api/deps.py`, tested) |
 | ADR-6 | Per-case in-process vector search over float32 blobs | Case isolation is structural (every search loads one case); cases are small enough for exact search | Add pgvector/HNSW when a single case exceeds ~200k passages |
 | ADR-7 | Deterministic engines first; a language model is optional and never required | Reproducible, testable, no fabricated text, runs on CPU; satisfies "do not use an LLM where an algorithm is more reliable" | Paraphrase-level understanding needs a neural model (see known limitations) |
 | ADR-8 | YOLOX-tiny (Apache-2.0) via ONNX Runtime instead of Ultralytics YOLO (AGPL-3.0) | Licence compatible with a proprietary product; no PyTorch dependency; CPU-capable | 80 COCO classes only; evaluate larger/forensic-specific detectors |
