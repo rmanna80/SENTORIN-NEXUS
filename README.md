@@ -55,7 +55,8 @@ infer intent or deception · contact any outside service · invent a confidence 
 
 ## Quick start (local processes)
 
-Requirements: Linux, Python 3.11+, Node.js 20.9+, `tesseract-ocr`, `ffmpeg`.
+Requirements: Linux, Python 3.11+, Node.js 20.9+, `tesseract-ocr`, `ffmpeg`. The demo case generator also needs `espeak-ng` (it synthesises the
+fictional voice recordings) and `fonts-dejavu-core`: `sudo apt install -y tesseract-ocr ffmpeg espeak-ng fonts-dejavu-core`.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
