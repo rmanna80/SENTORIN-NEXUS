@@ -1,0 +1,58 @@
+{
+  "_comment": "Dependency licensing gate (ported from Panopticon D14). Shipped dependencies must use a license in 'allowed' (an SPDX expression passes if every AND term has at least one allowed OR alternative). Anything else needs a reviewed entry: ecosystem:name -> license, reason, and decision. Copyleft (GPL, AGPL, LGPL, SSPL, EUPL, OSL) and non-commercial licenses are never in 'allowed'. Checked by 'python scripts/check_licenses.py' (Python) and 'npm run licenses' in apps/web.",
+  "allowed": [
+    "0BSD",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "CC-BY-4.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MIT-CMU",
+    "OFL-1.1",
+    "PSF-2.0",
+    "Python-2.0",
+    "Unlicense",
+    "Zlib",
+    "BlueOak-1.0.0"
+  ],
+  "reviewed": {
+    "pypi:pymupdf": {
+      "license": "AGPL-3.0 or Artifex commercial licence",
+      "decision": "OPEN - owner to decide",
+      "reason": "PDF parsing, page rendering and redaction. Under the AGPL, distributing NEXUS or offering it to users over a network obliges publishing NEXUS's source under the AGPL. Before any sale, pilot or hosted use: either buy an Artifex commercial licence or replace PyMuPDF with permissive libraries (pypdfium2, pdfplumber, pikepdf)."
+    },
+    "pypi:pymupdf-layout": {
+      "license": "not stated in package metadata (Artifex, installed by PyMuPDF)",
+      "decision": "OPEN - same decision as pymupdf",
+      "reason": "Installed as a dependency of PyMuPDF 2.x; goes with whatever is decided for PyMuPDF."
+    },
+    "pypi:pymupdf4llm": {
+      "license": "not stated in package metadata (Artifex, installed by PyMuPDF)",
+      "decision": "OPEN - same decision as pymupdf",
+      "reason": "Installed as a dependency of PyMuPDF 2.x; goes with whatever is decided for PyMuPDF."
+    },
+    "pypi:psycopg2-binary": {
+      "license": "LGPL-3.0-or-later with exceptions",
+      "decision": "accepted",
+      "reason": "PostgreSQL driver used unmodified as a separately installed library; LGPL obligations then amount to allowing it to be replaced. Confirm with counsel before distribution."
+    },
+    "pypi:certifi": {
+      "license": "MPL-2.0",
+      "decision": "accepted",
+      "reason": "File-level copyleft; used unmodified, so there is nothing to publish."
+    },
+    "npm:@img/sharp-libvips-*": {
+      "license": "LGPL-3.0-or-later",
+      "decision": "accepted",
+      "reason": "Prebuilt libvips used by sharp (Next.js image optimisation), shipped unmodified as a separate shared library that can be replaced. Confirm with counsel before distribution."
+    },
+    "npm:@img/sharp-wasm32": {
+      "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+      "decision": "accepted",
+      "reason": "WebAssembly build of sharp with libvips; same terms as the libvips binaries."
+    }
+  }
+}

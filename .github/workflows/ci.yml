@@ -32,6 +32,8 @@ jobs:
           python -m pip list --format=freeze --exclude sentorin-nexus > "$audit_requirements"
           test -s "$audit_requirements"
           python -m pip_audit --strict --progress-spinner off --no-deps --disable-pip -r "$audit_requirements"
+      - name: Dependency licences (shared policy in license-policy.json)
+        run: python scripts/check_licenses.py
       - name: Migrations apply cleanly (PostgreSQL)
         run: alembic upgrade head
         env: { NEXUS_DATABASE_URL: "postgresql+psycopg2://nexus:nexus@127.0.0.1:5432/nexus_test", NEXUS_DATA_DIR: /tmp/nexus-mig }
@@ -54,6 +56,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+      - run: npm run licenses
 
   docker:
     # Builds the real images and runs the single-host deployment end to end: start, harden checks, smoke test,
