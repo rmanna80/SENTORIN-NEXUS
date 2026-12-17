@@ -16,21 +16,31 @@ from datetime import datetime, timedelta
 
 METHOD = "record-checks-v1"
 ROLE_PATTERNS: list[tuple[str, str]] = [           # first match wins; order matters
+    # Classification columns come first: on real ledgers "DEPARTMENT NAME", "FUND NAME" and "ACCOUNT CODE" are
+    # budget categories, not the party paid and not a bank account. Reading them as such produced 21 false
+    # "shared account" results on the first 20,000 rows of a real city ledger.
+    ("category", r"department|\bdept\b|division|agency|\bfund\b|categor|program|\bclass\b|\btype\b|\bgroup\b|status|\bmonth\b|\byear\b|quarter|period|activity"
+                 r"|account[ _](?:name|code|type|title|desc\w*|class|group)|cost[ _]cent|object[ _]code|\bgl\b|ledger[ _]code"),
     ("approver", r"approv|authori[sz]"),
     ("creator", r"created[_ ]?by|entered[_ ]?by|added[_ ]?by|set[_ ]?up[_ ]?by"),
     ("duration", r"duration|length|secs|seconds"),
     ("datetime", r"date|time|timestamp|\bwhen\b|created[_ ]?on|\bstart\b"),
-    ("amount", r"amount|total|value|\bsum\b|paid|debit|credit|price|gross|net"),
+    ("amount", r"amount|total|value|\bsum\b|paid|debit|credit|price|gross|\bnet\b|expenditure|expense|payment|\bcost\b|\bfee\b|charge|balance|withdrawal|deposit"),
+    ("measure", r"quantity|\bqty\b|\bcount\b|\bunits?\b|weight|volume|\bhours\b|distance|mileage|odometer|reading|\bkg\b|litres|liters|gallons|stock|on[ _]hand"),
     ("account", r"account|iban|acct|sort[_ ]?code"),
     ("phone", r"phone|\btel|mobile|msisdn|\bcell|extension|\bext\b"),
-    ("party_from", r"caller|sender|\bfrom\b|payer|originator|source"),
+    ("party_from", r"caller|sender|\bfrom\b|payer|originator"),
     ("party_to", r"callee|recipient|\bto\b|receiver|destination|called"),
     ("party", r"payee|vendor|supplier|beneficiary|customer|client|company|visitor|\bhost\b|employee|staff|\bname\b|contact"),
     ("identifier", r"invoice|payment[_ ]?id|reference|\bref\b|\bid\b|_id$|_no$|\bno\b|number|serial"),
     ("text", r"text|message|body|memo|description|note|comment|subject"),
 ]
+_PARTY_RANK = (r"payee|vendor|supplier|beneficiary|payable", r"customer|client|contractor|company|recipient", r"employee|staff|visitor|host")
 _NUM = re.compile(r"^-?[\d,]+(?:\.\d+)?$")
-_DT_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d", "%m/%d/%Y %H:%M", "%m/%d/%Y", "%d/%m/%Y %H:%M", "%d/%m/%Y")
+_DT_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d", "%m/%d/%Y %H:%M", "%m/%d/%Y", "%d/%m/%Y %H:%M", "%d/%m/%Y",
+               # seen in real government exports and statements
+               "%m/%d/%Y %I:%M:%S %p", "%m/%d/%Y %I:%M %p", "%m/%d/%Y %H:%M:%S", "%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%SZ", "%m/%d/%y",
+               "%d-%b-%Y", "%d-%b-%y", "%d %b %Y", "%d %B %Y", "%b %d, %Y", "%B %d, %Y", "%d.%m.%Y", "%Y/%m/%d", "%Y%m%d")
 ROUND_THRESHOLDS = (500, 1000, 2000, 2500, 3000, 5000, 10000, 15000, 20000, 25000, 50000, 100000)
 
 
@@ -62,9 +72,12 @@ class Table:
     rows: list[list[str]]
     roles: dict[str, str] = field(default_factory=dict)   # column -> role
     kind: str = "generic"         # payments | calls | messages | register | generic
+    party_index: int | None = None   # which of several name columns is the party a row is about (the payee, on a ledger)
     origin: list[tuple[str, int]] = field(default_factory=list)   # per row: where it is written (page reference, row number)
 
     def col(self, role: str) -> int | None:
+        if role == "party" and self.party_index is not None:
+            return self.party_index
         for i, c in enumerate(self.columns):
             if self.roles.get(c) == role:
                 return i
@@ -79,14 +92,28 @@ def profile(ref: str, name: str, columns: list[str], rows: list[list[str]]) -> T
     sample = rows[:200]
     for i, c in enumerate(columns):
         low = c.strip().lower()
-        role = next((r for r, pat in ROLE_PATTERNS if re.search(pat, low)), None)
         vals = [r[i] for r in sample if i < len(r) and r[i] != ""]
-        if role == "datetime" and vals and sum(parse_dt(v) is not None for v in vals) < 0.6 * len(vals):
-            role = None
-        if role == "amount" and vals and sum(parse_amount(v) is not None for v in vals) < 0.8 * len(vals):
-            role = None
+        role = None
+        for cand, pat in ROLE_PATTERNS:          # the first heading match whose values also fit ("payment_id" is not an amount)
+            if not re.search(pat, low):
+                continue
+            if cand == "datetime" and vals and sum(parse_dt(v) is not None for v in vals) < 0.6 * len(vals):
+                continue
+            if cand in ("amount", "measure", "duration") and vals and sum(parse_amount(v) is not None for v in vals) < 0.8 * len(vals):
+                continue
+            role = cand
+            break
+        # A reference number or an account identifies something only if its values mostly differ from row to row.
+        # "FISCAL MONTH NUMBER" (12 values) and a budget code used by every department are labels, not identifiers.
+        if role == "identifier" and len(vals) >= 20 and len(set(vals)) < 0.2 * len(vals):
+            role = "category"
         if role:
             t.roles[c] = role
+    # Several columns can name someone ("VENDOR NAME", "CONTRACT NAME", "contact"). The party a row is about is the
+    # one whose heading says who is paid or dealt with; a bare "name" comes last.
+    ranked = [(next((k for k, pat in enumerate(_PARTY_RANK) if re.search(pat, c.strip().lower())), len(_PARTY_RANK)), i)
+              for i, c in enumerate(columns) if t.roles.get(c) == "party"]
+    t.party_index = min(ranked)[1] if ranked else None
     has = lambda *r: any(t.col(x) is not None for x in r)  # noqa: E731
     if has("amount") and has("party", "party_to"):
         t.kind = "payments"
@@ -173,15 +200,21 @@ def amounts_below_threshold(t: Table, stated: list[float] | None = None) -> list
             near = [x for x in items if lo <= x[2] < thr]
             if len(near) < 4 or len(near) < 0.6 * len(items) or base > 0.1:
                 continue
+            is_stated = thr in {float(s) for s in (stated or [])}
+            distinct = len({x[2] for x in near})
+            # A rent or a lease is the same figure every month and often sits under some round number. On a real city
+            # ledger every result of this check was such a standing charge. Against a round number alone, the amounts
+            # must therefore vary; against a limit the case documents actually state, a repeated figure is still reported.
+            if not is_stated and (distinct < 4 or distinct < 0.5 * len(near)):
+                continue
             ds = sorted(x[3] for x in near if x[3])
             span = f" within {(ds[-1] - ds[0]).days + 1} days" if len(ds) >= 2 else ""
-            is_stated = thr in {float(s) for s in (stated or [])}
             out.append(Check("amounts_just_below_limit", f"{t.ref}|{party}|{thr:g}",
                              f"{len(near)} of {len(items)} amounts for '{party}' in {t.name} are between {lo:,.0f} and {thr:,.0f}{span}; "
-                             f"across the whole table {base:.1%} of amounts fall in that band."
+                             f"across the whole table {base:.1%} of amounts fall in that band. The {len(near)} amounts take {distinct} different value{'s' if distinct != 1 else ''}."
                              + (f" A limit of {thr:,.0f} is stated in the case documents." if is_stated else ""),
                              "amounts for one party are concentrated just under a round or stated limit", [(t.ref, x[0]) for x in near],
-                             ["a fixed contract price that happens to sit just under the limit", "a standing monthly charge", "a supplier's standard rate"],
+                             ["a fixed contract price that happens to sit just under the limit", "a standing monthly charge whose amount varies slightly (metered or indexed)", "a supplier's standard rate"],
                              "Read the invoices for these rows and establish what each amount was for and who set it.", "high" if is_stated else "medium"))
     return out
 
@@ -197,6 +230,9 @@ def shared_values(tables: list[Table]) -> list[Check]:
                     v, p = (r[i].strip() if i < len(r) else ""), _party(t, r)
                     if v and p:
                         seen[v][p].append((t.ref, n))
+        shared = sum(1 for parties in seen.values() if len(parties) > 1)
+        if len(seen) >= 20 and shared > 0.05 * len(seen):
+            continue     # many values serve several parties: this column is a shared code (a budget account, a switchboard), not a personal one
         for v, parties in sorted(seen.items()):
             if len(parties) < 2:
                 continue

@@ -1,7 +1,9 @@
 # SENTORIN NEXUS - single-host deployment (department server / workstation).
 # All services are bound to localhost by default. Put a TLS-terminating reverse proxy
 # (infrastructure/deployment/Caddyfile) in front before exposing them to a network.
-# The "internal" network has no route to the internet: API and workers cannot make outbound connections.
+# The "internal" network has no route to the internet, so workers and the database cannot make outbound connections
+# (checked by scripts/deploy_test.sh). The API is also on the "edge" network so that its port can be published, and
+# therefore DOES have a route out; restrict that with a host firewall if your policy requires it.
 name: sentorin-nexus
 
 x-backend: &backend

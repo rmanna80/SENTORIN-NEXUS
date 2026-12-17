@@ -7,17 +7,26 @@ security assessment, and makes no compliance claim (including CJIS). Read this b
 
 | Item | State |
 |---|---|
-| Docker images and `docker-compose.yml` | Written, **never built or run** (no Docker daemon was available). Expect to fix issues on first build |
+| Docker images and `docker-compose.yml` | Built and run end to end in CI on every push since 0.7.0 (`scripts/deploy_test.sh`). **Never deployed anywhere that persists**, never run behind TLS, never run for longer than a test |
 | TLS / reverse proxy (`Caddyfile`) | Written, not exercised |
 | GPU execution | Not available; every measurement is CPU-only (2 cores) |
 | Local language model (Ollama) | Client, guard rails and verification tested against an **HTTP stub only**. No real model was ever run. Generated-answer quality is unknown |
 | `faster-whisper` provider | Code path present, never executed (model download blocked) |
-| ClamAV scanning | Integration present; no scanner installed in tests |
-| Multi-worker operation on PostgreSQL | Job claiming is an atomic compare-and-set UPDATE (unit-tested for double-claim); the full pipeline was only run with one worker at a time |
+| ClamAV scanning | The scanner is in the Docker image **without a signature database**, so uploads there are accepted with a warning and not scanned. No scan has ever been run against a real signature set |
+| Multi-worker operation on PostgreSQL | Job claiming is an atomic compare-and-set UPDATE (unit-tested for double-claim). The deployment test runs two workers, but only on two small files; a full case has only been run with one worker at a time |
 | 10,000-file and long-video scale | See `docs/deployment/hardware.md` for exactly what was and was not measured |
 | Browsers other than Chrome | Not tested |
 
 ## Analysis engines
+
+### Seen on real public data (0.7.0, `docs/REAL_DATA.md`)
+
+* **Contradictions in real e-mail were all false** (4 of 4): a table of figures inside a message reads as statements that disagree about a quantity. Treat contradiction findings drawn from messages containing tables or lists of numbers with suspicion.
+* **OCR is slow**: about 12 seconds per scanned receipt on two CPU cores. A shop name was read correctly on 30 of 40 receipts, a date on 38, a total on 40.
+* **Tables with no header row, or whose header is a row of numbers, are not read as tables** (their text is still searchable). Column headings must be in English. Amounts written `10.000,00` are not parsed.
+* **"Amounts just below a limit" no longer reports a repeated identical figure** unless a case document states the limit. Someone keeping payments under a threshold with the same figure each time would not be reported against a round number.
+* **More than three unusual values in a column are reported once**, citing the five furthest. The others are not individually listed.
+* **The fixes were written after seeing these particular files.** Expect the next real ledger or mailbox to expose more.
 
 ### Records, e-mail and the identifier index (added in 0.5.0)
 
@@ -26,7 +35,7 @@ security assessment, and makes no compliance claim (including CJIS). Read this b
 * **Tables inside PDFs** are read when the PDF has a text layer. An unruled table is recognised only if it has a header line of at least three short labels followed by rows containing numbers or dates, and columns separated by clear white space; one such table per page. Cells that wrap onto a second line, columns that touch, two tables side by side, and headers in two rows will be read wrongly or not at all. **Scanned statements (images of tables) are not read as tables.** Tested on generated PDFs only, never on a real bank statement.
 * **Background uploads** survive moving between screens, not closing or reloading the browser tab, signing out, or the session expiring: files not yet sent are then listed as not sent and must be chosen again. There is no resume of a partly sent file and no pause.
 * **Leads & Tasks** has no notifications, reminders or workload view, and a task can only be assigned to a member of the case.
-* **The disclosure package is built in memory**, so it is limited by `NEXUS_DISCLOSURE_MAX_BYTES` (2 GB default) and by the server's RAM; above that only the records-only package is offered. It contains originals and records, not the derived artifacts (previews, transcripts, OCR text). It is not redacted: whoever receives it sees everything in the case. It is not a legal disclosure format for any jurisdiction.
+* **The disclosure package** is built in a file beside the vault and needs that much free disk space; `NEXUS_DISCLOSURE_MAX_BYTES` (50 GB default) caps it. Each original is read into memory whole, one at a time. The largest package ever built in a test is a few megabytes. It contains originals and records, not the derived artifacts (previews, transcripts, OCR text). It is not redacted: whoever receives it sees everything in the case. It is not a legal disclosure format for any jurisdiction.
 * **The briefing's reading order** counts how many findings rest on each item. An item the analysis could not read well (a poor scan, a noisy recording) will be near the bottom or under "nothing cites yet" however important it is.
 * **A person's statement is not compared with records.** "I never called her" next to a call log showing the calls is not reported. Statements are compared only with other statements.
 * **E-mail** is recognised only as plain text beginning with From/To/Date/Subject lines. `.eml` attachments, `.mbox`, `.pst`, HTML mail and threading across files are not handled. Quoted text is recognised by `>` prefixes and "On ... wrote:" lines only.

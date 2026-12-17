@@ -17,6 +17,7 @@ from agents import records_analyst
 from engines.anomalies import stats
 from engines.reasoning import contradictions as cx
 from engines.reasoning import dependencies
+from engines.records import tables as rt
 from nexus_core.models import (
     Anomaly,
     Contradiction,
@@ -159,6 +160,9 @@ def source_groups(db: Session, case_id: str, all_evs=None, passages=None) -> lis
     return sorted(out, key=lambda g: (-len(g["evidence_ids"]), g["evidence_ids"]))
 
 
+MAX_SINGLE_OUTLIERS = 3     # more than this in one column is reported once, as a property of the column
+
+
 def detect_anomalies(db: Session, case_id: str) -> dict:
     all_evs = db.execute(select(Evidence).where(Evidence.case_id == case_id)).scalars().all()
     if not all_evs:
@@ -290,15 +294,36 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
             continue
         for t in tables:
             numeric = stats.numeric_columns(t["columns"], t["rows"])
+            # Reference numbers, years, postcodes and budget codes are numbers too, but "unusually large" means nothing for them.
+            roles = rt.profile("", "", t["columns"], t["rows"]).roles
+            # Only columns understood as a quantity are tested. A numeric column of unknown meaning (a registration number,
+            # a code) produced nearly 200 meaningless "unusual values" on a real ledger.
+            numeric = {c: v for c, v in numeric.items() if roles.get(c) in ("amount", "duration", "measure")}
             for col, vals in numeric.items():
-                for o in stats.robust_outliers(vals):
-                    row = t["rows"][o["row"]]
+                outs = stats.robust_outliers(vals)
+                def cite(o, eid=eid, t=t, col=col):
+                    rp = row_passage.get((f"{eid}#{t['page']}", o["row"] + 1))
+                    return ({"evidence_id": eid, "passage_id": rp.id, "quote": rp.text[:500]} if rp
+                            else {"evidence_id": eid, "page": t["page"], "row": o["row"] + 1, "column": col, "quote": "; ".join(t["rows"][o["row"]])})
+
+                if len(outs) > MAX_SINGLE_OUTLIERS:
+                    # Real ledgers have long tails: on a real city payment file this check produced over 900 separate
+                    # findings. Many unusual values in one column are a property of the column, reported once.
+                    top = sorted(outs, key=lambda o: -abs(o["value"] - o["median"]))[:5]
+                    _add(found, case=case, category="numeric_outlier", key=f"{eid}:{t['page']}:{col}:many", severity="low",
+                         method="modified-z(MAD)>3.5 AND Tukey-IQR(1.5)",
+                         description=f"{evs[eid].evidence_number}: {len(outs)} of {len(vals)} values in column '{col}' lie far from the typical value (median {top[0]['median']:g}). "
+                                     "The furthest are " + ", ".join("{:g} (row {})".format(o["value"], o["row"] + 1) for o in top) + ".",
+                         reason=f"{len(outs)} values outside both tests; with this many, the column has a long tail rather than a few odd entries",
+                         evidence_ids=[eid], locators=[cite(o) for o in top],
+                         benign=["amounts in ledgers normally range very widely", "a few large contracts among many small purchases", "different kinds of record in one column"],
+                         uncertainty=f"based on {len(vals)} values; only the five furthest are cited", verify="Look at the largest entries first; sort the table by this column.")
+                    continue
+                for o in outs:
                     _add(found, case=case, category="numeric_outlier", key=f"{eid}:{t['page']}:{col}:{o['row']}",
                          severity="medium" if o["far_out"] else "low", method="modified-z(MAD)>3.5 AND Tukey-IQR(1.5)",
                          description=f"{evs[eid].evidence_number}: value {o['value']:g} in column '{col}' (row {o['row'] + 1}) is unusual relative to the column (median {o['median']:g}).",
-                         reason=f"modified z-score {o['modified_z']} and outside IQR fence {o['iqr_fence']}", evidence_ids=[eid],
-                         locators=[{"evidence_id": eid, "passage_id": rp.id, "quote": rp.text[:500]} if (rp := row_passage.get((f"{eid}#{t['page']}", o["row"] + 1)))
-                                   else {"evidence_id": eid, "page": t["page"], "row": o["row"] + 1, "column": col, "quote": "; ".join(row)}],
+                         reason=f"modified z-score {o['modified_z']} and outside IQR fence {o['iqr_fence']}", evidence_ids=[eid], locators=[cite(o)],
                          benign=["a legitimate but unusual value", "data-entry or unit error", "a different kind of record mixed into the column"],
                          uncertainty=f"based on {len(vals)} values; small samples make outlier tests unreliable",
                          verify="Check the value against the source record; confirm units and whether the row belongs in this table.")
@@ -364,13 +389,23 @@ def detect_anomalies(db: Session, case_id: str) -> dict:
                  evidence_ids=[e.id, ob.data.get("duplicate_of")], description=f"{e.evidence_number}: {ob.text}",
                  reason="identical SHA-256", benign=["the same file was provided by two sources", "accidental double upload"],
                  uncertainty="", verify="Confirm whether both copies need to be retained and note each copy's source.")
+    # One finding per file is unusable when a whole batch was uploaded without details (73 findings for 73 files on the
+    # real-data test case): past a handful, say it once.
+    no_acq = sorted((e for e in evs.values() if not e.acquisition), key=lambda e: e.evidence_number)
+    if len(no_acq) > MAX_SINGLE_OUTLIERS:
+        _add(found, case=case, category="incomplete_provenance", key="many", severity="low", method="provenance-rules-v1",
+             evidence_ids=[e.id for e in no_acq[:16]],
+             description=f"{len(no_acq)} of {len(evs)} items have no acquisition details (who collected it, when, from where): "
+                         f"{no_acq[0].evidence_number} to {no_acq[-1].evidence_number}" + ("." if len(no_acq) == len(evs) else ", not all consecutive."),
+             reason="acquisition record empty", benign=["details exist in a paper log", "a batch was uploaded without filling in the acquisition fields"], uncertainty="",
+             verify="Record acquisition details from the collecting officer's notes or property log. The Evidence Vault lists which items lack them.")
     for e in evs.values():
         if e.status_detail and "does not match detected content type" in e.status_detail:
             _add(found, case=case, category="file_type_mismatch", key=e.id, severity="low", method="magic-bytes",
                  evidence_ids=[e.id], description=f"{e.evidence_number}: the file extension of '{e.original_filename}' does not match its content ({e.detected_type}).",
                  reason="content-based type differs from extension", benign=["file renamed by a user or an export tool"],
                  uncertainty="", verify="Confirm how the file was exported and named.")
-        if not e.acquisition:
+        if not e.acquisition and len(no_acq) <= MAX_SINGLE_OUTLIERS:
             _add(found, case=case, category="incomplete_provenance", key=e.id, severity="low", method="provenance-rules-v1",
                  evidence_ids=[e.id], description=f"{e.evidence_number}: no acquisition details (who collected it, when, from where) were recorded at upload.",
                  reason="acquisition record empty", benign=["details exist in a paper log"], uncertainty="",

@@ -162,6 +162,9 @@ def tiles(width: int, height: int, size: int, overlap: float) -> list[tuple[int,
     return [(x, y, min(size, width - x), min(size, height - y)) for y in ys for x in xs]
 
 
+FULL_PASS_MAX_SIDE = 2800
+
+
 def ocr_image(im: Image.Image, lang: str = "eng", min_conf: float = 55.0, tile_size: int = 640,
               overlap: float = 0.25, upscale: float = 2.0, max_tiles: int = 48) -> tuple[list[OcrLine], dict]:
     engine = scene_engine()[0]
@@ -173,9 +176,19 @@ def ocr_image(im: Image.Image, lang: str = "eng", min_conf: float = 55.0, tile_s
             return _lines_pp(img, floor, ox, oy, scale, source)
         return _lines(img, lang, psm, floor, ox, oy, scale, source)
 
-    lines = read(im, 3, min_conf, 0, 0, 1.0, "full")
+    # A full-page scan at 300 dpi is about 35 megapixels. Read whole, one such page took 30 s and 5.5 GB of memory
+    # (measured on real receipt scans), enough to stop a worker; reduced to FULL_PASS_MAX_SIDE it took under 5 s and
+    # 1 GB and found the same lines. Small print is still read at original resolution by the region pass below, which
+    # no longer enlarges regions of an image that is already this detailed.
+    large = max(im.size) > FULL_PASS_MAX_SIDE
+    fs = FULL_PASS_MAX_SIDE / max(im.size) if large else 1.0
+    whole = im.resize((max(1, int(im.width * fs)), max(1, int(im.height * fs))), Image.LANCZOS) if large else im
+    if large:
+        upscale = 1.0
+    lines = read(whole, 3, min_conf, 0, 0, fs, "full")
     stats = {"engine": engine, "full_lines": len(lines), "tiles_total": 0, "tiles_examined": 0, "tiles_skipped_low_detail": 0,
-             "tile_lines_added": 0, "min_conf": min_conf, "tile_size": tile_size, "overlap": overlap, "upscale": upscale}
+             "tile_lines_added": 0, "min_conf": min_conf, "tile_size": tile_size, "overlap": overlap, "upscale": upscale,
+             "full_pass_scale": round(fs, 3)}
     if max(im.size) > tile_size:
         gray = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2GRAY)
         edges = cv2.Canny(gray, 80, 200)

@@ -96,3 +96,18 @@ Automated tests cover create → tamper / truncate / wrong key → restore → i
 ## 6. Running the tests
 
 See `docs/deployment/testing.md`.
+
+## Checking an installation (added in 0.7.0)
+
+| When | Command | What it tells you |
+|---|---|---|
+| Before trusting the Docker files on a new machine | `scripts/deploy_test.sh` | Builds the images and runs a throwaway copy of the whole stack (own ports, own volumes, own secrets): health, hardening, smoke test, backup, restore drill, restart. Removes everything it made |
+| After installing or upgrading | `docker compose exec api python scripts/verify_install.py` | Schema is at the newest version, audit and custody chains verify, every original still matches its recorded hash |
+| After installing or upgrading | `docker compose exec api python scripts/smoke_test.py --email you@dept.example --password '...'` | A real user can sign in, upload, get a file processed, search, add a task, read the briefing and download a disclosure package. Leaves one archived case named SMOKE-... |
+| After installing, then on a schedule | `docker compose exec db createdb -U nexus nexus_drill` then `docker compose exec api sh -c 'scripts/restore_drill.sh "$(echo $NEXUS_DATABASE_URL | sed s#/nexus\$#/nexus_drill#)"'` | A backup of this installation can be restored and the restored copy is intact. Drop the `nexus_drill` database afterwards |
+
+Backups made with `docker compose exec api python scripts/backup.py create /backups/<name>.nxb` land on the
+`backups` volume. That volume is on the same machine as the evidence: copy the file somewhere else.
+
+Upgrading a Docker installation: take a backup, `git pull`, `docker compose build`, `docker compose up -d`. The API
+container applies database migrations when it starts.

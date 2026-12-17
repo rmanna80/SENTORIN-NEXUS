@@ -29,10 +29,12 @@ export default function PeoplePage() {
       <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Identifier Index</h1>
       <ErrorNote error={q.error} />
       <p className="text-[12px] text-slate-500 max-w-4xl">{q.data?.note}</p>
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Kind">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Kind">
         {Object.entries(KIND).filter(([k]) => q.data?.counts?.[k]).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={kind === k} className={`btn ${kind === k ? "btn-primary" : ""}`} onClick={() => { setKind(k); setSel(null); }}>
             {label} <span className="opacity-70">{q.data.counts[k]}</span></button>))}
+        </div>
         <input className="input w-56 ml-auto" placeholder="Filter this list" aria-label="Filter this list" value={term} onChange={(e) => setTerm(e.target.value)} />
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-4">

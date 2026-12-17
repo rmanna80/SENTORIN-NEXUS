@@ -12,8 +12,10 @@
   --slate-200: 30 41 59;
   --slate-300: 51 65 85;
   --slate-400: 71 85 105;
-  --slate-500: 100 116 139;
-  --slate-600: 148 163 184;
+  /* 500 and 600 are the muted text shades. Both are set to pass WCAG AA (4.5:1) on every panel background; the
+     automated accessibility scan (e2e/a11y.spec.ts) fails if they stop doing so. */
+  --slate-500: 86 100 122;
+  --slate-600: 94 107 127;
   --slate-700: 203 213 225;
   --slate-800: 226 232 240;
   --slate-900: 241 245 249;
@@ -93,8 +95,8 @@ html.dark {
   --slate-200: 226 232 240;
   --slate-300: 203 213 225;
   --slate-400: 148 163 184;
-  --slate-500: 100 116 139;
-  --slate-600: 71 85 105;
+  --slate-500: 148 160 180;
+  --slate-600: 138 150 170;
   --slate-700: 51 65 85;
   --slate-800: 30 41 59;
   --slate-900: 15 23 42;

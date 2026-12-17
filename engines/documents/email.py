@@ -35,6 +35,9 @@ def parse(text: str) -> Email | None:
     for ln in lines:
         offs.append(pos)
         pos += len(ln) + 1
+    std = _rfc822(text, lines, offs)
+    if std is not None:
+        return std
     start = next((i for i, ln in enumerate(lines[:8]) if _HDR.match(ln.strip())), None)
     if start is None:
         return None
@@ -69,6 +72,64 @@ def parse(text: str) -> Email | None:
     return Email(sender=one(h["from"]), recipients=getaddresses([h.get("to", "")]), cc=getaddresses([h.get("cc", "")]),
                  subject=h.get("subject", ""), date_raw=raw, date_iso=iso, header_start=offs[start],
                  header_end=offs[i] if i < len(lines) else len(text), quoted_spans=spans)
+
+
+_ANY_HDR = re.compile(r"^[A-Za-z][A-Za-z0-9-]{1,40}:(?:\s|$)")
+
+
+def _quoted_spans(lines: list[str], offs: list[int], first: int, text: str) -> list[tuple[int, int]]:
+    """Character spans of quoted earlier messages: '>' lines, and everything below 'On ... wrote:' or an
+    'Original Message' / 'Forwarded by' divider."""
+    spans, j = [], first
+    while j < len(lines):
+        ln = lines[j]
+        if re.match(r"^\s*(?:-{2,} ?(?:Original Message|Forwarded (?:by|message)).*|On .{5,80} wrote:)\s*-*$", ln, re.I):
+            if text[offs[j]:].strip():
+                spans.append((offs[j], len(text)))
+            break
+        if _QUOTE.match(ln):
+            k = j
+            while k < len(lines) and (_QUOTE.match(lines[k]) or not lines[k].strip()):
+                k += 1
+            end = offs[k] if k < len(lines) else len(text)
+            if text[offs[j]:end].strip():
+                spans.append((offs[j], end))
+            j = k
+        else:
+            j += 1
+    return spans
+
+
+def _rfc822(text: str, lines: list[str], offs: list[int]) -> Email | None:
+    """A message saved in internet-mail format: a block of 'Name: value' header lines (which may continue on indented
+    lines, in any order, with many headers this system does not use), then a blank line, then the body. Parsed with
+    Python's standard e-mail library. Found by testing on a real mailbox, where reading only From/To/Date/Subject
+    lines got the subject right in 62% of messages and the end of the headers right in none."""
+    if not lines or not _ANY_HDR.match(lines[0]):
+        return None
+    end = next((i for i, ln in enumerate(lines) if not ln.strip()), len(lines))
+    block = lines[:end]
+    if end < 3 or not all(_ANY_HDR.match(ln) or ln[:1] in (" ", "\t") for ln in block):
+        return None
+    from email import message_from_string, policy
+
+    msg = message_from_string("\n".join(block) + "\n\n", policy=policy.compat32)
+    if not msg.get("From") or not (msg.get("To") or msg.get("Date") or msg.get("Subject")):
+        return None
+    one_line = lambda v: " ".join(str(v or "").split())  # noqa: E731
+    raw = one_line(msg.get("Date"))
+    try:
+        iso = parsedate_to_datetime(raw).isoformat() if raw else None
+    except (TypeError, ValueError, IndexError):
+        iso = None
+    sender = (getaddresses([one_line(msg.get("From"))]) or [("", "")])[0]
+    xfrom = one_line(msg.get("X-From"))            # some archives keep the display name in a separate header
+    if not sender[0] and xfrom and "@" not in xfrom and "<" not in xfrom:
+        sender = (xfrom.strip('"'), sender[1])
+    header_end = offs[end] if end < len(lines) else len(text)
+    return Email(sender=sender, recipients=getaddresses([one_line(v) for v in msg.get_all("To", [])]),
+                 cc=getaddresses([one_line(v) for v in msg.get_all("Cc", [])]), subject=one_line(msg.get("Subject")), date_raw=raw, date_iso=iso,
+                 header_start=0, header_end=header_end, quoted_spans=_quoted_spans(lines, offs, end, text))
 
 
 def part_of(e: Email, start: int | None, end: int | None) -> str:

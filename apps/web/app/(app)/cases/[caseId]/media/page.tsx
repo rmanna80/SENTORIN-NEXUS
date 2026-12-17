@@ -25,7 +25,7 @@ function Inner() {
             <tbody>{list.data.items.map((e: any) => (
               <tr key={e.id} className="hover:bg-ink-800"><td className="td mono"><Link className="text-sky-300 hover:underline" href={`/cases/${caseId}/evidence/${e.id}`}>{e.evidence_number}</Link></td>
                 <td className="td text-slate-200">{e.original_filename}</td><td className="td tabular-nums">{fmtBytes(e.size_bytes)}</td>
-                <td className="td text-slate-400">{by[e.id]?.text || "-"}{e.status_detail && <div className="text-amber-300/80">{e.status_detail}</div>}</td><td className="td"><Badge value={e.status} /></td></tr>))}</tbody></table>)}
+                <td className="td text-slate-400">{by[e.id]?.text || "-"}{e.status_detail && <div className="text-amber-300">{e.status_detail}</div>}</td><td className="td"><Badge value={e.status} /></td></tr>))}</tbody></table>)}
       </Panel>
     </div>
   );

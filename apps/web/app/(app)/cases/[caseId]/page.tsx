@@ -47,7 +47,7 @@ function Analysis({ caseId }: { caseId: string }) {
               <span>{p.steps_completed} of {p.steps_total} analysis steps completed{p.evidence_jobs_outstanding ? ` · waiting for ${p.evidence_jobs_outstanding} evidence processing job(s)` : ""}</span>
               <span>progress is counted from finished jobs</span>
             </div>
-            <div className="h-1.5 bg-ink-700 rounded overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={p.steps_total} aria-valuenow={p.steps_completed}>
+            <div className="h-1.5 bg-ink-700 rounded overflow-hidden" role="progressbar" aria-label="Analysis progress" aria-valuemin={0} aria-valuemax={p.steps_total} aria-valuenow={p.steps_completed}>
               <div className={`h-full ${p.status === "failed" ? "bg-red-600" : p.status === "succeeded" ? "bg-emerald-600" : "bg-accent"}`} style={{ width: `${(p.steps_completed / Math.max(1, p.steps_total)) * 100}%` }} />
             </div>
             <ol className="mt-2 grid md:grid-cols-2 gap-x-4">

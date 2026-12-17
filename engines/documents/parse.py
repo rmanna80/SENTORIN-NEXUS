@@ -181,6 +181,13 @@ def _pdf_tables(page, carry: dict | None = None) -> tuple[list[dict], list[tuple
             rows = [r for r in _clean(t.extract()) if any(r)]
             if len(rows) < 2:
                 continue
+            # A title that spans the table ("... DISCLOSURE REPORT", "Calendar Year - 2012") is not the header: the header
+            # is the first of the opening rows in which at least half the columns are filled. Seen on a real disclosure report.
+            width = max(len(r) for r in rows)
+            h = next((k for k, r in enumerate(rows[:5]) if sum(1 for c in r if c) >= max(2, width / 2)), 0)
+            if len(rows) - h < 2:
+                h = 0
+            rows = rows[h:]
             out.append({"columns": [h or f"column {j + 1}" for j, h in enumerate(rows[0])], "rows": rows[1:1 + MAX_ROWS], "source": "pdf-ruled"})
             boxes.append(tuple(t.bbox))
         if not out:

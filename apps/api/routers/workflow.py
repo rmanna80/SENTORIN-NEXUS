@@ -1,13 +1,19 @@
 """Working the case: leads and tasks, the briefing for someone joining, and the disclosure package."""
 from __future__ import annotations
 
+import os
 import re
+import shutil
+import tempfile
 from datetime import UTC, datetime
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from starlette.background import BackgroundTask
 
 from apps.api.deps import client_ip, current_user, ser
 from nexus_core.config import get_settings
@@ -155,21 +161,34 @@ def disclosure_package(case_id: str, request: Request, originals: bool = True, u
     case = case_for(db, user, case_id, "evidence.export")
     est = disclosure.estimate(db, case)
     if originals and est["bytes"] > get_settings().disclosure_max_bytes:
-        raise HTTPException(413, f"originals total {est['bytes']} bytes, over the {get_settings().disclosure_max_bytes}-byte limit for one package; "
-                                 "request originals=false for the manifest and records, and copy originals from the vault backup")
+        raise HTTPException(413, f"originals total {est['bytes']} bytes, over the {get_settings().disclosure_max_bytes}-byte limit set for one package "
+                                 "(NEXUS_DISCLOSURE_MAX_BYTES); raise the limit, or request originals=false for the manifest and records")
+    # Built in a file beside the vault (not in memory, and not in /tmp, which is memory-backed under docker-compose).
+    tmp_dir = Path(get_settings().data_dir) / "tmp"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    if originals and shutil.disk_usage(tmp_dir).free < est["bytes"] * 1.1 + 64 * 1024 * 1024:
+        raise HTTPException(507, "not enough free disk space beside the vault to build this package; free some space or request originals=false")
+    fd, name_tmp = tempfile.mkstemp(prefix="disclosure-", suffix=".zip", dir=tmp_dir)
+    os.close(fd)
+    path = Path(name_tmp)
     try:
-        data, summary = disclosure.build(db, case, user, include_originals=originals)
+        _, summary = disclosure.build(db, case, user, include_originals=originals, out=path)
     except ValueError as e:
+        path.unlink(missing_ok=True)
         audit(db, actor=user.id, action="disclosure.failed", org_id=case.org_id, case_id=case.id, detail={"reason": str(e)}, ip=client_ip(request))
         db.commit()
         raise HTTPException(409, str(e)) from e
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    size = path.stat().st_size
     if originals:
         for ev in db.execute(select(Evidence).where(Evidence.case_id == case.id, Evidence.status != "quarantined").order_by(Evidence.evidence_number)).scalars():
             custody(db, org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, actor=user.id, action="export", evidence_sha256=ev.sha256,
                     context={"package_manifest_sha256": summary["manifest_sha256"], "ip": client_ip(request)})
     audit(db, actor=user.id, action="disclosure.export", org_id=case.org_id, case_id=case.id, target_type="case", target_id=case.id,
-          detail={**summary, "bytes": len(data)}, ip=client_ip(request))
+          detail={**summary, "bytes": size}, ip=client_ip(request))
     db.commit()
     name = f"disclosure_{re.sub(r'[^A-Za-z0-9._-]+', '_', case.case_number)}_{summary['produced_at'][:10]}.zip"
-    return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"',
-                                                                  "X-Manifest-SHA256": summary["manifest_sha256"]})
+    return FileResponse(path, media_type="application/zip", filename=name, headers={"X-Manifest-SHA256": summary["manifest_sha256"]},
+                        background=BackgroundTask(path.unlink, missing_ok=True))

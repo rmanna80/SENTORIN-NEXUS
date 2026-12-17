@@ -63,7 +63,7 @@ export default function TimelinePage() {
                     <tr key={e.id} className={`hover:bg-ink-800 cursor-pointer ${conflictIds.has(e.id) ? "bg-amber-950/20" : ""}`} onClick={() => open({ evidence_id: e.evidence_id, evidence_number: e.evidence_number, filename: e.filename, passage_id: e.locator?.passage_id, locator: e.locator, quote: e.locator?.passage_id ? e.title : undefined })}>
                       <td className="td mono whitespace-nowrap">{!e.start_utc ? "unplaced" : e.end_utc ? <span title="The source gives no exact time: the event lies somewhere in this interval">{fmtTime(e.start_utc)}<span className="text-slate-500"> → {fmtTime(e.end_utc)}</span></span> : fmtTime(e.start_utc)}</td><td className="td">{e.precision}</td><td className="td"><ClassBadge value={e.classification} /><div className="text-[12px] text-slate-500">{e.kind.replace(/_/g, " ")}</div></td>
                       <td className="td mono text-sky-300 whitespace-nowrap">{e.evidence_number}</td><td className="td mono">{e.original_value}</td>
-                      <td className="td"><div className="text-slate-200">{e.title}</div>{e.uncertainty && <div className="text-[12px] text-amber-300/80">{e.uncertainty}</div>}</td>
+                      <td className="td"><div className="text-slate-200">{e.title}</div>{e.uncertainty && <div className="text-[12px] text-amber-300">{e.uncertainty}</div>}</td>
                     </tr>
                     {gapAfter[e.id] && <tr key={e.id + "gap"}><td colSpan={6} className="td bg-amber-950/20 text-amber-200/90 text-center">Unaccounted interval: {gapAfter[e.id].minutes} minutes with no documented event. Nothing is inferred to fill it.</td></tr>}
                   </>))}</tbody></table>)}

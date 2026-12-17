@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0 - 2026-12-17
+
+Production-readiness work. Summary of where that leaves the project: `docs/PRODUCTION_READINESS.md`.
+
+* **Deployment is now tested.** `scripts/deploy_test.sh` builds the images and runs the compose stack end to end
+  (health, hardening checks, smoke test, backup, restore drill, restart); CI runs it on every push. Its first run
+  found that the API image had never been buildable and that backups could not run in the container; both fixed
+  (wheel build stage; PostgreSQL 16 client). Added `.dockerignore`, a `/backups` volume, configurable ports and env file.
+* **New operational scripts:** `scripts/verify_install.py` (schema version, audit and custody chains, every original
+  re-hashed), `scripts/smoke_test.py` (17 steps over HTTP), `scripts/restore_drill.sh` (backup, verify, refuse a
+  damaged copy, restore to a scratch database, compare).
+* **Migration verified on a populated PostgreSQL database** (loaded at 0002 by the previous release, upgraded to 0003).
+* **First tests on real public data** (`docs/REAL_DATA.md`, `scripts/fetch_public_data.py`, `evaluations/run_public.py`):
+  a 159,243-row city ledger, 2,364 real e-mails, 11 PDFs with answer keys, 40 scanned receipts. Changes that followed:
+  classification columns are not parties or accounts; the payee is chosen among name columns; standing charges are
+  not "amounts below a limit"; internet-format mail parsed with the standard library; very large scans reduced
+  before OCR (5.5 GB and 55 s down to under 2 GB); many similar anomalies reported once (946 findings on the real
+  test case became 17); more date formats and amount headings; title rows skipped above ruled PDF tables.
+* **Disclosure package is built on disk**, not in memory. Default size limit raised from 2 GB to 50 GB.
+* **Accessibility:** automated axe-core scan of 12 screens in both themes added to the browser tests. Fixed muted-text
+  contrast in both themes, three control names, a progress bar without a name and a wrongly nested tab list.
+* Known and not fixed: all four contradictions reported on the real e-mail test case were false.
+
+
 ## 0.6.1 - 2026-12-12
 
 * **Uploads continue in the background.** Files are handed to an upload manager (`apps/web/lib/uploads.ts`) that lives

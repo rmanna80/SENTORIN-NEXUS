@@ -16,6 +16,7 @@ import json
 import re
 import zipfile
 from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -60,8 +61,10 @@ def estimate(db: Session, case: Case) -> dict:
     return {"files": len(evs), "bytes": sum(e.size_bytes for e in evs), "quarantined": sum(1 for e in evs if e.status == "quarantined")}
 
 
-def build(db: Session, case: Case, user: User, include_originals: bool = True) -> tuple[bytes, dict]:
-    """Returns (zip bytes, summary). Raises ValueError if a stored file no longer matches its recorded hash."""
+def build(db: Session, case: Case, user: User, include_originals: bool = True, out: Path | None = None) -> tuple[bytes | None, dict]:
+    """Writes the package to `out` (a file on disk, so its size is limited by disk space and not by memory) and returns
+    (None, summary); without `out` it is built in memory and returned as bytes. One original is held in memory at a
+    time either way. Raises ValueError if a stored file no longer matches its recorded hash."""
     vault = Vault()
     evs = db.execute(select(Evidence).where(Evidence.case_id == case.id).order_by(Evidence.evidence_number)).scalars().all()
     evnum = {e.id: e.evidence_number for e in evs}
@@ -69,7 +72,7 @@ def build(db: Session, case: Case, user: User, include_originals: bool = True) -
     at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     buf = io.BytesIO()
     manifest, lines, omitted = [], [], []
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(out if out is not None else buf, "w", zipfile.ZIP_DEFLATED) as z:
         for e in evs:
             path = f"evidence/{e.evidence_number}_{_safe(e.original_filename)}"
             entry = {"evidence_number": e.evidence_number, "original_filename": e.original_filename, "sha256": e.sha256, "size_bytes": e.size_bytes,
@@ -131,4 +134,4 @@ def build(db: Session, case: Case, user: User, include_originals: bool = True) -
     summary = {"format": FORMAT, "files": sum(1 for m in manifest if m["path"]), "evidence_items": len(evs), "omitted": omitted, "findings": len(findings),
                "unreviewed_findings": unreviewed, "custody_events": len(custody), "custody_chains_valid": all(c["ok"] for c in chains.values()),
                "manifest_sha256": hashlib.sha256(manifest_text.encode()).hexdigest(), "produced_at": at, "originals_included": include_originals}
-    return buf.getvalue(), summary
+    return (None if out is not None else buf.getvalue()), summary

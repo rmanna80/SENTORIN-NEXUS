@@ -124,7 +124,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </nav>
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="h-14 shrink-0 border-b border-line bg-ink-900 flex items-center gap-4 px-5">
-          <button className="input max-w-md text-left !text-slate-500 flex justify-between items-center" onClick={() => setSearch(true)} aria-label="Open search">
+          <button className="input max-w-md text-left !text-slate-500 flex justify-between items-center" onClick={() => setSearch(true)} aria-keyshortcuts="Control+K">
             <span>Search evidence, findings, cases…</span>
             <kbd className="mono text-[12px] border border-line rounded px-1.5">Ctrl K</kbd>
           </button>

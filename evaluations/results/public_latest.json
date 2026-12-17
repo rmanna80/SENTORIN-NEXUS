@@ -1,0 +1,200 @@
+{
+ "run_at": "20261217T044231Z",
+ "data": "real public data fetched by scripts/fetch_public_data.py; not case evidence",
+ "pdf_tables": {
+  "files": [
+   {
+    "file": "AnimalSounds.pdf",
+    "pages": 1,
+    "tables_found": 1,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 9,
+    "matched": 9,
+    "share": 1.0,
+    "expected_cells_present_in_page_text": 1.0
+   },
+   {
+    "file": "MultiColumn.pdf",
+    "pages": 1,
+    "tables_found": 0,
+    "kind": [],
+    "expected_cells": 132,
+    "matched": 0,
+    "share": 0.0,
+    "expected_cells_present_in_page_text": 1.0
+   },
+   {
+    "file": "Publication_of_award_of_Bids_for_Transport_Sector__August_2016.pdf",
+    "pages": 5,
+    "tables_found": 5,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 154,
+    "matched": 152,
+    "share": 0.987,
+    "expected_cells_present_in_page_text": 0.987
+   },
+   {
+    "file": "argentina_diputados_voting_record.pdf",
+    "pages": 1,
+    "tables_found": 1,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 124,
+    "matched": 124,
+    "share": 1.0,
+    "expected_cells_present_in_page_text": 1.0
+   },
+   {
+    "file": "frx_2012_disclosure.pdf",
+    "pages": 1,
+    "tables_found": 1,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 266,
+    "matched": 264,
+    "share": 0.992,
+    "expected_cells_present_in_page_text": 0.992
+   },
+   {
+    "file": "indictb1h_14.pdf",
+    "pages": 1,
+    "tables_found": 1,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 215,
+    "matched": 6,
+    "share": 0.028,
+    "expected_cells_present_in_page_text": 0.837
+   },
+   {
+    "file": "schools.pdf",
+    "pages": 5,
+    "tables_found": 5,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 420,
+    "matched": 415,
+    "share": 0.988,
+    "expected_cells_present_in_page_text": 1.0
+   },
+   {
+    "file": "spanning_cells.pdf",
+    "pages": 1,
+    "tables_found": 2,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 130,
+    "matched": 128,
+    "share": 0.985,
+    "expected_cells_present_in_page_text": 0.985
+   },
+   {
+    "file": "spreadsheet_no_bounding_frame.pdf",
+    "pages": 1,
+    "tables_found": 1,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 160,
+    "matched": 148,
+    "share": 0.925,
+    "expected_cells_present_in_page_text": 0.925
+   },
+   {
+    "file": "twotables.pdf",
+    "pages": 1,
+    "tables_found": 2,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 87,
+    "matched": 81,
+    "share": 0.931,
+    "expected_cells_present_in_page_text": 0.943
+   },
+   {
+    "file": "us-020.pdf",
+    "pages": 6,
+    "tables_found": 4,
+    "kind": [
+     "pdf-ruled"
+    ],
+    "expected_cells": 336,
+    "matched": 334,
+    "share": 0.994,
+    "expected_cells_present_in_page_text": 1.0
+   }
+  ],
+  "expected_cells": 2033,
+  "matched": 1661,
+  "share": 0.817,
+  "ruled_tables_only": {
+   "files": 9,
+   "share": 0.982
+  },
+  "not_read_as_tables": [
+   "MultiColumn.pdf",
+   "indictb1h_14.pdf"
+  ]
+ },
+ "email": {
+  "messages": 2364,
+  "sender_agrees": 2364,
+  "subject_agrees": 2364,
+  "recipients_agree": 2364,
+  "header_boundary_correct": 2364,
+  "with_quoted_or_forwarded_text": 472,
+  "seconds": 1.5,
+  "before_0_7_0": {
+   "subject_agrees": 1470,
+   "recipients_agree": 1312,
+   "header_boundary_correct": 0,
+   "of": 2364
+  }
+ },
+ "ledger": {
+  "file": "eCheckbook Data.csv",
+  "rows": 159243,
+  "kind": "payments",
+  "party_column": "VENDOR NAME",
+  "columns_read": {
+   "ID NUMBER": "identifier",
+   "VENDOR NAME": "party",
+   "TRANSACTION DATE": "datetime",
+   "DOLLAR AMOUNT": "amount",
+   "TRANSACTION ID": "identifier",
+   "CONTRACT NAME": "party"
+  },
+  "columns_read_as_categories": 15,
+  "patterns_reported": [
+   {
+    "category": "amounts_just_below_limit",
+    "statement": "5 of 8 amounts for 'J P MORGAN SECURITIES LLC' in eCheckbook Data.csv are between 14,250 and 15,000 within 303 days; across the whole table 0.4% of amounts fall in that band. The 5 amounts take 5 different values."
+   }
+  ],
+  "seconds": 8.0,
+  "before_0_7_0_first_20000_rows": {
+   "shared_account": 21,
+   "note": "budget codes were read as bank accounts and the department as the payee; with only the payee corrected, 11 standing monthly charges were reported as amounts just below a limit"
+  }
+ },
+ "receipts": {
+  "receipts": 40,
+  "total_read": 40,
+  "date_read": 38,
+  "company_read": 30,
+  "seconds_per_receipt": 11.6,
+  "largest_image_megapixels": 34.8,
+  "peak_memory_mb": 1656,
+  "before_0_7_0": "a 35-megapixel scan took 55 s and 5.5 GB of memory; the run of 40 was stopped by the operating system for lack of memory"
+ }
+}

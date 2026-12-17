@@ -9,7 +9,7 @@ statements, missing items and timeline problems faster. It assists an investigat
 It does not replace it, and it does not decide anything about people.
 
 > **Status: engineering prototype (0.1.0).** Not a validated production law-enforcement system. No independent
-> security assessment. No compliance claim of any kind (including CJIS). The Docker deployment has never been built.
+> security assessment. No compliance claim of any kind (including CJIS). The Docker deployment is built and tested in CI but has never been deployed for real use. See [`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md).
 > Read [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) before relying on anything here.
 > Use only fictional or properly authorised data.
 
@@ -74,13 +74,13 @@ Full instructions, Docker Compose, air-gapped installation, backup and restore: 
 
 ## Verified state
 
-Run in the development environment (2 CPU cores, no GPU) on 2026-12-12:
+Run in the development environment (2 CPU cores, no GPU) on 2026-12-17:
 
 | Check | Result |
 |---|---|
-| `pytest` (SQLite) | 132 passed |
-| `pytest` (PostgreSQL 16) | 128 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
-| Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 4 passed |
+| `pytest` (SQLite) | 139 passed |
+| `pytest` (PostgreSQL 16) | 135 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
+| Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 5 passed, including an automated accessibility scan |
 | Web: `eslint`, `tsc`, `vitest` (8), `next build` | clean |
 | `ruff`, `mypy` (`nexus_core`, `security` only), `bandit` (medium and above) | clean |
 | `npm audit`; `pip-audit` on declared dependencies | 0 known vulnerabilities on 2026-12-08 (one package could not be audited - see status); not re-run for 0.5.0 or 0.6.0, which changed no dependencies |
@@ -89,6 +89,9 @@ Run in the development environment (2 CPU cores, no GPU) on 2026-12-12:
 Evaluation on the fictional case (small samples; baselines, not field accuracy - [`docs/architecture/models.md`](docs/architecture/models.md)):
 contradictions precision 1.0 / recall 0.83, cross-image links 1.0 / 1.0, missing evidence 4 of 4 with no false positives,
 44 of 44 text labels read, all 52 finding citations valid, source dependency 11 of 11 document pairs, 4 of 4 correct abstentions, speech word error rate 0.185 on synthetic speech.
+
+Real public data (a 159,243-row city ledger, 2,364 real e-mails, 11 PDFs with answer keys, 40 scanned receipts): results, what broke and what
+is still wrong are in [`docs/REAL_DATA.md`](docs/REAL_DATA.md); `python -m evaluations.run_public` repeats them.
 
 Second fictional case, records-heavy (98 files, about 2,000 passages; `python -m evaluations.run_records`): 11 of 13 planted items reported, 6 findings that were not planted (listed in
 [`docs/PRODUCT_REVIEW_2026-12.md`](docs/PRODUCT_REVIEW_2026-12.md)), no false same-scene photo links. The checks were written after this case exposed their absence, so this is a regression baseline only.

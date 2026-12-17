@@ -63,3 +63,23 @@ def test_other_cases_cannot_read_the_index_or_records(client, alice, bob):
     c = new_case(client, alice, "REC-2", "Private records case")
     for path in ("entities", "records"):
         assert client.get(f"{API}/{path}", params={"case_id": c["id"]}, headers=bob).status_code == 404
+
+
+def test_many_similar_anomalies_are_reported_once(client, alice):
+    """A long-tailed amount column and a batch uploaded without acquisition details each produce one finding, not
+    one per row or per file (946 findings on the real-data test case before this rule)."""
+    rows = [[f"2026-01-{1 + i % 27:02d}", f"Vendor {i % 30}", f"{50 + (i * 7) % 400}.00", str(900000 + i * 37)] for i in range(300)]
+    for k, big in enumerate([25000, 31000, 48000, 52000, 77000, 91000, 120000]):
+        rows[k * 40][2] = f"{big}.00"
+    c = new_case(client, alice, "REC-9", "Long tail")
+    files = [("spend.csv", sr.to_csv(["date", "vendor", "amount", "registration number"], rows))] + [(f"note_{i}.txt", f"Routine note number {i} about nothing in particular.".encode()) for i in range(6)]
+    upload(client, alice, c["id"], files)
+    drain()
+    run_analysis(client, alice, c["id"])
+    fs = client.get(f"{API}/findings", params={"case_id": c["id"], "limit": 200}, headers=alice).json()["items"]
+    outliers = [f for f in fs if "lie far from the typical value" in f["description"] or "is unusual relative to the column" in f["description"]]
+    assert len(outliers) == 1 and "7 of 300 values in column 'amount'" in outliers[0]["description"] and "120000 (row 241)" in outliers[0]["description"]
+    assert len(outliers[0]["citations"]) == 5 and all(ci["quote"].startswith("row ") for ci in outliers[0]["citations"])
+    assert not [f for f in fs if "registration number" in f["description"]]          # a number that is not a quantity is not tested
+    acq = [f for f in fs if "acquisition details" in f["description"]]
+    assert len(acq) == 1 and acq[0]["description"].startswith("7 of 7 items have no acquisition details")

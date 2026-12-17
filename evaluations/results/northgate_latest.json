@@ -1,6 +1,6 @@
 {
  "case": "Northgate Supply - payment irregularities (fictional)",
- "run_at": "20261212T045800Z",
+ "run_at": "20261217T043555Z",
  "analysis_status": "succeeded",
  "evidence_items": 98,
  "passages": 2074,
@@ -9,7 +9,7 @@
    "found": true,
    "finding": "F-7",
    "category": "record_pattern",
-   "statement": "9 of 9 amounts for 'Voss Industrial Services' in EV-0078 ledger_payments_2026Q1.csv are between 4,750 and 5,000 within 18 days; across the whole table 1.6% of amounts fall in that band. A limit of 5,000 is stated in the case documents. Reason flagged: amounts ",
+   "statement": "9 of 9 amounts for 'Voss Industrial Services' in EV-0078 ledger_payments_2026Q1.csv are between 4,750 and 5,000 within 18 days; across the whole table 1.6% of amounts fall in that band. The 9 amounts take 9 different values. A limit of 5,000 is stated in the c",
    "citations": 9
   },
   "same_invoice_paid_twice": {
@@ -112,7 +112,7 @@
   {
    "finding": "F-15",
    "category": "source_dependency",
-   "statement": "7 items are linked by shared wording or stated reliance (EV-0051, EV-0071, EV-0066, EV-0040, EV-0035, EV-0039, EV-0058): 21 identical sentence(s). Linked items are not independent of each other: agreement between them is"
+   "statement": "7 items are linked by shared wording or stated reliance (EV-0051, EV-0066, EV-0071, EV-0035, EV-0039, EV-0040, EV-0058): 21 identical sentence(s). Linked items are not independent of each other: agreement between them is"
   },
   {
    "finding": "F-16",
@@ -157,8 +157,8 @@
   "time_conflicts": 0
  },
  "performance": {
-  "load_process_analyse_seconds": 80.6,
-  "peak_rss_mb": 721.7
+  "load_process_analyse_seconds": 78.7,
+  "peak_rss_mb": 726.4
  },
  "before_this_version": {
   "note": "the same files (without the staff directory, added afterwards) run through version 0.4.0",

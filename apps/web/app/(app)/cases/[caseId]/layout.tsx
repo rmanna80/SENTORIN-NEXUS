@@ -40,7 +40,7 @@ export default function CaseLayout({ children }: { children: React.ReactNode }) 
           <aside style={{ width }} className="shrink-0 bg-ink-850 flex flex-col min-h-0" aria-label="Case context panel">
             <div className="flex items-center justify-between">
               <Tabs<Tab> value={tab} onChange={setTab} items={[["source", "Source preview"], ["assistant", "AI assistant"], ["findings", "Findings"]]} />
-              <button className="btn m-1" onClick={() => setOpen(false)} aria-label="Collapse context panel">Hide</button>
+              <button className="btn m-1" onClick={() => setOpen(false)} aria-label="Hide the side panel">Hide</button>
             </div>
             <div className="flex-1 min-h-0 overflow-auto">
               {tab === "source" && <SourcePreview caseId={caseId} />}
@@ -50,7 +50,7 @@ export default function CaseLayout({ children }: { children: React.ReactNode }) 
           </aside>
         </>
       ) : (
-        <button className="shrink-0 w-9 border-l border-line bg-ink-900 text-slate-500 hover:text-slate-200 hover:bg-ink-800" onClick={() => setOpen(true)} aria-label="Expand context panel"
+        <button className="shrink-0 w-9 border-l border-line bg-ink-900 text-slate-500 hover:text-slate-200 hover:bg-ink-800" onClick={() => setOpen(true)} aria-label="Sources &amp; assistant: open the side panel"
           title="Open the side panel: source preview, assistant and findings">
           <span className="[writing-mode:vertical-rl] text-[13px] font-medium">Sources &amp; assistant</span>
         </button>

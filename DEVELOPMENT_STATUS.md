@@ -2,7 +2,7 @@
 
 _Updated at each milestone. Test results are from actual runs; nothing here is estimated._
 
-## Current state (2026-12-12, version 0.6.0)
+## Current state (2026-12-17, version 0.7.0)
 
 All seven phases (0-6) are implemented, plus the two later milestones below. All 15 capabilities of the vision document now exist in some form; `docs/BENCHMARK.md` states how far each goes. The system is an **engineering prototype**: it runs end to end on the
 fictional demonstration case, it is not validated for operational use.
@@ -13,7 +13,7 @@ fictional demonstration case, it is not validated for operational use.
 | **Features in progress** | None |
 | **Remaining features** | See "Remaining" below and `docs/ROADMAP.md` |
 | **Architecture decisions** | `docs/architecture/overview.md` (ADR-1 to ADR-13), model choices in `docs/architecture/models.md` |
-| **Test results** | Latest: "Milestone: tasks, briefing, disclosure, PDF tables" below |
+| **Test results** | Latest: "Milestone: production readiness and real data" below |
 | **Security issues** | "Open security issues" below; controls in `docs/security/controls.md` |
 | **Known limitations** | `docs/KNOWN_LIMITATIONS.md` |
 | **Next implementation tasks** | "Next tasks" below |
@@ -42,6 +42,35 @@ fictional demonstration case, it is not validated for operational use.
 3. Author a second fictional case independently of the detectors and evaluate blind.
 4. Sandboxed parser processes.
 5. Commission an independent security review.
+
+## Milestone: production readiness and real data (2026-12-17, version 0.7.0)
+
+What is and is not ready: `docs/PRODUCTION_READINESS.md`. Real-data results: `docs/REAL_DATA.md`.
+
+**A correction to earlier entries in this file.** The GitHub Actions workflow failed on every commit from the first
+one until 2026-12-17, at the dependency-audit step, before any test ran. Earlier milestones reported local test runs
+accurately but never mentioned CI, and nobody was looking at it. It was fixed by the repository owner (PR #1) and is
+now checked after every push.
+
+**Executed on 2026-12-16/17:**
+
+| Check | Result |
+|---|---|
+| `pytest` SQLite / PostgreSQL 16 (local) | 139 passed / 135 passed, 4 skipped |
+| GitHub Actions `ci` on commit c2f348c | backend, web and docker jobs all passed |
+| Docker: `scripts/deploy_test.sh` in CI | passed on its second run; the first found the image unbuildable |
+| Migration 0002 -> 0003 on a populated PostgreSQL database | 90 originals, 3,342 rows, audit and custody chains identical before and after |
+| Restore drill on PostgreSQL (local) and inside the containers (CI) | passed; smoke test also passed against the restored copy |
+| Playwright (Chrome) | 5 passed, including the new accessibility scan (12 screens, both themes, no serious or critical violations) |
+| `ruff`, `mypy`, `bandit` medium+, `npm audit` | clean / 0 vulnerabilities. `pip-audit` runs in CI and passes there; not run locally |
+| Lantern Quay and Northgate evaluations | unchanged |
+| Real public data (`evaluations/run_public.py`) | see `docs/REAL_DATA.md` |
+
+**Not done / not verified:** no deployment that persists; TLS never exercised; no ClamAV signatures; the
+deployment test processes two small files, not a case; real data covered ledgers, e-mail, PDFs and receipts only
+(no call records, phone extractions, bank statements, audio or video); the four contradiction findings on real
+e-mail were all false and that is not fixed; no penetration test, compliance assessment, pilot or human
+accessibility test (none can be done from here).
 
 ## Milestone: tasks, briefing, disclosure, PDF tables (2026-12-12, version 0.6.0)
 
