@@ -15,8 +15,9 @@ It does not replace it, and it does not decide anything about people.
 
 ## What it does
 
-* **Evidence vault** - content-identified uploads, SHA-256, write-once originals, optional AES-256-GCM at rest, quarantine,
-  hash-chained append-only chain of custody and audit log.
+* **Evidence vault** - SHA-256, write-once originals, quarantine; envelope encryption at rest (required in production): every file
+  its own key, streamed in authenticated chunks, file names that do not reveal content hashes, key change without
+  re-encrypting files; hash-chained append-only chain of custody and audit log with **signed checkpoints** (key outside the database).
 * **Local analysis** - scene-text OCR and object detection on photographs, document parsing with page-level provenance,
   speech-to-text, video keyframes; all on the machine, CPU-only, no outbound connections.
 * **Cross-evidence intelligence** - contradictions between statements, timeline conflicts and gaps, missing attachments and
@@ -80,16 +81,17 @@ Full instructions, Docker Compose, air-gapped installation, backup and restore: 
 
 ## Verified state
 
-Run in the development environment (2 CPU cores, no GPU) on 2026-12-17:
+Run in the development environment (2 CPU cores, no GPU) on 2026-12-17, version 0.9.0:
 
 | Check | Result |
 |---|---|
-| `pytest` (SQLite) | 139 passed |
-| `pytest` (PostgreSQL 16) | 135 passed, 4 skipped (the synthetic-case evaluation runs once, on its own SQLite installation) |
+| `pytest` (SQLite) | 182 passed |
+| `pytest` (PostgreSQL 18, local; CI uses 16) | 178 passed, 4 skipped (the synthetic-case evaluations run once, on their own SQLite installation) |
 | Browser end-to-end (Playwright, real Chrome, real API and worker, no mocks) | 5 passed, including an automated accessibility scan |
 | Web: `eslint`, `tsc`, `vitest` (8), `next build` | clean |
 | `ruff`, `mypy` (`nexus_core`, `security` only), `bandit` (medium and above) | clean |
 | `npm audit`; `pip-audit` (in CI) | 0 known vulnerabilities; passes |
+| Licence gate (`scripts/check_licenses.py`, `npm run licenses`) | passes; PyMuPDF (AGPL-3.0) recorded as an open decision |
 | Docker build / Compose (`scripts/deploy_test.sh`, in CI on every push) | passes: build, start, hardening checks, smoke test, backup, restore drill, restart |
 
 Evaluation on the fictional case (small samples; baselines, not field accuracy - [`docs/architecture/models.md`](docs/architecture/models.md)):
@@ -98,6 +100,8 @@ contradictions precision 1.0 / recall 0.83, cross-image links 1.0 / 1.0, missing
 
 Real public data (a 159,243-row city ledger, 2,364 real e-mails, 11 PDFs with answer keys, 40 scanned receipts): results, what broke and what
 is still wrong are in [`docs/REAL_DATA.md`](docs/REAL_DATA.md); `python -m evaluations.run_public` repeats them.
+
+Second-source corpus (Panopticon's generator, 10 cases, 87 files; `python -m evaluations.run_corpus`): telephone numbers 12 of 12, e-mail addresses 2 of 2; full names 33 of 56 on the first run, 56 of 56 after the two fixes it led to (role labels such as *Victim:*, and CSV files with a title line). The fixes were written against this corpus, so the second figure is a regression baseline; see [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
 Second fictional case, records-heavy (98 files, about 2,000 passages; `python -m evaluations.run_records`): 11 of 13 planted items reported, 6 findings that were not planted (listed in
 [`docs/PRODUCT_REVIEW_2026-12.md`](docs/PRODUCT_REVIEW_2026-12.md)), no false same-scene photo links. The checks were written after this case exposed their absence, so this is a regression baseline only.

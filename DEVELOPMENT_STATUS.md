@@ -2,46 +2,89 @@
 
 _Updated at each milestone. Test results are from actual runs; nothing here is estimated._
 
-## Current state (2026-12-17, version 0.7.0)
+## Current state (2026-12-17, version 0.9.0)
 
-All seven phases (0-6) are implemented, plus the two later milestones below. All 15 capabilities of the vision document now exist in some form; `docs/BENCHMARK.md` states how far each goes. The system is an **engineering prototype**: it runs end to end on the
-fictional demonstration case, it is not validated for operational use.
+All seven phases (0-6) are implemented, plus the later milestones below. All 15 capabilities of the vision document now exist in some form; `docs/BENCHMARK.md` states how far each goes. The system is an **engineering prototype**: it runs end to end on the
+fictional demonstration cases, it is not validated for operational use.
 
 | | |
 |---|---|
-| **Completed features** | Phases 0-6 as listed in the milestone sections below |
+| **Completed features** | Phases 0-6 and the milestones below; per-release detail in `CHANGELOG.md` |
 | **Features in progress** | None |
 | **Remaining features** | See "Remaining" below and `docs/ROADMAP.md` |
 | **Architecture decisions** | `docs/architecture/overview.md` (ADR-1 to ADR-13), model choices in `docs/architecture/models.md` |
-| **Test results** | Latest: "Milestone: production readiness and real data" below |
+| **Test results** | Latest: "Milestone: security core from Panopticon" below |
 | **Security issues** | "Open security issues" below; controls in `docs/security/controls.md` |
 | **Known limitations** | `docs/KNOWN_LIMITATIONS.md` |
 | **Next implementation tasks** | "Next tasks" below |
 
 ### Remaining (not implemented)
-* Docker stack has never been built or started; TLS proxy configuration unexercised
+* No deployment that persists; TLS proxy configuration unexercised (the Docker stack is built and started in CI on every push)
 * Real local language model validation (only an HTTP stub was used); semantic embeddings; larger / multilingual speech model
-* Per-file sandboxed parsing; vault key rotation and re-encryption; shared rate-limit store; PostgreSQL row-level security
-* Evidence deletion / retention workflow; redaction; email and archive formats; SSO / WebAuthn; observability exporters
-* Statements compared with records; tables in scanned PDFs; mailbox formats; redaction; streaming disclosure for very large cases
-* An independently authored evaluation case (the second case, added in 0.5.0, has the same author as the detectors); multi-worker and PostgreSQL load benchmarks; a 10,000-item run that includes photographs; GPU execution
+* Per-file sandboxed parsing; shared rate-limit store; PostgreSQL row-level security
+* A per-device session list ("your sessions"; signing out ends all of a user's sessions); a setting that makes MFA mandatory
+* Evidence deletion / retention workflow; `.eml` / `.msg` / `.pst` and archive formats; SSO / WebAuthn; observability exporters
+* Statements compared with records; tables in scanned PDFs; redaction beyond exact details (nicknames, pictures, scans)
+* A case written by a person who has not seen the detectors (the corpus added in 0.9.0 is a second source, not that);
+  multi-worker and PostgreSQL load benchmarks; a 10,000-item run that includes photographs; GPU execution
 
 ### Open security issues
 * No independent security assessment or penetration test has been performed.
 * Parsers (Pillow, PyMuPDF, ffmpeg, Tesseract) run in the worker process without a per-file sandbox.
-* Session tokens are held in `sessionStorage`; an XSS flaw would expose them (CSP mitigates, does not eliminate).
+* MFA is optional for every role. Signing out ends every session of that user; there is no list of sessions per device.
 * Rate limiting is per process. Case isolation is application-layer only.
-* Objects stored before `NEXUS_VAULT_KEY` is set remain unencrypted; no rotation tooling.
-* Audit and custody logs are tamper-evident, not tamper-proof against a database superuser.
+* Objects written before 0.9.0 stay in their old format (plaintext, or whole-file NXV1) until
+  `scripts/vault_reencrypt.py` is run; `scripts/verify_install.py` reports any that remain.
+* Audit and custody logs are tamper-evident. Signed checkpoints catch a consistent rewrite up to the latest checkpoint,
+  but not by someone who also holds the signing key, which the API and worker hold. Changes after the latest checkpoint
+  (at most `NEXUS_CHECKPOINT_MINUTES`) and removal of the newest checkpoints show only against a checkpoint exported
+  and kept elsewhere (`scripts/audit_checkpoint.py --export`).
 * `pip-audit` could not audit `pillow` at the version installed in the development environment (not on PyPI under that
   version string); all other declared dependencies: no known vulnerabilities.
 
+### Open decision for the owner
+* **PyMuPDF is AGPL-3.0** (or a commercial licence from Artifex). It reads PDF text and metadata, renders pages (for OCR and
+  previews) and removes text for redacted copies. Distributing Nexus with it means either releasing Nexus under the AGPL, buying the commercial
+  licence, or replacing it with permissively licensed libraries (real work: redaction depends on it). The licence gate
+  (`scripts/check_licenses.py`) lists it as open until this is decided.
+
 ### Next tasks
-1. Build the Docker images and bring the Compose stack up in CI; fix what breaks.
+1. The PyMuPDF decision above.
 2. Run the evaluation with a real local model on a GPU host and record the results.
-3. Author a second fictional case independently of the detectors and evaluate blind.
+3. Have a person who has not seen the detectors write a fictional case; evaluate blind.
 4. Sandboxed parser processes.
-5. Commission an independent security review.
+5. Per-device sessions and a mandatory-MFA setting.
+6. Commission an independent security review.
+
+## Milestone: security core from Panopticon (2026-12-17, version 0.9.0)
+
+What changed: `CHANGELOG.md` 0.9.0. Panopticon is the owner's other investigative-platform project; its signed audit
+checkpoints, envelope encryption, cookie sessions, TOTP handling, licence gate and multi-case generator were brought
+across, rewritten against Nexus's models, and tested here.
+
+**Executed on 2026-12-17:**
+
+| Check | Result |
+|---|---|
+| `pytest` SQLite / PostgreSQL 18 (local) | 182 passed / 178 passed, 4 skipped |
+| New tests | checkpoints 10 (consistent rewrite of audit and of custody caught, deleted middle checkpoint, forged and changed keys), envelope 15 (bit flip, reorder, truncate, extend, moved object, wrong key, 32 MiB file in under 8 MiB of memory, legacy reads, re-encryption), cookie sessions 6 (CSRF required, sign-out revokes, renewal, sealed TOTP, replay refused), corpus 2, CSV and name rules 2. Three TOTP tests now hold the clock: one failed in a full run when a 30-second step ended mid-test |
+| Migrations 0005 and 0006 on PostgreSQL | upgrade, downgrade to 0004, upgrade again: passed |
+| Playwright (Chrome) | 5 passed, including the accessibility scan |
+| Web: `tsc`, `eslint`, `vitest` (8) | clean |
+| `ruff`, `mypy`, `bandit` medium+ | clean |
+| Licence gate | Python: 74 runtime dependencies, 3 open (PyMuPDF and its two companion packages); npm: 38 production dependencies, all allowed |
+| Second-source corpus (`evaluations/run_corpus.py`, seed 7, 10 cases, 87 files) | first run: full names 33 of 56; after the two fixes: 56 of 56, surnames 91 of 102, telephone numbers 12 of 12, e-mail addresses 2 of 2; 51 of 52 listed names belong to someone in the ground truth. Seed 11, 25 cases: 128 of 128 |
+| Lantern Quay and Northgate evaluations | Lantern Quay: the evaluation test passed with its thresholds. Northgate (`run_records`): unchanged, 11 of 13 planted items, 6 not planted, 18 of 18 names. `run_records` had failed on a fresh checkout since 0.5.0 (it called a generator function that does not exist); fixed |
+
+**Found on the way:** two PostgreSQL tests failed against a server set to local time (timestamps came back with a
+local offset); sessions are now pinned to UTC. The web session check left a response unread, so the page never went
+network-idle; the browser test caught it. A CSV file with a title line was parsed as garbage (see the changelog).
+Who-contacts-whom tables came out in random order, so one browser test passed or failed by chance; fixed.
+
+**Not done / not verified:** the corpus figures after the fixes were measured on material the fixes were written
+against; the signing key and vault key live in the same environment as the services (no hardware key store); key
+rotation was tested on small vaults only; no test of a very large disclosure package; the Docker job was not re-run
+from here (CI runs it after the push).
 
 ## Milestone: production readiness and real data (2026-12-17, version 0.7.0)
 

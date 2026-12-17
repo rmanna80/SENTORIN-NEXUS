@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.9.0 - 2026-12-17
+
+Security core merged in from Panopticon (the owner's other investigative-platform project): two of the open security
+issues in `DEVELOPMENT_STATUS.md` are closed and a third is narrowed. Also a second-source evaluation corpus, and the
+two fixes it forced.
+
+* **Signed audit checkpoints.** The worker signs the audit log's head and every chain of custody's head with an ECDSA
+  P-256 key kept outside the database (`NEXUS_AUDIT_SIGNING_KEY`) every 5 minutes, and each backup signs one first.
+  *Verify hash chain* now also checks every checkpoint: a chain rewritten consistently by someone with database access
+  no longer passes. Checkpoints are append-only and linked; ones signed by an unknown key are refused; older keys are
+  listed in `NEXUS_AUDIT_PREVIOUS_KEYS`. New: `security/checkpoints.py`, `scripts/audit_checkpoint.py`
+  (`--verify`, `--export`), `scripts/generate_signing_key.py`, `GET /audit/checkpoints/latest`, migration 0005.
+* **Envelope encryption at rest (NXV2), required in production.** Every object gets its own data key, wrapped by
+  `NEXUS_VAULT_KEY`; content is encrypted in authenticated 1 MiB chunks bound to the object's name (reordering,
+  truncation, extension and moving a file all fail); file names are an HMAC of the content hash, so the disk does not
+  show which known files the vault holds. Reads and writes stream: memory no longer grows with file size (downloads
+  and disclosure packages included). `scripts/vault_reencrypt.py` converts objects stored before a key was set or in
+  the earlier NXV1 format, and changes the vault key by re-wrapping data keys only (`NEXUS_VAULT_PREVIOUS_KEYS`), with
+  a custody entry per item. The API and worker refuse to start in production without the vault and signing keys.
+* **Web sessions in an HttpOnly cookie.** The web app no longer holds the session token (it was in `sessionStorage`):
+  the session is a `SameSite=Strict` HttpOnly cookie, every change carries a session-bound CSRF token kept in memory,
+  and the session slides forward up to `NEXUS_SESSION_HOURS`. API clients keep bearer tokens. Cached data is dropped at
+  sign-out and sign-in, so the next person at a shared workstation never sees the previous person's case. ADR-5 amended.
+* **TOTP hardening.** Authenticator secrets are sealed under the vault key and bound to their user (migration 0006);
+  each code is accepted once.
+* **Dependency licence gate.** `license-policy.json` with `scripts/check_licenses.py` and `npm run licenses`, in CI.
+  It flags **PyMuPDF (AGPL-3.0 or a commercial licence)**, recorded as an open decision for the owner.
+* **A second-source evaluation corpus.** `datasets/synthetic/corpus` is Panopticon's multi-case generator (reports,
+  statements, e-mail, CSV records, scanned pages, and a ground-truth file per case). It was written for that project,
+  not with Nexus's detectors in view, though by the same tool, so it is not independent in the strict sense.
+  `evaluations/run_corpus.py` loads it through the normal pipeline and scores the Identifier Index against the ground
+  truth. **The first run listed 33 of 56 full names**; telephone numbers and e-mail addresses were all found. The misses
+  had two causes, both fixed:
+  * Names introduced by a role label (*Victim: ...*, *Suspect ...*, *Complainant*, *Driver*, *named by the victim
+    as ...*) or in a qualified column (`registered_owner`) were not recognised. They are now.
+  * **A CSV file with a title or `#` line above the header was parsed as garbage**: the delimiter was sniffed over the
+    title, so every row was split on spaces. This also affected *Records & Ledgers* and *Messages & Contacts*. The table
+    now starts at the first line with the file's usual field count; title and comment lines are kept as text.
+  After the fixes: 56 of 56 full names, 51 of 52 listed names in the ground truth; a different seed (25 cases) 128 of
+  128. Same templates throughout, so this is a regression baseline (`evaluations/results/corpus_latest.json`), not an
+  accuracy figure. Evidence processed before this version keeps its old results: re-run `scripts/index_names.py` for
+  the new name rules; CSV files with a title line need to be processed again.
+* PostgreSQL sessions are pinned to UTC (a server left on local time returned timestamps with a local offset; two
+  tests failed against such a server).
+* Fixed in passing: the web app's session check left an unread response open, which kept the page from ever becoming
+  network-idle. The TOTP tests failed now and then when a 30-second step ended mid-test; they now hold the clock.
+  `evaluations/run_records.py` failed on a fresh checkout (it called `case_fraud.main()`, which never existed).
+  *Messages & Contacts* listed who-contacts-whom tables in random order (by internal id); they now follow the evidence
+  numbers, and the browser test no longer depends on which table comes first. `scripts/e2e_stack.sh stop` left the web
+  server running; it now stops each process group.
+
 ## 0.8.0 - 2026-12-17
 
 Work driven by `docs/INVESTIGATOR_REVIEW.md`, which goes through the platform unit by unit.
