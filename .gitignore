@@ -18,3 +18,8 @@ node_modules/
 *.tsbuildinfo
 evaluations/results/benchmark_partial.json
 /datasets/synthetic/generated_fraud/
+
+# stray local databases (a worker started without NEXUS_DATA_DIR writes one in the current folder)
+/*.db
+/*.db-wal
+/*.db-shm
