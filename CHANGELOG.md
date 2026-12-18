@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.2 - 2026-12-17
+
+* **Fixed: migration 0006 failed on SQLite on any installation with a case** ("FOREIGN KEY constraint failed"; every
+  retry then failed with "table _alembic_tmp_users already exists", and the API would not start). It rebuilt the
+  users table to widen one column and add another, and SQLite, with foreign keys on, refuses to drop a table that
+  other rows refer to. Nothing was lost: the failed step changes nothing. It now adds the column in place and leaves
+  the width alone on SQLite, which does not enforce VARCHAR lengths; PostgreSQL still widens it. A database left by
+  the failed attempt (revision 0005 with `_alembic_tmp_users`) is repaired by the same migration. The earlier tests
+  ran it only on databases without cases; two new tests run it with a case and on the left-behind state, and fail
+  against the old migration.
+* `alembic check` ignores VARCHAR length differences on SQLite, for the same reason.
+
 ## 0.9.1 - 2026-12-17
 
 * **Fixed: after updating to 0.9.0 without running `alembic upgrade head`, the web app said "Cannot reach the NEXUS

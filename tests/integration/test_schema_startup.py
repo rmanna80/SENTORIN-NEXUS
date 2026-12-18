@@ -22,6 +22,37 @@ create_all()                                 # what a development start of 0.9.0
 """
 
 
+# Rows that refer to users, as any installation with a case has. The first 0006 rebuilt the users table on SQLite,
+# which foreign keys refuse while such rows exist; the tests that ran it before had no cases.
+ROWS = [
+    "insert into organizations (id, name, created_at) values ('o1', 'Fictional PD', '2026-01-01')",
+    "insert into roles (id, name, description) values ('r1', 'investigator', '')",
+    "insert into users (id, org_id, email, full_name, password_hash, role_id, is_active, mfa_enabled, failed_attempts, "
+    "token_version, created_at) values ('u1', 'o1', 'a@example.org', 'A', 'x', 'r1', 1, 0, 0, 0, '2026-01-01')",
+    "insert into cases (id, org_id, case_number, title, description, category, status, context, is_synthetic, "
+    "evidence_seq, created_by, created_at, updated_at) values ('c1', 'o1', 'C-1', 'T', '', 'general', 'open', '', 1, 0, "
+    "'u1', '2026-01-01', '2026-01-01')",
+    "insert into case_memberships (id, case_id, user_id, access, added_by, created_at) "
+    "values ('m1', 'c1', 'u1', 'lead', 'u1', '2026-01-01')",
+]
+WITH_A_CASE = f"""
+import sqlite3
+from alembic import command
+from nexus_core.config import get_settings
+from nexus_core.schema import alembic_config
+command.upgrade(alembic_config(), "0004")
+con = sqlite3.connect(get_settings().data_dir / "nexus.db")
+for statement in {ROWS!r}:
+    con.execute(statement)
+con.commit()
+"""
+
+
+def _counts(tmp_path) -> dict:
+    con = sqlite3.connect(tmp_path / "nexus.db")
+    return {t: con.execute(f"select count(*) from {t}").fetchone()[0] for t in ("users", "cases", "case_memberships")}
+
+
 def _run(tmp_path, code: str, **env_over: str) -> subprocess.CompletedProcess:
     env = {**os.environ, "NEXUS_DATA_DIR": str(tmp_path), "NEXUS_DATABASE_URL": "", "PYTHONPATH": str(ROOT),
            "NEXUS_ENV": "development", **env_over}
@@ -75,3 +106,28 @@ def test_server_errors_reach_the_browser_as_errors(client, monkeypatch):
     assert r.status_code == 500
     assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"
     assert r.json()["error"]["code"] == "internal_error"
+
+
+def test_an_installation_with_cases_upgrades_without_losing_rows(tmp_path):
+    r = _run(tmp_path, WITH_A_CASE + "from nexus_core.schema import prepare_schema, head_revision\nprepare_schema()\nprint(head_revision())")
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert _state(tmp_path) == (r.stdout.split()[-1], True)
+    assert _counts(tmp_path) == {"users": 1, "cases": 1, "case_memberships": 1}
+    assert sqlite3.connect(tmp_path / "nexus.db").execute("pragma foreign_key_check").fetchall() == []
+
+
+def test_a_database_left_by_the_failed_rebuild_is_repaired(tmp_path):
+    """The state the first 0006 left: revision 0005 and a `_alembic_tmp_users` copy beside the intact users table."""
+    left = WITH_A_CASE + (
+        "command.upgrade(alembic_config(), '0005')\n"
+        "con.execute('create table _alembic_tmp_users as select * from users')\n"
+        "con.commit()\n"
+        "from nexus_core.schema import prepare_schema, head_revision\n"
+        "prepare_schema()\n"
+        "print(head_revision())\n")
+    r = _run(tmp_path, left)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert _state(tmp_path) == (r.stdout.split()[-1], True)
+    con = sqlite3.connect(tmp_path / "nexus.db")
+    assert con.execute("select count(*) from sqlite_master where name = '_alembic_tmp_users'").fetchone()[0] == 0
+    assert _counts(tmp_path) == {"users": 1, "cases": 1, "case_memberships": 1}
