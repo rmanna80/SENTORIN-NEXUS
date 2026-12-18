@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import agents.coordinator  # noqa: E402,F401
 import agents.orchestrator  # noqa: E402,F401
 from datasets.synthetic import loader  # noqa: E402
-from nexus_core.db import create_all, session_factory  # noqa: E402
+from nexus_core.db import session_factory  # noqa: E402
+from nexus_core.schema import prepare_schema  # noqa: E402
 
 
 def main() -> int:
@@ -27,7 +28,7 @@ def main() -> int:
     ap.add_argument("--queue-only", action="store_true")
     ap.add_argument("--dir", type=Path, default=loader.DEFAULT_DIR)
     a = ap.parse_args()
-    create_all()
+    prepare_schema()   # brings a development database up to date first; refuses if a production one is behind
     t0 = time.time()
     with session_factory()() as db:
         try:

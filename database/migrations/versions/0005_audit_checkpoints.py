@@ -17,6 +17,11 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # A development start-up of 0.9.0 on a database still at 0004 created this table directly (create_all) before
+    # this migration ran; it is the same table, so keep it and its rows.
+    if "audit_checkpoints" in sa.inspect(op.get_bind()).get_table_names():
+        install_append_only(op.get_bind(), CHECKPOINT_TABLES)
+        return
     op.create_table('audit_checkpoints',
     sa.Column('seq', sa.Integer(), autoincrement=True, nullable=False),
     sa.Column('id', sa.String(length=36), nullable=False),

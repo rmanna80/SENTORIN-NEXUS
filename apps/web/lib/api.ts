@@ -1,7 +1,8 @@
 "use client";
 import { useAuth } from "./store";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/v1";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const API_URL = API_BASE + "/api/v1";
 
 export class ApiError extends Error {
   status: number;
@@ -36,7 +37,7 @@ async function raw(path: string, opts: Opts = {}): Promise<Response> {
   try {
     res = await fetch(url(path, opts.params), { method, headers, body, cache: "no-store", credentials: "include" });
   } catch {
-    throw new ApiError(0, "Cannot reach the NEXUS API. Check that the local API service is running.");
+    throw new ApiError(0, `Cannot reach the NEXUS API at ${API_BASE}. Check that the API is running and that its terminal shows no start-up error.`);
   }
   if (res.status === 401 && user) useAuth.getState().clear();
   if (!res.ok) {

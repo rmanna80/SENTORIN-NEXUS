@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.1 - 2026-12-17
+
+* **Fixed: after updating to 0.9.0 without running `alembic upgrade head`, the web app said "Cannot reach the NEXUS
+  API".** The API was running. 0.9.0 adds a table and a column; a development start-up created the table directly but
+  could not add the column, so every sign-in failed with a server error. That error reached the browser without CORS
+  headers, which the browser reports as a network failure. Running the migration then failed too, because the table
+  already existed. Now:
+  * a development start-up upgrades a database Alembic manages before creating anything, and records the revision of
+    a database it creates, so later updates apply in place (`nexus_core/schema.py`);
+  * a production API refuses to start on a database behind the code and names the command to run; the worker waits
+    for the schema instead of taking jobs against tables that are still changing;
+  * migration 0005 accepts the table already being there (databases left in that state upgrade normally);
+  * server errors are answered inside CORS, so the web app shows the error instead of "cannot reach";
+  * the web app's message names the API address it tried.
+* `scripts/load_demo.py` and `scripts/create_user.py` use the same start-up schema handling.
+
 ## 0.9.0 - 2026-12-17
 
 Security core merged in from Panopticon (the owner's other investigative-platform project): two of the open security

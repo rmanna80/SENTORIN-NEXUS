@@ -15,8 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sqlalchemy import select  # noqa: E402
 
-from nexus_core.db import create_all, session_scope  # noqa: E402
+from nexus_core.db import session_scope  # noqa: E402
 from nexus_core.models import Organization, Role, User  # noqa: E402
+from nexus_core.schema import prepare_schema  # noqa: E402
 from security.audit import audit  # noqa: E402
 from security.authn import hash_password, validate_password_policy  # noqa: E402
 from security.authorization import ROLE_MATRIX, seed_roles  # noqa: E402
@@ -34,7 +35,7 @@ def main() -> int:
     if problem:
         print(problem, file=sys.stderr)
         return 1
-    create_all()
+    prepare_schema()   # brings a development database up to date first; refuses if a production one is behind
     with session_scope() as db:
         seed_roles(db)
         if db.execute(select(User).where(User.email == a.email.lower())).scalar_one_or_none():

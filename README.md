@@ -77,6 +77,9 @@ python -m apps.worker &                        # background worker
 cd apps/web && npm ci && npm run build && npm start   # UI on http://localhost:3000
 ```
 
+To update a local installation: `git pull`, `pip install -e ".[dev]"`, `alembic upgrade head`, restart the API and the worker, and
+rebuild the web app (`npm ci && npm run build`, then `npm start`).
+
 Full instructions, Docker Compose, air-gapped installation, backup and restore: [`docs/deployment/install.md`](docs/deployment/install.md).
 
 ## Verified state

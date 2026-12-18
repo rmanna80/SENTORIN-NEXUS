@@ -92,7 +92,12 @@ Automated tests cover create → tamper / truncate / wrong key → restore → i
 
 ## 5. Upgrades
 
-`git pull`, `pip install -e .`, `alembic upgrade head`, restart API and workers, rebuild the web app. Take a backup first.
+`git pull`, `pip install -e .`, `alembic upgrade head`, restart API and workers, rebuild the web app (`npm ci && npm run build`). Take a backup first.
+
+A production API or worker will not start on a database behind the code: the API stops with the revision it found and the one it
+needs, and the worker waits. Docker Compose runs the migrations itself before the API starts. In development the API upgrades the
+database when it starts (and logs that it did), so a forgotten `alembic upgrade head` no longer breaks sign-in; the web app still
+has to be rebuilt to pick up its own changes.
 
 ## 6. Running the tests
 

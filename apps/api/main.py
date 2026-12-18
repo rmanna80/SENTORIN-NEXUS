@@ -16,8 +16,9 @@ import agents.coordinator  # noqa: F401  (registers job handlers)
 import agents.orchestrator  # noqa: F401
 from apps.api.routers import admin, analysis, auth, cases, evidence, intel, reports, workflow
 from nexus_core.config import get_settings
-from nexus_core.db import create_all, session_scope
+from nexus_core.db import session_scope
 from nexus_core.models import Organization, Role, User
+from nexus_core.schema import prepare_schema
 from security.audit import audit, security_event
 from security.authn import hash_password, limiter, validate_password_policy
 from security.authorization import seed_roles
@@ -27,14 +28,13 @@ VERSION = "0.1.0"
 
 
 def bootstrap() -> None:
-    """Create tables (development convenience; deployments run Alembic), seed roles, and
+    """Bring the schema up to date (development) or check it (production; deployments run Alembic), seed roles, and
     create the first administrator from environment variables if no user exists."""
     s = get_settings()
     problems = s.production_problems()
     if problems:
         raise RuntimeError("refusing to start in production: " + "; ".join(problems))
-    if s.env != "production" or os.environ.get("NEXUS_AUTO_CREATE_SCHEMA") == "1":
-        create_all()
+    prepare_schema(s)     # development: brings the database up to date; production: refuses if it is behind
     with session_scope() as db:
         seed_roles(db)
         if db.execute(select(func.count(User.id))).scalar_one() == 0:
@@ -65,6 +65,18 @@ def create_app() -> FastAPI:
                   description="Investigative intelligence and evidence analysis platform. All endpoints except /auth/login, "
                               "/auth/mfa and /system/health require a bearer token, or (the web app) the HttpOnly session cookie plus an X-CSRF-Token header on changes. Case data additionally requires case membership.",
                   docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+    # Registered before CORS so that it runs inside it. An exception that reaches Starlette's outermost error handler
+    # is answered without CORS headers; the browser then reports a network failure and the web app can only say
+    # "cannot reach the API", even though the API is running and its log says exactly what went wrong.
+    @app.middleware("http")
+    async def errors_inside_cors(request: Request, call_next):
+        try:
+            return await call_next(request)
+        except Exception:
+            log.exception("unhandled error on %s", request.url.path)
+            return JSONResponse({"error": {"code": "internal_error", "message": "internal error (the API's log has the details)"}},
+                                status_code=500)
+
     app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",") if o.strip()],
                        allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Nexus-Client"],

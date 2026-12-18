@@ -12,6 +12,7 @@ import agents.orchestrator  # noqa: F401
 from nexus_core import jobs
 from nexus_core.config import get_settings
 from nexus_core.db import session_scope
+from nexus_core.schema import current_revision, head_revision
 from security.checkpoints import maybe_checkpoint
 
 log = logging.getLogger("nexus.worker")
@@ -38,6 +39,26 @@ def _checkpoint() -> None:
         log.exception("audit checkpoint failed")
 
 
+def _wait_for_schema() -> bool:
+    """Wait until the database is at this version's schema revision before taking jobs: started together, the worker
+    could otherwise run against tables the API (development) or `alembic upgrade head` (deployment) is still changing.
+    Returns False if asked to stop while waiting."""
+    head, said = head_revision(), -1e9
+    while not _stop:
+        try:
+            current = current_revision()
+        except Exception:  # noqa: BLE001 - the database may simply not be up yet
+            current = "unreachable"
+        if current == head:
+            return True
+        if time.monotonic() - said > 30:
+            log.warning("waiting for the database schema: it is at %s and this version needs %s. Starting the API upgrades a "
+                        "development database; a deployment runs alembic upgrade head", current or "none", head)
+            said = time.monotonic()
+        time.sleep(2)
+    return False
+
+
 def main() -> None:
     logging.basicConfig(level=os.environ.get("NEXUS_LOG_LEVEL", "INFO"), format="%(asctime)s %(name)s %(levelname)s %(message)s")
     signal.signal(signal.SIGTERM, _handle)
@@ -45,6 +66,8 @@ def main() -> None:
     problems = get_settings().production_problems()
     if problems:
         raise SystemExit("refusing to start in production: " + "; ".join(problems))
+    if not _wait_for_schema():
+        return
     name = f"{socket.gethostname()}:{os.getpid()}"
     poll = get_settings().worker_poll_seconds
     log.info("worker %s started", name)
