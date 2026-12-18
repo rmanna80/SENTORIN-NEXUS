@@ -56,6 +56,10 @@ def bootstrap() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     bootstrap()
+    # Printed with uvicorn's own start-up lines: a web page whose address is not listed here cannot use the API, and
+    # the browser reports that only as a failed request.
+    origins = ", ".join(o.strip() for o in get_settings().cors_origins.split(",") if o.strip()) or "none"
+    logging.getLogger("uvicorn.error").info("NEXUS accepts browser requests from: %s (NEXUS_CORS_ORIGINS)", origins)
     yield
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.3 - 2026-12-17
+
+* When the web app cannot reach the API it now says why. A failed request gives the browser no reason, so it asks
+  the API's health check again without CORS: an answer means the API is running but does not accept the page's
+  address (add it to `NEXUS_CORS_ORIGINS`); no answer means nothing listens at that address (is it running, and
+  started with `--host 0.0.0.0` if the address is not localhost?).
+* The API prints the page addresses it accepts when it starts, next to uvicorn's own lines.
+* README: how to open NEXUS from another address than localhost, including WSL 2.
+
 ## 0.9.2 - 2026-12-17
 
 * **Fixed: migration 0006 failed on SQLite on any installation with a case** ("FOREIGN KEY constraint failed"; every

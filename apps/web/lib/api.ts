@@ -1,4 +1,5 @@
 "use client";
+import { unreachableMessage } from "./reach";
 import { useAuth } from "./store";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -37,7 +38,7 @@ async function raw(path: string, opts: Opts = {}): Promise<Response> {
   try {
     res = await fetch(url(path, opts.params), { method, headers, body, cache: "no-store", credentials: "include" });
   } catch {
-    throw new ApiError(0, `Cannot reach the NEXUS API at ${API_BASE}. Check that the API is running and that its terminal shows no start-up error.`);
+    throw new ApiError(0, await unreachableMessage(API_BASE));
   }
   if (res.status === 401 && user) useAuth.getState().clear();
   if (!res.ok) {

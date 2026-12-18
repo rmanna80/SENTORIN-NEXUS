@@ -77,6 +77,11 @@ python -m apps.worker &                        # background worker
 cd apps/web && npm ci && npm run build && npm start   # UI on http://localhost:3000
 ```
 
+To open NEXUS from another address than `localhost` (this machine's network address, or another device), set
+`NEXT_PUBLIC_API_URL` to the API at that address and add the page's address to `NEXUS_CORS_ORIGINS`, both in `.env`; rebuild
+the web app; and start the API with `--host 0.0.0.0` so it listens beyond `localhost` (this also exposes it to your network).
+Under WSL 2, other devices reach it only with mirrored networking or a Windows port forward.
+
 To update a local installation: `git pull`, `pip install -e ".[dev]"`, `alembic upgrade head`, restart the API and the worker, and
 rebuild the web app (`npm ci && npm run build`, then `npm start`).
 
