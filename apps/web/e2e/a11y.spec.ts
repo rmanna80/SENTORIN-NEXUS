@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { navTo } from "./nav";
 import path from "node:path";
 
 /* Automated accessibility scan (axe-core, WCAG 2.0/2.1 A and AA rules) of every main screen, in light and dark.
@@ -16,7 +17,6 @@ const SCREENS: [string, string][] = [
 
 test("no serious accessibility violations on the main screens", async ({ page }) => {
   test.setTimeout(240_000);
-  const nav = page.getByRole("navigation", { name: "Primary" });
   await page.goto("/login");
   const found: string[] = [];
   const scan = async (label: string) => {
@@ -31,23 +31,23 @@ test("no serious accessibility violations on the main screens", async ({ page })
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
   await scan("command center");
-  await nav.getByRole("link", { name: "Cases", exact: true }).click();
+  await navTo(page, "Cases", { exact: true });
   await page.getByRole("button", { name: "New case" }).click();
   await page.getByLabel("Case number").fill(`A11Y-${Date.now()}`);
   await page.getByLabel("Title").fill("Accessibility scan (fictional)");
   await page.getByRole("button", { name: "Create case" }).click();
   await expect(page.getByRole("heading", { name: "Accessibility scan (fictional)" })).toBeVisible();
-  await nav.getByRole("link", { name: "Evidence Vault" }).click();
+  await navTo(page, "Evidence Vault");
   const rec = ["ledger.csv", "vendors.csv", "staff_directory.csv", "calls.csv", "policy.txt", "invoice_elm.txt", "mail_1.txt", "mail_2.txt", "chats.csv"].map((f) => path.join(FIX, "records", f));
   await page.locator("input[type=file]").setInputFiles(rec);
   await expect.poll(async () => page.locator("tbody tr").filter({ hasText: /Completed|Requires Review/ }).count(), { timeout: 180_000, intervals: [1500] }).toBe(9);
-  await nav.getByRole("link", { name: "Case Overview" }).click();
+  await navTo(page, "Case Overview");
   await page.getByRole("button", { name: "Run comprehensive case analysis" }).click();
   await expect(page.getByText("10 of 10 analysis steps completed")).toBeVisible({ timeout: 180_000 });
   for (const dark of [false, true]) {
     if (dark) await page.getByRole("switch", { name: /Dark/ }).click();
     for (const [link, label] of SCREENS) {
-      await nav.getByRole("link", { name: link, exact: true }).click();
+      await navTo(page, link, { exact: true });
       await page.waitForLoadState("networkidle");
       await scan(`${label}${dark ? " (dark)" : ""}`);
     }

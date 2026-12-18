@@ -7,19 +7,9 @@ import { api } from "@/lib/api";
 import { can, useAuth, useUi } from "@/lib/store";
 import UploadTray from "@/components/UploadTray";
 import { usePrefs } from "@/lib/prefs";
+import { CASE_NAV } from "@/lib/nav";
 import Guide from "./Guide";
 import { Badge, Modal } from "./ui";
-
-/* The case menu, grouped by what an investigator is doing rather than as one long list. */
-const CASE_NAV: [string, [string, string][]][] = [
-  ["Case", [["", "Case Overview"], ["briefing", "Case Briefing"], ["findings", "Investigative Findings"], ["tasks", "Leads & Tasks"]]],
-  ["Evidence", [["evidence", "Evidence Vault"], ["images", "Image Intelligence"], ["documents", "Document Intelligence"],
-                ["media?kind=video", "Video Intelligence"], ["media?kind=audio", "Audio Intelligence"], ["records", "Records & Ledgers"],
-                ["messages", "Messages & Contacts"]]],
-  ["Analysis", [["timeline", "Case Timeline"], ["people", "Identifier Index"], ["graph", "Evidence Graph"], ["map", "Evidence Map"], ["anomalies", "Anomalies"]]],
-  ["Reasoning", [["hypotheses", "Hypothesis Review"], ["model", "Case Model & Replay"], ["assistant", "AI Case Assistant"]]],
-  ["Records", [["reports", "Reports"], ["custody", "Chain of Custody"]]],
-];
 
 function NavLink({ href, label, active }: { href: string; label: string; active: boolean }) {
   return (
@@ -35,6 +25,26 @@ function NavGroup({ title, children }: { title: string; children: React.ReactNod
     <div className="pt-3 first:pt-1">
       <div className="px-3 pb-1 text-[12px] font-semibold uppercase tracking-wide text-slate-600">{title}</div>
       <div className="space-y-0.5">{children}</div>
+    </div>
+  );
+}
+
+/** A section heading that opens and closes its list of screens. The section holding the current screen is marked
+ *  even when closed, so the sidebar always shows where you are with only the section names in view. */
+function NavSection({ title, open, current, onToggle, children }: { title: string; open: boolean; current: boolean; onToggle: () => void; children: React.ReactNode }) {
+  const id = `nav-${title.toLowerCase()}`;
+  return (
+    <div className="mt-1">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle}
+        className={`w-full flex items-center gap-2 rounded-md px-3 py-2 text-left text-[14.5px] font-semibold transition-colors
+          ${current ? "text-slate-100 bg-ink-800" : "text-slate-300 hover:text-slate-100 hover:bg-ink-800"}`}>
+        <span aria-hidden className={`h-4 w-1 rounded-full ${current ? "bg-accent" : "bg-transparent"}`} />
+        <span className="flex-1">{title}</span>
+        <svg aria-hidden viewBox="0 0 20 20" className={`h-4 w-4 text-slate-500 transition-transform ${open ? "rotate-90" : ""}`}>
+          <path d="M7 5l6 5-6 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && <div id={id} className="ml-4 mt-0.5 mb-1 pl-2 border-l border-line space-y-0.5">{children}</div>}
     </div>
   );
 }
@@ -67,6 +77,15 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
+
+  // Sections start closed except the one holding the current screen; moving to a screen in a closed section (from
+  // search, a link or a citation) opens it. Sections opened by hand stay open until closed by hand.
+  const [openSections, setOpenSections] = useState<Set<string>>(new Set());
+  const currentSection = currentSectionOf(path, params.caseId);
+  useEffect(() => {
+    if (currentSection) setOpenSections((s) => (s.has(currentSection) ? s : new Set(s).add(currentSection)));
+  }, [currentSection]);
+  const toggle = (t: string) => setOpenSections((s) => { const n = new Set(s); if (n.has(t)) n.delete(t); else n.add(t); return n; });
 
   const caseQ = useQuery({ queryKey: ["case", params.caseId], queryFn: () => api(`/cases/${params.caseId}`), enabled: !!user && !!params.caseId });
 
@@ -104,16 +123,18 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <div className="text-[13px] text-slate-500 line-clamp-2">{caseQ.data?.title}</div>
               {caseQ.data?.is_synthetic && <div className="mt-1"><Badge value="fictional" label="FICTIONAL DEMO DATA" t="amber" /></div>}
             </div>
-            {CASE_NAV.map(([group, items]) => (
-              <NavGroup key={group} title={group}>
-                {items.map(([seg, label]) => {
-                  const href = seg ? `${base}/${seg}` : base;
-                  const clean = seg.split("?")[0];
-                  const active = clean ? path.startsWith(`${base}/${clean}`) && (!seg.includes("?") || (typeof window !== "undefined" && window.location.search.includes(seg.split("?")[1]))) : path === base;
-                  return <NavLink key={seg} href={href} label={label} active={active} />;
-                })}
-              </NavGroup>
-            ))}
+            <div className="pt-1">
+              {CASE_NAV.map(({ title, items }) => (
+                <NavSection key={title} title={title} open={openSections.has(title)} current={currentSection === title} onToggle={() => toggle(title)}>
+                  {items.map(([seg, label]) => {
+                    const href = seg ? `${base}/${seg}` : base;
+                    const clean = seg.split("?")[0];
+                    const active = clean ? path.startsWith(`${base}/${clean}`) && (!seg.includes("?") || (typeof window !== "undefined" && window.location.search.includes(seg.split("?")[1]))) : path === base;
+                    return <NavLink key={seg} href={href} label={label} active={active} />;
+                  })}
+                </NavSection>
+              ))}
+            </div>
           </div>
         )}
         <div className="px-2 py-2 border-t border-line mt-auto">
@@ -207,4 +228,13 @@ function SearchDialog({ caseId, onClose }: { caseId?: string; onClose: () => voi
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return <div><div className="label">{title}</div>{children}</div>;
+}
+
+/** The sidebar section that holds the screen at `path`. */
+function currentSectionOf(path: string, caseId?: string): string | undefined {
+  if (!caseId) return undefined;
+  const base = `/cases/${caseId}`;
+  if (path === base) return CASE_NAV[0].title;
+  const seg = path.slice(base.length + 1).split("/")[0];
+  return CASE_NAV.find((s) => s.items.some(([item]) => item.split("?")[0] === seg))?.title;
 }

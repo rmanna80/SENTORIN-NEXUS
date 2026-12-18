@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.4 - 2026-12-17
+
+* **The case menu is five sections that open and close**: Case, Evidence, Analysis, Reasoning and Records. Only the
+  section holding the current screen is open; it is marked even when closed, and opening a screen from search or a
+  link opens its section. The 21 screens no longer sit in one long list that ran together. Workspace and
+  Administration are unchanged. The list of screens is in `apps/web/lib/nav.ts`; the browser tests open sections
+  through the same list (`e2e/nav.ts`) and check that closed sections hide their screens.
+
 ## 0.9.3 - 2026-12-17
 
 * When the web app cannot reach the API it now says why. A failed request gives the browser no reason, so it asks
