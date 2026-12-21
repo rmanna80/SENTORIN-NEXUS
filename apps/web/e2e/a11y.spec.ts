@@ -10,7 +10,7 @@ const EMAIL = process.env.E2E_EMAIL || "investigator@e2e.local";
 const PASSWORD = process.env.E2E_PASSWORD || "E2e-Investigator-Pass-1";
 const FIX = process.env.E2E_FIXTURES || "/tmp/nexus-e2e/fixtures";
 const SCREENS: [string, string][] = [
-  ["Case Overview", "overview"], ["Case Briefing", "briefing"], ["Investigative Findings", "findings"], ["Leads & Tasks", "tasks"],
+  ["Case Overview", "overview"], ["Unit Workspace", "workspace"], ["Case Briefing", "briefing"], ["Investigative Findings", "findings"], ["Leads & Tasks", "tasks"],
   ["Evidence Vault", "vault"], ["Records & Ledgers", "records"], ["Messages & Contacts", "messages"], ["Case Timeline", "timeline"], ["Identifier Index", "index"],
   ["Hypothesis Review", "hypotheses"], ["Reports", "reports"],
 ];

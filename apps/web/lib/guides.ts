@@ -73,6 +73,12 @@ export const GUIDES: Record<string, GuideText> = {
     steps: ["Pick a kind, then an entry.", "Click a passage to open it in its source.", "Click anything under “mentioned together” to follow it."],
     limits: "The list is alphabetical and carries no assessment of anyone. Being mentioned together is not a connection. Names of people are found by pattern, so an entry can be wrong: treat it as a lead to check.",
   },
+  workspace: {
+    title: "Unit Workspace", purpose: "One place that lays the system out for your kind of investigation: homicide, child abuse, fraud, narcotics and others.",
+    get: "The screens that matter for that kind of case, in a sensible order; which sorts of evidence such cases usually hold and whether this case has them; what is not built yet; what the system will not do.",
+    steps: ["Pick the kind of investigation.", "Press “Use this for the case” so your team sees the same workspace.", "Work down the list; anything marked “none read yet” may be evidence still to obtain."],
+    limits: "This is guidance on where to look first. It does not change what analysis runs or what anyone can see. It was written from published material and has not been reviewed by serving investigators.",
+  },
   messages: {
     title: "Messages & Contacts", purpose: "Text and chat messages from an export, read as conversations, and who contacts whom in call logs.",
     get: "Each conversation in time order with every message tied to its row in the file, a search within it, and a table of calls or messages per pair.",

@@ -6,7 +6,7 @@ export type NavItem = [segment: string, label: string];
 export type NavSection = { title: string; items: NavItem[] };
 
 export const CASE_NAV: NavSection[] = [
-  { title: "Case", items: [["", "Case Overview"], ["briefing", "Case Briefing"], ["findings", "Investigative Findings"], ["tasks", "Leads & Tasks"]] },
+  { title: "Case", items: [["", "Case Overview"], ["workspace", "Unit Workspace"], ["briefing", "Case Briefing"], ["findings", "Investigative Findings"], ["tasks", "Leads & Tasks"]] },
   { title: "Evidence", items: [["evidence", "Evidence Vault"], ["images", "Image Intelligence"], ["documents", "Document Intelligence"],
                                ["media?kind=video", "Video Intelligence"], ["media?kind=audio", "Audio Intelligence"],
                                ["records", "Records & Ledgers"], ["messages", "Messages & Contacts"]] },

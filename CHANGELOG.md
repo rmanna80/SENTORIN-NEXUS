@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.5 - 2026-12-20
+
+* **Unit Workspace.** One screen that lays the system out for a kind of investigation (thirteen of them: homicide,
+  child abuse, financial crime, narcotics, cyber, property, missing persons, traffic, arson, internal affairs, cold
+  case, prosecution, general). It lists the screens that matter in order, the sorts of evidence such cases usually
+  hold with a count of what this case has, what is not built yet, and what the system will not do. Choosing a unit
+  for the case is an ordinary audited case update (the existing `category` field; no schema change). Guidance only:
+  it does not change what analysis runs or what anyone can see. New: `nexus_core/playbooks.py`, `agents/workspace.py`,
+  `GET /workspace`. Written from published material; not reviewed by serving investigators.
+* `docs/MARKET_REVIEW_2026-12.md`: what Cellebrite, Axon, Magnet, Flock, Peregrine, i2 and Nuix lead with, what NEXUS
+  takes, what it deliberately does not, and the build order that follows (tags on items first).
+* Timeline: a missing React key on row groups (console warning only).
 ## 0.9.4 - 2026-12-17
 
 * **The case menu is five sections that open and close**: Case, Evidence, Analysis, Reasoning and Records. Only the

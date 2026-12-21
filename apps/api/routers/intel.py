@@ -338,6 +338,15 @@ def entity_detail_(case_id: str, kind: str, key: str, user: User = Depends(curre
     return out
 
 
+@router.get("/workspace")
+def workspace_(case_id: str, unit: str | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The playbook for a kind of investigation, checked against what this case holds. Guidance only."""
+    from agents import workspace
+
+    case = case_for(db, user, case_id, "evidence.read")
+    return workspace.for_case(db, case, unit)
+
+
 @router.get("/conversations")
 def conversations_(case_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Message exports as threads, and who-contacts-whom tables for call logs and messages. Counts and order only."""

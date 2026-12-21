@@ -266,6 +266,15 @@ test("records: ledger patterns, identifier index and a filterable timeline", asy
   await page.getByRole("main").getByRole("button", { name: "Record", exact: true }).click();
   await expect(page.getByText("Nothing open.")).toBeVisible();
 
+  // Unit Workspace: pick a kind of investigation, see the tools in order and what the case holds, set it for the case
+  await navTo(page, "Unit Workspace");
+  await page.getByLabel("Kind of investigation").selectOption("financial");
+  await expect(page.getByTestId("workspace-tools").getByRole("listitem").first()).toContainText("Records & Ledgers");
+  await expect(page.getByTestId("workspace-evidence")).toContainText(/Ledgers, bank statements or other payment records\s*\d+ in this case/);
+  await expect(page.getByText("Give a vendor or person a fraud score")).toBeVisible();
+  await page.getByRole("button", { name: "Use this for the case" }).click();
+  await expect(page.getByText("This case is now set as:")).toContainText("This case is now set as: Financial crime and fraud.");
+
   // Messages & Contacts: the call log in this case gives a who-contacts-whom table
   await navTo(page, "Messages & Contacts");
   await expect(page.getByRole("heading", { name: "Messages & Contacts" })).toBeVisible();
