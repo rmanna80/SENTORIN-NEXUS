@@ -29,6 +29,9 @@ It does not replace it, and it does not decide anything about people.
   evidence such cases usually hold and whether this case has it, and what the system will not do.
 * **Messages & contacts** - message exports read as conversations in time order, each message tied to its row, and
   who-contacts-whom tables for call logs. Counts and order only; nothing interprets what was said.
+* **Interviews run with ARGUS** - a case can issue a reference for an ARGUS session and receive its interview record:
+  what was asked, answered and noted, and when. ARGUS's pulse, face and voice measurements are refused at upload
+  (`docs/ARGUS_LINK.md`).
 * **Redacted copy for release** - enter the details to protect; the disclosure package is reproduced with them removed
   from text and PDF pages, and files that cannot be checked by reading are withheld and listed.
 * **Identifier index** - every telephone number, e-mail address, account, organisation, reference number and name of

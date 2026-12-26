@@ -7,6 +7,7 @@ import { api, apiBlob, download } from "@/lib/api";
 import { fmtBytes, fmtSeconds, fmtTime } from "@/lib/format";
 import { can, useAuth, useUi } from "@/lib/store";
 import ImageExaminer from "@/components/ImageExaminer";
+import InterviewRecord from "@/components/InterviewRecord";
 import { RegionImage } from "@/components/SourcePreview";
 import { AuthImage, Badge, ClassBadge, Empty, ErrorNote, KV, Loading, Panel, Tabs } from "@/components/ui";
 
@@ -175,12 +176,14 @@ export default function EvidenceDetail() {
             {verify.match ? "Stored original matches its recorded SHA-256." : `HASH MISMATCH: computed ${verify.computed_sha256}`} Custody chain {verify.custody_chain.ok ? "intact" : "BROKEN"} ({verify.custody_chain.checked} events). Verified {fmtTime(verify.verified_at)}.
           </div>}
         </div>)}
-      <Tabs value={tab} onChange={setTab} items={[["view", ev.kind === "image" ? "Image examination" : ev.kind === "video" || ev.kind === "audio" ? "Playback and transcript" : "Document"], ["observations", `Observations (${ev.observations.length})`], ["metadata", "Metadata"], ["derived", `Derived artifacts (${ev.versions.length})`], ["custody", "Chain of custody"]]} />
+      <Tabs value={tab} onChange={setTab} items={[["view", ev.kind === "image" ? "Image examination" : ev.kind === "video" || ev.kind === "audio" ? "Playback and transcript" : ev.metadata.some((m: any) => m.source === "argus_interview_record") ? "Interview record" : "Document"], ["observations", `Observations (${ev.observations.length})`], ["metadata", "Metadata"], ["derived", `Derived artifacts (${ev.versions.length})`], ["custody", "Chain of custody"]]} />
       <div className="flex-1 min-h-0 overflow-auto">
         {tab === "view" && (ev.status === "quarantined" ? <Empty>This item is quarantined. Its content is not served.</Empty>
           : ["uploaded", "validating", "processing", "analyzing"].includes(ev.status) ? <Loading what="Processing this item locally" />
           : ev.kind === "image" ? (ev.metadata.some((m: any) => m.source === "exif") ? <ImageExaminer ev={ev} /> : <Empty>The image could not be decoded; no visual examination is available.</Empty>)
-          : ev.kind === "video" || ev.kind === "audio" ? <MediaViewer ev={ev} /> : <DocumentViewer ev={ev} />)}
+          : ev.kind === "video" || ev.kind === "audio" ? <MediaViewer ev={ev} />
+          : ev.metadata.some((m: any) => m.source === "argus_interview_record") ? <InterviewRecord data={ev.metadata.find((m: any) => m.source === "argus_interview_record").data} />
+          : <DocumentViewer ev={ev} />)}
         {tab === "observations" && (ev.observations.length ? (
           <table className="w-full"><thead><tr><th className="th">Kind</th><th className="th">Classification</th><th className="th">Observation</th><th className="th">Method</th></tr></thead>
             <tbody>{ev.observations.map((o: any) => <tr key={o.id}><td className="td mono">{o.kind}</td><td className="td"><ClassBadge value={o.classification} /></td><td className="td text-slate-200">{o.text}</td><td className="td mono text-slate-500">{o.method}</td></tr>)}</tbody></table>

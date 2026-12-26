@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from agents import document_analyst, media_analyst, vision_analyst
 from agents.common import SERVICE, clear_analysis, observe
+from engines.records import interview_record as ir
 from nexus_core import jobs
 from nexus_core.config import get_settings
 from nexus_core.models import AnalysisJob, Case, Evidence, EvidenceHash, User
@@ -47,6 +48,14 @@ def ingest(db: Session, vault: Vault, *, case: Case, user: User, stream: BinaryI
         if size == 0:
             raise IngestRejected("empty file")
         res = validate_upload(tmp, name)
+        record = ir.load(Path(tmp)) if res.ok and res.filetype and res.filetype.type == "json" else None
+        if record is not None:                           # an ARGUS interview record: checked before it is stored or numbered
+            refused = ir.check(record, case_id=case.id, case_is_synthetic=case.is_synthetic).refuse
+            if refused:
+                security_event(db, "interview_record_refused", severity="warning", actor=user.email, ip=ip, org_id=user.org_id,
+                               detail={"case_id": case.id, "filename": name, "sha256": sha, "reasons": refused})
+                db.commit()
+                raise IngestRejected("; ".join(refused), 422)
         number = next_evidence_number(db, case)
         ev = Evidence(org_id=case.org_id, case_id=case.id, evidence_number=number, original_filename=name,
                       declared_mime=declared_mime[:120], detected_type=res.filetype.type if res.filetype else "unknown",

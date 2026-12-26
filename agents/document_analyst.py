@@ -10,8 +10,9 @@ from engines.documents import parse as dp
 from engines.documents import parse as dparse
 from engines.metadata.extract import docx_metadata, pdf_metadata
 from engines.metadata.filetype import T
+from engines.records import interview_record as ir
 from nexus_core.config import get_settings
-from nexus_core.models import Document, DocumentPage, Evidence, EvidenceMetadata
+from nexus_core.models import Case, Document, DocumentPage, Evidence, EvidenceMetadata
 from nexus_core.storage import Vault
 
 
@@ -20,8 +21,18 @@ def process_document(db: Session, vault: Vault, ev: Evidence, job_id: str | None
     ext = T[ev.detected_type].extensions[0]
     tmp = vault.materialize(ev.storage_key, suffix=ext)
     review: list[str] = []
+    record = None
     try:
-        parsed = dp.parse(tmp, ev.detected_type, s.ocr_lang, display_name=ev.original_filename)
+        record = ir.load(tmp) if ev.detected_type == "json" else None
+        if record is not None:
+            case = db.get(Case, ev.case_id)
+            verdict = ir.check(record, case_id=ev.case_id, case_is_synthetic=bool(case and case.is_synthetic))
+            if verdict.refuse:                           # cannot happen for a file that came through upload; a record is never half-read
+                raise ValueError("; ".join(verdict.refuse))
+            review += verdict.review
+            parsed = dp.Parsed(ir.title(record), [dp.Page(1, ir.render(record), ir.METHOD)])
+        else:
+            parsed = dp.parse(tmp, ev.detected_type, s.ocr_lang, display_name=ev.original_filename)
         if ev.detected_type == "pdf":
             db.add(EvidenceMetadata(org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, source="pdf", data=pdf_metadata(tmp)))
         elif ev.detected_type == "docx":
@@ -31,6 +42,14 @@ def process_document(db: Session, vault: Vault, ev: Evidence, job_id: str | None
 
     full_text = "\n\n".join(p.text for p in parsed.pages)
     doc_type, scores = dx.classify_document(full_text, ev.original_filename)
+    if record is not None:
+        doc_type, scores = "interview_record", {}
+        data = ir.stored(record)
+        db.add(EvidenceMetadata(org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, source=ir.METADATA_SOURCE, data=data))
+        observe(db, ev, kind="interview_record", classification="extracted_metadata", method=ir.METHOD,
+                text=f"ARGUS interview record for session {data['session']['id']}: {len(data['prompts'])} prompt(s), {len(data['notes'])} note(s), "
+                     f"protocol '{data['session']['protocol'] or 'not named'}'. It holds no pulse, face or voice measurement, and nothing in it is scored.",
+                data={"sealed": data["sealed"], "prompts": len(data["prompts"]), "notes": len(data["notes"]), "source": data["session"]["source"]})
     summary, method = dx.summarize(full_text)
     doc = Document(org_id=ev.org_id, case_id=ev.case_id, evidence_id=ev.id, title=parsed.title[:500], doc_type=doc_type,
                    page_count=len(parsed.pages), summary=summary, summary_method=method)

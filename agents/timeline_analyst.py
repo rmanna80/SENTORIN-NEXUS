@@ -16,6 +16,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from engines.documents.parse import split_sentences_with_offsets
+from engines.records import interview_record as ir
 from engines.timeline import temporal as tp
 from nexus_core.config import get_settings
 from nexus_core.models import Case, DocumentPassage, Event, Evidence, EvidenceMetadata, Timeline, uid
@@ -176,6 +177,19 @@ def build_timeline(db: Session, case_id: str, tz_name: str | None = None) -> Tim
                                         title=f"{ev.evidence_number} EXIF capture time ({ev.original_filename})",
                                         original=exif["DateTimeOriginal"], res=res, locator={"metadata": "exif.DateTimeOriginal"})
                 events.append(capture[ev.id])
+        elif md.source == ir.METADATA_SOURCE:
+            sess = md.data.get("session", {})
+            began, ended = ir.parse_utc(sess.get("began_utc")), ir.parse_utc(sess.get("ended_utc"))
+            if began:
+                res = tp.Resolved(sess["began_utc"], began, "second", "UTC (clock of the computer that ran the session)",
+                                  ["as recorded by ARGUS on the interviewing computer; that clock may be wrong"])
+                e = _event(db, ev, build_id, kind="interview_session", classification="extracted_metadata",
+                           title=f"{ev.evidence_number} interview session ({sess.get('protocol') or 'protocol not named'}, "
+                                 f"{len(md.data.get('prompts') or [])} prompts, participant reference {sess.get('pseudonym') or 'not given'})",
+                           original=sess["began_utc"], res=res, locator={"metadata": "argus_interview_record.session.began_utc"})
+                if ended and ended >= began:
+                    e.end_utc = ended
+                events.append(e)
         elif md.source == "ffprobe":
             ct = (md.data.get("tags") or {}).get("creation_time")
             m = tp.RE_ISO_DT.search(ct or "")

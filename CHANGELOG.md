@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.6 - 2026-12-25
+
+* **Interviews run with ARGUS.** NEXUS can receive an *interview record* from ARGUS, the Sentorin session console:
+  when the interview happened, what was asked and answered, the consent recorded and the interviewer's notes. It
+  arrives through the ordinary evidence upload, is shown on the evidence page as an Interview record, is read as a
+  document, and appears once on the timeline (`interview_session`). A case can issue a **case reference** for ARGUS
+  (number and ID only); a record made for another case is refused.
+* **ARGUS measurements are refused at the door.** A record that carries any pulse, face or voice measurement field,
+  a latency or a count is not stored. Such numbers cannot show whether someone is truthful and do not belong in a
+  case file. A practice session is refused outside a synthetic case. Changed, unlabelled, imported or
+  consent-incomplete records are kept and flagged for a person. See `docs/ARGUS_LINK.md`.
+* New: `engines/records/interview_record.py`, `GET /cases/{id}/argus-reference`,
+  `apps/web/components/InterviewRecord.tsx`, 5 integration tests on a record written by ARGUS 0.2.0. No schema change.
+* In this development container 16 existing tests (speech, vision models, the generated demo case) cannot run for
+  want of local models and tools; they fail the same way without this change. The other 180 pass.
+
 ## 0.9.5 - 2026-12-20
 
 * **Unit Workspace.** One screen that lays the system out for a kind of investigation (thirteen of them: homicide,

@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from apps.api.deps import client_ip, current_user, page, ser
+from engines.records import interview_record as ir
 from nexus_core.db import get_db
 from nexus_core.models import (
     CASE_STATUSES,
@@ -17,6 +18,7 @@ from nexus_core.models import (
     Finding,
     Hypothesis,
     InvestigatorNote,
+    Organization,
     User,
 )
 from security.audit import audit
@@ -99,6 +101,20 @@ def get_case(case_id: str, user: User = Depends(current_user), db: Session = Dep
     return {**_case_out(db, c, access),
             "members": [{"user_id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role.name, "access": m.access} for m, u in members],
             "open_hypotheses": db.execute(select(func.count(Hypothesis.id)).where(Hypothesis.case_id == c.id, Hypothesis.status == "open")).scalar_one()}
+
+
+@router.get("/cases/{case_id}/argus-reference")
+def argus_reference(case_id: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A label for an ARGUS interview session: this case's number and ID, and nothing from the case. ARGUS puts it
+    on the interview record, and an upload of that record into any other case is refused. It is not a credential."""
+    c = case_for(db, user, case_id, "evidence.upload")
+    if c.status == "archived":
+        raise HTTPException(409, "case is archived")
+    ref = ir.case_reference(case_id=c.id, case_number=c.case_number, instance=getattr(db.get(Organization, c.org_id), "name", "") or "")
+    audit(db, actor=user.id, action="case.argus_reference", org_id=user.org_id, case_id=c.id, target_type="case", target_id=c.id,
+          ip=client_ip(request))
+    db.commit()
+    return ref
 
 
 @router.patch("/cases/{case_id}")

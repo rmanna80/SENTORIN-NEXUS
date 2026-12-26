@@ -81,6 +81,16 @@ security assessment, and makes no compliance claim (including CJIS). Read this b
 * **Video** - sampled frames and scene-change keyframes; no tracking, no action recognition, long videos are sampled sparsely.
 * **File types** - no email (.eml/.msg/.pst), no mobile extractions, no CAD/RMS formats, no archives (rejected), no spreadsheets beyond CSV/XLSX basics.
 
+### ARGUS interview records (added in 0.9.6, `docs/ARGUS_LINK.md`)
+* The record is the interviewer's account. Its digest shows it is unchanged since ARGUS wrote it, not who wrote it or
+  that the session happened as described. The case reference is a routing label, not a credential.
+* Spoken answers are not transcribed; only answers chosen on screen are listed. Session times are the interviewing
+  computer's clock.
+* Prompts and notes are read like any document, so a relative expression in a prompt ("this morning") can appear
+  among the timeline's unplaced mentions.
+* Tested with one record written by ARGUS 0.2.0 from a simulated interview, on one computer. Not tested with a real
+  interview or across a network.
+
 ## Evaluation
 
 All figures come from **one fictional case** (90 items) authored alongside the detectors. Sample sizes are small

@@ -670,6 +670,37 @@
     "title": "PasswordIn",
     "type": "object"
    },
+   "ProtectedIn": {
+    "properties": {
+     "case_id": {
+      "title": "Case Id",
+      "type": "string"
+     },
+     "category": {
+      "default": "other",
+      "title": "Category",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "maxLength": 300,
+      "title": "Note",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "case_id",
+     "text"
+    ],
+    "title": "ProtectedIn",
+    "type": "object"
+   },
    "RegionIn": {
     "properties": {
      "h": {
@@ -961,7 +992,7 @@
   }
  },
  "info": {
-  "description": "Investigative intelligence and evidence analysis platform. All endpoints except /auth/login, /auth/mfa and /system/health require a bearer token. Case data additionally requires case membership.",
+  "description": "Investigative intelligence and evidence analysis platform. All endpoints except /auth/login, /auth/mfa and /system/health require a bearer token, or (the web app) the HttpOnly session cookie plus an X-CSRF-Token header on changes. Case data additionally requires case membership.",
   "title": "SENTORIN NEXUS API",
   "version": "0.1.0"
  },
@@ -1727,8 +1758,29 @@
     ]
    }
   },
+  "/api/v1/audit/checkpoints/latest": {
+   "get": {
+    "description": "The newest signed checkpoint and the public key that verifies it, to keep outside this system.",
+    "operationId": "audit_latest_checkpoint_api_v1_audit_checkpoints_latest_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Audit Latest Checkpoint",
+    "tags": [
+     "audit, custody & system"
+    ]
+   }
+  },
   "/api/v1/audit/verify": {
    "get": {
+    "description": "The audit chain, then every signed checkpoint against the audit log and all chains of custody.",
     "operationId": "audit_verify_api_v1_audit_verify_get",
     "responses": {
      "200": {
@@ -1806,6 +1858,7 @@
   },
   "/api/v1/auth/me": {
    "get": {
+    "description": "The signed-in user; for the web app also the CSRF token, which it keeps only in memory and so must ask\nfor again after a page reload.",
     "operationId": "me_api_v1_auth_me_get",
     "responses": {
      "200": {
@@ -2364,6 +2417,47 @@
     ]
    }
   },
+  "/api/v1/cases/{case_id}/argus-reference": {
+   "get": {
+    "description": "A label for an ARGUS interview session: this case's number and ID, and nothing from the case. ARGUS puts it\non the interview record, and an upload of that record into any other case is refused. It is not a credential.",
+    "operationId": "argus_reference_api_v1_cases__case_id__argus_reference_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Argus Reference",
+    "tags": [
+     "cases"
+    ]
+   }
+  },
   "/api/v1/cases/{case_id}/members": {
    "post": {
     "operationId": "add_member_api_v1_cases__case_id__members_post",
@@ -2809,6 +2903,135 @@
     ]
    }
   },
+  "/api/v1/conversations": {
+   "get": {
+    "description": "Message exports as threads, and who-contacts-whom tables for call logs and messages. Counts and order only.",
+    "operationId": "conversations__api_v1_conversations_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Conversations ",
+    "tags": [
+     "intelligence"
+    ]
+   }
+  },
+  "/api/v1/conversations/thread": {
+   "get": {
+    "operationId": "conversation_thread__api_v1_conversations_thread_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "table",
+      "required": true,
+      "schema": {
+       "title": "Table",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 200,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Conversation Thread ",
+    "tags": [
+     "intelligence"
+    ]
+   }
+  },
   "/api/v1/disclosure/estimate": {
    "get": {
     "operationId": "disclosure_estimate_api_v1_disclosure_estimate_get",
@@ -2851,7 +3074,7 @@
   },
   "/api/v1/disclosure/package": {
    "get": {
-    "description": "A zip of originals, hash manifest, custody log and every finding. Complete by design; every file's export is recorded.",
+    "description": "A zip of originals, hash manifest, custody log and every finding. Complete by design; every file's export is recorded.\nWith redacted=true the package holds redacted copies instead of originals (see /redactions); files that cannot be\nchecked by reading are withheld unless include_unchecked=true.",
     "operationId": "disclosure_package_api_v1_disclosure_package_get",
     "parameters": [
      {
@@ -2870,6 +3093,26 @@
       "schema": {
        "default": true,
        "title": "Originals",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "redacted",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Redacted",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "include_unchecked",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Include Unchecked",
        "type": "boolean"
       }
      }
@@ -4908,6 +5151,165 @@
     ]
    }
   },
+  "/api/v1/redactions": {
+   "get": {
+    "description": "Details that must not appear in a redacted copy. Visible only to people who may export from this case.",
+    "operationId": "list_protected_api_v1_redactions_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Protected",
+    "tags": [
+     "workflow"
+    ]
+   },
+   "post": {
+    "operationId": "add_protected_api_v1_redactions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProtectedIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Protected",
+    "tags": [
+     "workflow"
+    ]
+   }
+  },
+  "/api/v1/redactions/preview": {
+   "get": {
+    "description": "What a redacted package would do with each item, before producing one.",
+    "operationId": "preview_redaction_api_v1_redactions_preview_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Redaction",
+    "tags": [
+     "workflow"
+    ]
+   }
+  },
+  "/api/v1/redactions/{detail_id}": {
+   "delete": {
+    "operationId": "remove_protected_api_v1_redactions__detail_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "detail_id",
+      "required": true,
+      "schema": {
+       "title": "Detail Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Protected",
+    "tags": [
+     "workflow"
+    ]
+   }
+  },
   "/api/v1/reports": {
    "get": {
     "operationId": "list_reports_api_v1_reports_get",
@@ -5497,6 +5899,63 @@
     "summary": "Patch User",
     "tags": [
      "auth & users"
+    ]
+   }
+  },
+  "/api/v1/workspace": {
+   "get": {
+    "description": "The playbook for a kind of investigation, checked against what this case holds. Guidance only.",
+    "operationId": "workspace__api_v1_workspace_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "unit",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Unit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Workspace ",
+    "tags": [
+     "intelligence"
     ]
    }
   }

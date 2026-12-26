@@ -1,0 +1,251 @@
+{
+ "case_reference": null,
+ "consent": {
+  "agreed": true,
+  "at_utc": "2026-12-24T10:33:06+00:00",
+  "inputs_agreed": [
+   "pulse",
+   "camera",
+   "audio"
+  ],
+  "kept_after_session": true,
+  "raw_recording": false,
+  "record_for_case_agreed": true,
+  "transcription": false
+ },
+ "integrity": {
+  "algorithm": "sha256",
+  "covers": "every other field, as canonical JSON (sorted keys, no spaces, UTF-8)",
+  "digest": "064ddbac1b6ce4252e2914656ec8611803e73119323f8dae50bdb4fe25653213"
+ },
+ "notes": [
+  {
+   "prompt_index": 4,
+   "prompt_name": "Question 1",
+   "t_s": 50.39,
+   "text": "Participant paused before answering; door opened in the corridor."
+  }
+ ],
+ "produced_by": {
+  "app": "ARGUS",
+  "version": "0.2.0"
+ },
+ "prompts": [
+  {
+   "answered_aloud": false,
+   "duration_s": 20.006,
+   "index": 0,
+   "name": "Quiet baseline",
+   "paused_s": 0,
+   "prompt": "Rest quietly and look at the screen",
+   "start_s": 0.001,
+   "status": "finished",
+   "type": "quiet_baseline"
+  },
+  {
+   "answered_aloud": true,
+   "duration_s": 14.031,
+   "index": 1,
+   "name": "Neutral speech",
+   "paused_s": 0,
+   "prompt": "Read this aloud: the weather today is mild and the roads are clear.",
+   "start_s": 20.017,
+   "status": "finished",
+   "type": "speaking_baseline"
+  },
+  {
+   "answered_aloud": false,
+   "duration_s": 4.026,
+   "index": 2,
+   "name": "Memory cue",
+   "paused_s": 0,
+   "prompt": "Meadow",
+   "start_s": 34.054,
+   "status": "finished",
+   "type": "memory_cue"
+  },
+  {
+   "answer": "Yes",
+   "answer_status": "answered",
+   "answered_aloud": false,
+   "duration_s": 6.043,
+   "index": 3,
+   "name": "Yes or no",
+   "options_shown": [
+    "Yes",
+    "No"
+   ],
+   "paused_s": 0,
+   "prompt": "Did you travel here by car today?",
+   "start_s": 38.08,
+   "status": "finished",
+   "type": "question"
+  },
+  {
+   "answered_aloud": true,
+   "duration_s": 14.019,
+   "index": 4,
+   "name": "Question 1",
+   "paused_s": 0,
+   "prompt": "Describe what you did this morning, in order.",
+   "start_s": 44.123,
+   "status": "finished",
+   "type": "question"
+  },
+  {
+   "answer": "22",
+   "answer_status": "answered",
+   "answered_aloud": false,
+   "duration_s": 9.04,
+   "index": 5,
+   "name": "Timed arithmetic",
+   "options_shown": [
+    "22",
+    "20",
+    "21",
+    "19"
+   ],
+   "paused_s": 0,
+   "prompt": "17 + 4 = ?",
+   "start_s": 58.142,
+   "status": "finished",
+   "type": "arithmetic"
+  },
+  {
+   "answer": "Saddle",
+   "answer_status": "answered",
+   "answered_aloud": false,
+   "duration_s": 3.053,
+   "index": 6,
+   "name": "Recognition",
+   "options_shown": [
+    "Saddle",
+    "Meadow",
+    "Pebble",
+    "Harbor"
+   ],
+   "paused_s": 0,
+   "prompt": "Which word did you see?",
+   "start_s": 67.182,
+   "status": "finished",
+   "type": "recognition"
+  },
+  {
+   "answered_aloud": true,
+   "duration_s": 16.032,
+   "index": 7,
+   "name": "Question 2",
+   "paused_s": 0,
+   "prompt": "Tell me about the last place you worked.",
+   "start_s": 70.235,
+   "status": "finished",
+   "type": "question"
+  },
+  {
+   "answered_aloud": false,
+   "duration_s": 4.002,
+   "index": 8,
+   "name": "Item 1/4",
+   "paused_s": 0,
+   "prompt": "Pebble",
+   "start_s": 86.267,
+   "status": "finished",
+   "type": "item"
+  },
+  {
+   "answered_aloud": false,
+   "duration_s": 4.013,
+   "index": 9,
+   "name": "Item 2/4",
+   "paused_s": 0,
+   "prompt": "Willow",
+   "start_s": 90.268,
+   "status": "finished",
+   "type": "item"
+  },
+  {
+   "answered_aloud": false,
+   "duration_s": 4.052,
+   "index": 10,
+   "name": "Item 3/4",
+   "paused_s": 0,
+   "prompt": "Meadow",
+   "start_s": 94.281,
+   "status": "finished",
+   "type": "item"
+  },
+  {
+   "answered_aloud": false,
+   "duration_s": 4.026,
+   "index": 11,
+   "name": "Item 4/4",
+   "paused_s": 0,
+   "prompt": "Saddle",
+   "start_s": 98.333,
+   "status": "finished",
+   "type": "item"
+  },
+  {
+   "answer": "1",
+   "answer_status": "answered",
+   "answered_aloud": false,
+   "duration_s": 10.361,
+   "index": 12,
+   "name": "Effort rating",
+   "options_shown": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+   ],
+   "paused_s": 4.3,
+   "prompt": "How much effort did that take?",
+   "start_s": 102.359,
+   "status": "finished",
+   "type": "effort_rating"
+  },
+  {
+   "answered_aloud": true,
+   "duration_s": 20.001,
+   "index": 13,
+   "name": "Question 3",
+   "paused_s": 0,
+   "prompt": "Is there anything you would like to add?",
+   "start_s": 112.72,
+   "status": "finished",
+   "type": "question"
+  },
+  {
+   "answered_aloud": false,
+   "duration_s": 20.018,
+   "index": 14,
+   "name": "Recovery",
+   "paused_s": 0,
+   "prompt": "Return to rest",
+   "start_s": 132.721,
+   "status": "finished",
+   "type": "recovery"
+  }
+ ],
+ "schema": "argus.interview-record",
+ "schema_version": 1,
+ "session": {
+  "began_utc": "2026-12-24T10:33:19+00:00",
+  "created_utc": "2026-12-24T10:33:06+00:00",
+  "ended_utc": "2026-12-24T10:35:52+00:00",
+  "id": "2a960ead8165ef07",
+  "length_s": 152.7,
+  "protocol": {
+   "id": "structured-interview",
+   "name": "Structured interview",
+   "version": 1
+  },
+  "pseudonym": "P-INT01",
+  "source": "live",
+  "state": "review"
+ },
+ "statement": "Interview record: what was asked, answered and noted, and when. It holds no pulse, face or voice measurement. ARGUS measurements cannot show whether a person is truthful, and none are part of this record."
+}

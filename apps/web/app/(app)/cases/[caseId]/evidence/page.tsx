@@ -34,6 +34,18 @@ export default function EvidenceVault() {
     uploads.start(caseId, caseLabel, Array.from(files), acq);
     if (input.current) input.current.value = "";
   }
+  const [refError, setRefError] = useState<unknown>(null);
+  async function argusReference() {
+    setRefError(null);
+    try {
+      const ref = await api(`/cases/${caseId}/argus-reference`);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(ref, null, 1)], { type: "application/json" }));
+      a.download = `nexus-case-reference-${String(ref.case_number).replace(/[^A-Za-z0-9._-]+/g, "_")}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) { setRefError(e); }
+  }
   return (
     <div className="p-6 space-y-4">
       <h1 className="text-[22px] leading-7 font-semibold text-slate-100">Evidence Vault</h1>
@@ -62,6 +74,16 @@ export default function EvidenceVault() {
                 <ul className="mt-1">{job.problems.map((i, n) => <li key={n} className="text-red-300">{i.name}: {i.reason}</li>)}</ul>
               </div>
             )}
+          </div>
+        </Panel>
+      )}
+      {can(user, "evidence.upload") && cs.data?.status !== "archived" && (
+        <Panel title="Interviews run with ARGUS">
+          <div className="p-3 space-y-2 text-slate-300" data-testid="argus-panel">
+            <p>ARGUS is the Sentorin session console for guided interviews. Before an interview for this case, download the case reference and load it in ARGUS setup. Afterwards ARGUS can send its <strong>interview record</strong> here (or you can upload the file): when the interview happened, what was asked and answered, the consent recorded and the interviewer&apos;s notes.</p>
+            <p className="text-[12px] text-slate-500">The reference holds this case&apos;s number and ID and nothing else. A record made for another case is refused. NEXUS never accepts ARGUS pulse, face or voice measurements: they cannot show whether someone is truthful and do not belong in a case file.</p>
+            <button className="btn" onClick={argusReference}>Download case reference for ARGUS</button>
+            {refError ? <ErrorNote error={refError} /> : null}
           </div>
         </Panel>
       )}

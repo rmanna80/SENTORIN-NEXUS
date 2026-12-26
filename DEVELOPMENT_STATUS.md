@@ -56,6 +56,23 @@ fictional demonstration cases, it is not validated for operational use.
 5. Per-device sessions and a mandatory-MFA setting.
 6. Commission an independent security review.
 
+## Milestone: interviews run with ARGUS (2026-12-25, version 0.9.6)
+
+NEXUS receives ARGUS interview records (what was asked, answered and noted) and refuses ARGUS measurements. Detail in
+`docs/ARGUS_LINK.md`; entry in `CHANGELOG.md`.
+
+Test results, from actual runs in the development container (Python 3.13, SQLite):
+* `tests/integration/test_argus_interview_record.py`: 5 passed. With the upload check switched off, the two refusal
+  tests fail, as they should.
+* Whole suite: 180 passed, 5 failed, 11 errors. The 16 that do not pass are speech, vision-model and generated-demo-case
+  tests that need local models and tools this container lacks; the same 16 fail on the code before this change.
+* `ruff check .`: clean. Web: `tsc --noEmit` clean, `eslint` clean, `vitest` 10 passed.
+* End to end (run from the ARGUS repository against `scripts/e2e_stack.sh`): a simulated interview's record sent
+  from the ARGUS page, read on the evidence and timeline pages here, 16 of 16 checks.
+
+Not done: no PostgreSQL run of the new tests, no Playwright test in `apps/web/e2e` for the new screens, no real
+interview, no run across a network.
+
 ## Milestone: security core from Panopticon (2026-12-17, version 0.9.0)
 
 What changed: `CHANGELOG.md` 0.9.0. Panopticon is the owner's other investigative-platform project; its signed audit

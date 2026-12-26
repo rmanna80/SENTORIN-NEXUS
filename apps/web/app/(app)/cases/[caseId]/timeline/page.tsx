@@ -7,14 +7,14 @@ import { fmtTime } from "@/lib/format";
 import { can, useAuth, useUi } from "@/lib/store";
 import { Badge, ClassBadge, Empty, ErrorNote, Loading, Panel } from "@/components/ui";
 
-const KINDS: [string, string][] = [["reported_event", "Reported events"], ["message_sent", "E-mails sent"], ["record_entry", "Record entries (payments, calls, messages)"], ["document_date", "Document dates"], ["capture_time", "Camera capture times"], ["file_time", "File/container times"], ["evidence_acquisition", "Acquisition and upload"]];
+const KINDS: [string, string][] = [["reported_event", "Reported events"], ["message_sent", "E-mails sent"], ["interview_session", "Interview sessions (ARGUS)"], ["record_entry", "Record entries (payments, calls, messages)"], ["document_date", "Document dates"], ["capture_time", "Camera capture times"], ["file_time", "File/container times"], ["evidence_acquisition", "Acquisition and upload"]];
 
 export default function TimelinePage() {
   const { caseId } = useParams<{ caseId: string }>();
   const user = useAuth((s) => s.user);
   const open = useUi((s) => s.openSource);
   const qc = useQueryClient();
-  const [kinds, setKinds] = useState<string[]>(["reported_event", "message_sent", "capture_time", "file_time"]);
+  const [kinds, setKinds] = useState<string[]>(["reported_event", "message_sent", "interview_session", "capture_time", "file_time"]);
   const [tz, setTz] = useState("");
   const [error, setError] = useState<unknown>(null);
   const q = useQuery({ queryKey: ["timeline", caseId], queryFn: () => api("/timelines", { params: { case_id: caseId } }) });
